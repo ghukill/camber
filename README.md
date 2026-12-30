@@ -157,6 +157,7 @@ bin/run --headless --fixed-fps 60 --script tests/long_roof.gd
 bin/run --headless --fixed-fps 120 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 bin/run --headless --fixed-fps 24 --script tests/ground.gd
+bin/run --headless --fixed-fps 120 --script tests/hillside.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

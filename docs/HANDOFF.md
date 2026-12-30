@@ -24,6 +24,12 @@ travel. **Enter** restarts. See [controls](../README.md#take-the-corolla-out).
 
 ## Ground checkpoint
 
+A follow-up for hillside creep separates the resistance at rest from
+the moving grip in `scripts/drive.gd`. Keep the slippery feel while
+driving. The [hillside check](milestones/03_BACKROADS.md#holding-on-a-slope)
+covers five meadow positions, neutral roll, both brakes, throttle and a
+moving slide. The exact spot from the player’s screenshot is unknown.
+
 - `scripts/mile.gd` loads either the original coast or `scripts/meadow.gd`.
   The two drives share the Corolla, lamps, cameras and sky controls.
   Turnout shortcuts, scripted traffic and trip readings depend on the drive.
@@ -103,7 +109,7 @@ Keep the meadow loop and the original mile as regression drives.
 
 ## Checks
 
-All [eight headless checks](../README.md#development) passed for Ground.
+The original eight [headless checks](../README.md#development) passed for Ground.
 The [full rendered drive](milestones/03_BACKROADS.md#repeat-the-checks)
 also passed. Both bodies completed the loop and rejoined facing south.
 The test brakes across the lip, reverses back onto the road, drives

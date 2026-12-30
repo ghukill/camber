@@ -1,5 +1,9 @@
 extends RigidBody3D
 
+const GRASS_GRIP = .54
+# Per tire in newtons. A little more force to get rolling than to keep rolling.
+const GRASS_RESISTANCE = 120.
+const GRASS_BREAKAWAY = 145.
 const RATIOS = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
 const HUBS = [Vector3(-0.71,0,-1.22), Vector3(0.71,0,-1.22), Vector3(-0.71,0,1.20), Vector3(0.71,0,1.20)]
 var road
@@ -99,6 +103,38 @@ func reset(s,lane=1.85):
 	steer = 0
 	throttle = 0
 
+func can_rest(state):
+	if gear!=0 and throttle>0.: return false
+	if state.angular_velocity.length()>=.05: return false
+	var velocity = state.linear_velocity.length()
+	if not road.terrain: return rear_locked and velocity<.09
+	if velocity>=(.18 if braking or rear_locked else .085): return false
+	# No automatic hill hold for a free-rolling car in neutral.
+	if not braking and not rear_locked and (gear==0 or shift_time>0.): return false
+	var support = Vector3.ZERO
+	var grip = 0.
+	var rolling = 0.
+	var rear_grip = 0.
+	for i in 4:
+		if not contacts[i] or wheel_load[i]<=0.: return false
+		support += contacts[i].normal*wheel_load[i]
+		var capacity = tire_grip(i)*wheel_load[i]
+		grip += capacity
+		if i>=2: rear_grip += capacity
+		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i])
+	var normal = support.normalized()
+	var downhill = state.total_gravity.slide(normal)*mass
+	if downhill.length()>grip: return false
+	if braking: return true
+	if not rear_locked and rolling==0.: return false
+	# Across the slope, all four tires can resist slip. Along the slope,
+	# only the locked rears and rolling resistance can keep us still.
+	var forward = (-state.transform.basis.z).slide(normal).normalized()
+	return absf(downhill.dot(forward)) <= rolling + (rear_grip if rear_locked else 0.)
+
+func tire_grip(i):
+	return lerpf(lerpf(.92,.58,wheel_gravel[i]),GRASS_GRIP,wheel_grass[i])
+
 func _integrate_forces(state):
 	if pending_pose != null:
 		state.transform = pending_pose
@@ -106,7 +142,7 @@ func _integrate_forces(state):
 		state.angular_velocity = Vector3.ZERO
 		pending_pose = null
 	# Static hold after the tires settle. Never pin a powered or sliding car.
-	elif rear_locked and (gear == 0 or throttle == 0) and state.linear_velocity.length() < .09 and state.angular_velocity.length() < .05:
+	elif can_rest(state):
 		if parked_pose == null:
 			parked_pose = state.transform
 		state.transform = parked_pose
@@ -238,8 +274,13 @@ func _physics_process(dt):
 					if (previous_station[i]<joint)!=(-hub.z<joint):
 						seam_crossed.emit(i >> 1,abs(speed))
 		previous_station[i] = -hub.z
-		var grip = lerpf(lerpf(.92,.58,wheel_gravel[i]),.54,wheel_grass[i])
-		var longitudinal = (drive*0.5 if i<2 else 0) - (wheel_gravel[i]*135.+wheel_grass[i]*120.)*clampf(v.dot(fwd),-1.,1.) - clampf(v.dot(fwd)*2000,-1950,1950)*brake
+		var grip = tire_grip(i)
+		var speed_at_tire = v.dot(fwd)
+		var resistance = wheel_gravel[i]*135.*clampf(speed_at_tire,-1.,1.)
+		# Let grass slow the last few centimetres per second in gear.
+		var fade = .12 if gear!=0 and throttle==0. else 1.
+		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
+		var longitudinal = (drive*0.5 if i<2 else 0) - resistance - clampf(speed_at_tire*2000,-1950,1950)*brake
 		var lateral = -v.dot(right)*min(3900,20600/max(1,abs(speed)))
 		var tire = (fwd*longitudinal + right*lateral).limit_length(grip*load_n)
 		if rear_locked and i >= 2:

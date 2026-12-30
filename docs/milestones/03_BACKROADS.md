@@ -174,17 +174,30 @@ the highway in the direction it was facing. **Enter** restarts this
 drive. **9** switches between the two landscapes. The original mile
 retains its shoulder reset, turnouts and one-mile stop.
 
+### Holding on a slope
+
+Let the car settle in first gear on a gentle grassy slope. The grass
+should resist the last little bit of creep. Shift into neutral to let
+the car roll, then stop with **S** and set **P**. Try the same turn at
+speed to judge the slide. Grass grip while driving is still 0.54.
+
+In `scripts/drive.gd`, `GRASS_BREAKAWAY` sets the force needed to start
+rolling in gear, in newtons per tire. `GRASS_RESISTANCE` applies while
+rolling and `GRASS_GRIP` limits tire forces. These are code settings.
+Steeper slopes can still overcome the available resistance.
+
 ### Repeat the checks
 
 ```sh
 bin/run --headless --fixed-fps 24 --script tests/ground.gd
+bin/run --headless --fixed-fps 120 --script tests/hillside.gd
 bin/run --fixed-fps 24 --script tests/ground.gd -- --wagon --drive
 ```
 
 The headless drive compares tire samples with rendered triangles, brakes
 across the shoulder, backs up, loops through the field in each body and
 continues beyond the pavement. It also checks recovery, traffic, forest
-density and switching drives. The second command renders the drive and
+density and switching drives. The hillside check measures creep and release on grass. The last command renders the drive and
 saves seven stills in `/private/tmp/camber-ground-*.png` on macOS.
 Omit `--drive` from the rendered command for the shorter camera review.
 

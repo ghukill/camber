@@ -178,8 +178,9 @@ func horizon():
 			for s in range(-1250,2850,3):
 				var relief = noise.get_noise_2d(s,side*(214+j*145))
 				var x = [243,419,705][j]
-				if side<0 and road.terrain: x += 240
+				if side<0 and road.terrain: x += 720
 				var h = [25,61,113][j]+relief*[18,37,54][j]
+				if side<0 and road.terrain: h += 152.+j*21.
 				h += sin(s/(47.+j*41.)+j)*[7,17,29][j]
 				h += rng.randf_range(0,3) if j==0 else 0.
 				var p = Vector3(side*(x+10*sin(s/104.)),maxf(4,h),-s)

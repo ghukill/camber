@@ -105,6 +105,9 @@ void fragment(){
 		c=mix(c,paint*light*(.34+.87*q),wear*(1.-smoothstep(-aa,aa,stripe+.022*(q-.5))));
 		c=mix(c,vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light,smoothstep(4.19,4.31,edge));
 		if (meadow) {
+			// The mountain seal has no centre stripe. Let the same underlying
+			// gloss reappear in gaps in the slush and between tire prints.
+			if(t< -16.) c=vec3(.069,.069,.074)*(.42+q)*light+sky*wetness*wet*open_sky*reflection*.41;
 			vec3 gravel=vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light;
 			// Two damp, packed tracks in loose grit. UV.y is signed across
 			// the gravel curve, independent of the highway's direction.
@@ -140,6 +143,23 @@ void fragment(){
 			vec3 trail=(soil.x*earth+soil.y*litter)*light+soil.z*mud;
 			c=c*(1.-loose)+trail;
 			c*=1.-press*(.38*verge+.33*loose);
+			if(soil.w>.0001){
+				float depth=soil.w+(.021*(n-.5)+.013*(q-.5))*smoothstep(0.,.02,soil.w);
+				float powder=smoothstep(.003,.057,depth*(1.-press*.59));
+				float bank=clamp(.87+face.x*sign(face.y)*.62+.18*(field-.5),.54,1.14);
+				float exposure=hour==2?.34:(hour==1?.88:.67);
+				vec3 shade=vec3(.56,.73,.96)*ambient*brightness*(open_sky+.14)*bank*exposure;
+				vec3 warm=tungsten*beam/(1.+beam*1.94);
+				vec3 snow=(shade+warm*(hour==2?.21:.46))*(.82+.19*q+.15*grit);
+				float line=1.-smoothstep(.17,.59,abs(across-.76));
+				// The lane has a denser base under fresh fallen snow. Leave
+				// the narrow dark tracks to the tires that actually pass.
+				snow*=mix(.56+.07*q,1.,smoothstep(.05,.9,verge));
+				snow*=1.-line*branch*.075-smoothstep(.07,.9,press)*.64;
+				snow*=.81+.29*field+.095*n;
+				c=mix(c,c*.58+sky*.39*reflection*wetness+warm*.17,smoothstep(0.,.018,depth));
+				c=mix(c,snow,powder);
+			}
 		}
 		vec2 a=other_aim.xz;
 		vec2 dv=p-other.xz;
@@ -151,7 +171,24 @@ void fragment(){
 		float drive=(1.-smoothstep(2.2,2.8,lane+.38*(n-.5)))*(1.-smoothstep(15.,21.,t))*step(0.,t);
 		c=mix(c,vec3(.19,.136,.086)*(.16+q*1.17)*light,drive);
 	}else{
-		c=water(p,n,CAMERA_POSITION_WORLD);
+		if(UV.y<2.5){
+			c=water(p,n,CAMERA_POSITION_WORLD);
+		}else{
+			vec2 dir=normalize(p-CAMERA_POSITION_WORLD.xz);
+			float ripple=texture(grain,p*vec2(.009,.095)+vec2(.003,-.009)*TIME).r;
+			float across=dot(dir,normalize(vec2(-1.,.41)));
+			float shine=pow(max(0.,across),28.)*smoothstep(.44,.75,ripple+.12*(n-.5));
+			vec3 reflected=mix(vec3(.018,.044,.077),vec3(.155,.242,.32),.24+.62*ripple);
+			reflected+=vec3(.28,.13,.079)*warmth*shine;
+			if(hour==1) reflected*=vec3(.08,.18,.34);
+			if(hour==2) reflected*=1.43;
+			float shore=length((p-vec2(-730.,-82.))/vec2(46.,58.));
+			float ice=smoothstep(.83,.99,shore+.075*(n-.5));
+			float treeline=texture(grain,dir*.95+.022*ripple).r;
+			reflected*=1.-.48*smoothstep(.53,.86,shore+.22*treeline)*(.4+treeline);
+			reflected*=hour==2?.35:.52;
+			c=mix(reflected*brightness,ambient*vec3(.21,.28,.34)*(.54+.46*q),ice)+beam*vec3(.12,.083,.065);
+		}
 	}
 	// Ground the body and four contact patches on the actual road surface.
 	// Soft edges follow the crown and gravel instead of a flat shadow card.

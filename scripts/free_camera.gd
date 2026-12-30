@@ -37,6 +37,7 @@ func setup(scene):
 func enter():
 	if get_tree().paused: return
 	active = true
+	game.render_scale()
 	game.look.release()
 	hints = true
 	status = ""
@@ -57,6 +58,7 @@ func enter():
 func leave():
 	stop_looking()
 	active = false
+	game.render_scale()
 	overlay.hide()
 	game.camera.make_current()
 	game.body.visible = game.mode != 0

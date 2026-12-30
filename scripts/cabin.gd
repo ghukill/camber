@@ -236,9 +236,10 @@ func _draw():
 		panel(103,78,510,60,"0c0b12d9",12)
 		label(125,116,"Right drag to orbit    ·    Scroll for distance    ·    Esc to reset",17)
 	elif game.ground_drive and car.parked and game.mode==0 and not game.glance:
-		panel(103,78,555,86,"0c0b12d9",12)
-		label(126,113,"GROUND     /     K   Dirt turn     ·     Shift   Crawl",19)
-		label(126,144,"T   Verge     ·     Y   Meadow     ·     I   Tires     ·     9   First Mile",17,Color("f9e7cf"))
+		panel(103,78,555,114,"0c0b12d9",12)
+		label(126,113,"BACKROADS    /    Shift + W   Crawl",19)
+		label(126,144,"K   Dirt turn     ·     U   Climb     ·     O   Snow     ·     0   Lake",17,Color("f9e7cf"))
+		label(126,173,"T   Verge     ·     Y   Meadow     ·     I   Tires     ·     9   First Mile",17,Color("f9e7cf"))
 	elif car.parked and game.mode==0 and game.road.offset(car.position)>5 and not game.glance:
 		panel(103,78,485,60,"0c0b12d9",12)
 		label(125,116,"Hold X for the water    ·    Z for the road    ·    W to go",17)
@@ -254,7 +255,7 @@ func _draw():
 		ground_panel()
 
 func ground_panel():
-	panel(1100,226,454,280,"0c0e17e8",13)
+	panel(1100,226,454,317,"0c0e17e8",13)
 	label(1124,263,"GROUND    /    CONTACT",19)
 	label(1124,298,"Tire        Surface         Travel          Load",17,Color("e8d3b8"))
 	for i in 4:
@@ -267,3 +268,7 @@ func ground_panel():
 		label(1431,y,"%4d N"%roundi(car.wheel_load[i]),17,Color("eee4d5"))
 	var soil = game.road.terrain.sample(car.position)
 	label(1124,478,"Height  %.2f m     ·     Slope  %.1f°"%[soil.height,rad_to_deg(soil.normal.angle_to(Vector3.UP))],17)
+	var snow = []
+	for contact in car.contacts:
+		if contact: snow.append("%d"%roundi(contact.snow*100.))
+	label(1124,514,"Snow (cm)    FL / FR / RL / RR     "+"   ".join(snow),16,Color("c8d3df"))

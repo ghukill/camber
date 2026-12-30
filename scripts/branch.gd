@@ -2,7 +2,7 @@ extends RefCounted
 
 # A road joining two points on the west side of the highway. Subclasses
 # supply the terrain profile and mixture of ground materials by distance.
-const REACH = 14.
+var reach = 14.
 const STEP = 2.
 var curve = Curve3D.new()
 var length: float
@@ -55,7 +55,7 @@ func bed(_road,_p,center,_d,_offset):
 func bake(land,road):
 	var nearest = PackedFloat32Array()
 	nearest.resize(land.vertices.size())
-	nearest.fill(REACH*REACH)
+	nearest.fill(reach*reach)
 	var stations = PackedFloat32Array()
 	stations.resize(nearest.size())
 	var touched = PackedInt32Array()
@@ -66,18 +66,18 @@ func bake(land,road):
 		var b = point(stop)
 		var delta = Vector2(b.x-a.x,b.z-a.z)
 		var inverse = 1./delta.length_squared()
-		var first = maxi(0,ceili((-maxf(a.z,b.z)-REACH-land.SOUTH)/land.STEP))
-		var last = mini(land.ROWS-1,floori((-minf(a.z,b.z)+REACH-land.SOUTH)/land.STEP))
+		var first = maxi(0,ceili((-maxf(a.z,b.z)-reach-land.SOUTH)/land.STEP))
+		var last = mini(land.ROWS-1,floori((-minf(a.z,b.z)+reach-land.SOUTH)/land.STEP))
 		for row in range(first,last+1):
-			var left = land.column(row,minf(a.x,b.x)-REACH)
-			var right = land.column(row,maxf(a.x,b.x)+REACH)
+			var left = land.column(row,minf(a.x,b.x)-reach)
+			var right = land.column(row,maxf(a.x,b.x)+reach)
 			for i in range(left,right+1):
 				var p = land.vertices[i]
 				var v = Vector2(p.x-a.x,p.z-a.z)
 				var u = clampf(v.dot(delta)*inverse,0.,1.)
 				var squared = (v-delta*u).length_squared()
 				if squared>=nearest[i]: continue
-				if nearest[i]==REACH*REACH: touched.append(i)
+				if nearest[i]==reach*reach: touched.append(i)
 				nearest[i] = squared
 				stations[i] = lerpf(start,stop,u)
 	for i in touched:
@@ -100,7 +100,7 @@ func stamp(land,road,i,p,center,d,offset,width,edge):
 	layer.a = 1.-influence
 	land.offsets[i].y = .01*offset
 	if t>4.:
-		var blend = 1.-smoothstep(.3,REACH-width-.4,edge)
+		var blend = 1.-smoothstep(.3,reach-width-.4,edge)
 		var grade = bed(road,p,center,d,offset)
 		# Carry the lane height across the drainage lip at each mouth.
 		if t<13.:

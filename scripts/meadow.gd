@@ -18,7 +18,7 @@ func build(track):
 	land.tracks.bind(surf)
 	land.tracks.bind(stems)
 	for j in range(0,land.ROWS-1,land.CHUNK_ROWS):
-		mesh_node(self,land.mesh(j),surf)
+		for panel in land.PANELS.size()-1: mesh_node(self,land.mesh(j,panel),surf)
 		var start = land.SOUTH+j*land.STEP
 		grove(start)
 		field(start,tuft)
@@ -26,6 +26,9 @@ func build(track):
 	var details = preload("res://scripts/backroads.gd").new()
 	add_child(details)
 	details.build(self,tuft)
+	var alpine = preload("res://scripts/alpine.gd").new()
+	add_child(alpine)
+	alpine.build(self)
 	build_water()
 	horizon()
 	add_child(ferry)

@@ -1,6 +1,6 @@
 # 0.3 • Backroads
 
-[Roadmap](../ROADMAP.md) · In progress
+[Roadmap](../ROADMAP.md) · Playable
 
 *I’d driven past that gap in the trees a dozen times. One evening I slowed
 down enough to see the gravel turn left.*
@@ -168,7 +168,7 @@ look back over the roof toward the road. Give it about six seconds.
 ![Traffic continues on the highway](../ground-road.png)
 
 Both ends of the pavement fade into gravel and grass. The terrain covers
-534 × 800 metres, with increasing resistance on the outer slopes and
+1,008 × 800 metres, with increasing resistance on the outer slopes and
 shore. A steep bank can strand the Corolla. **Backspace** returns it to
 the nearer road facing the same way. **Enter** restarts this
 drive. **9** switches between the two landscapes. The original mile
@@ -322,7 +322,8 @@ bin/run --fixed-fps 24 --script tests/hollow.gd -- --wagon
 
 The test turns off the gravel under power, follows both ruts, checks
 tire contact and compaction, reverses on needles and inspects tire
-flex and steering. The rendered version saves the drive and low
+flex and steering. It also compares suspension travel on launch, in a
+turn and during braking. The rendered version saves the drive and low
 sedan views under `/private/tmp/camber-fork-*.png`.
 
 ### Ride reference
@@ -340,24 +341,87 @@ and the automatic stop.
 
 ## The Climb
 
-**0.3.5** · Next
+**0.3.5** · Playable
 
 *There was a little snow under the trees on the uphill side. A few bends
 later we were following two dark tracks through white.*
 
-- [ ] Wind a road up through switchbacks to a small alpine lake. Leave
+- [x] Wind a road up through switchbacks to a small alpine lake. Leave
   a few places to pull over and a long descent back to the damp highway.
-- [ ] Let the first patches of snow linger in shade, then reach the shoulders
+- [x] Let the first patches of snow linger in shade, then reach the shoulders
   and finally the lane. Give the driver time to notice the change
   before the tires reach it.
-- [ ] Layer snow over pavement, gravel and grass. Sample depth, slush and
+- [x] Layer snow over pavement, gravel and grass. Sample depth, slush and
   compaction at each wheel. Keep the smooth highway profile under the snow.
-- [ ] Let tire tracks compress the surface. Listen for wet spray giving way
+- [x] Let tire tracks compress the surface. Listen for wet spray giving way
   to a soft crunch and then the quiet of fresh snow.
-- [ ] Check reflected headlight glare, road edges and the amber instruments
+- [x] Check reflected headlight glare, road edges and the amber instruments
   in all three lighting studies.
 
 **Drive** — Climb through the snow line in low gear. Pull into fresh snow,
 stop and hear the blower again. Turn around and follow your tracks back
 down to wet pavement. Carry the transition into [Hurricane Ridge](07_COUNTY_LINE.md#hurricane-ridge)
 if we build the real route.
+
+### The first snow
+
+Run `bin/run -- --ground --wagon`. Take the first left. Pass the dirt
+turn on the right and keep going for another 150 m. At about 468 m
+along The Fork, take the narrow left. The loose gravel packs down to
+dark pavement. This is a fictional climb, with the change in climate
+compressed into a 94 m rise over 1,408 m of road.
+
+On the way up, watch the shady side. In the centre-line survey, snow
+appeared on the bank about 356 m from the turn. The first slush reached
+the lane near 483 m. Above the second switchback, gravel lies under
+the white. The deepest centre-line samples reach about 14 cm.
+
+![A snowy bend at first light from the driver’s seat](../climb-dawn.png)
+
+Try stopping where the road widens. Press **I** for the depth at each
+tire, in centimetres. Listen for wet spray, then the quieter compression
+of snow. On the way back the tires roll more easily in the two packed
+tracks, with less grip. Leave room for braking.
+
+![The rear wheels following the fresh prints](../climb-tracks.png)
+
+At the lake, swing wide on the flat snow to turn around. The lake edge
+pushes the car back toward land. Set **P**, turn off the lights with
+**L** and look across the water. Try **Tab** twice for first light.
+On the descent, turn right at the bottom for the shorter way home.
+
+![The wagon’s rear glass catching the last light by the lake](../climb-lake.png)
+
+### Return to a particular bend
+
+These shortcuts park the car without clearing the tracks. Close **B**
+first. **K** takes a photo when the free camera is active.
+
+| Key | Where the car settles |
+| --- | --- |
+| **K** | On The Fork before the right turn into the hollow |
+| **U** | On The Fork before the left turn uphill |
+| **O** (letter) | On the ascent just below the snow line |
+| **0** (zero) | Beside the lake with room to turn |
+
+### Check the ascent and descent
+
+```sh
+bin/run --headless --fixed-fps 24 --script tests/climb.gd
+bin/run --fixed-fps 24 --script tests/climb.gd -- --wagon --drive
+bin/run --script tests/performance.gd -- --ground --wagon
+```
+
+The first two checks survey snow over pavement, gravel and grass, test
+compaction, visit the four shortcuts and check for creep at the lake.
+The driver turns off The Fork, climbs to the water, makes a U-turn
+under power and returns to the highway, about 3.32 km in all.
+Omit `--drive` on the rendered check for nine stills in
+`/private/tmp/camber-fork-*.png` without the round trip.
+
+On the M2 Max, the short highway sample in Ground at 4576 × 2574
+reported 52–60 fps after a 43 fps warmup. Before simplifying distant
+terrain and limiting 3D height in the CRT views it measured 41–46 fps
+after warmup. These are four 48-frame samples per pass. Sustained
+performance on the entire climb and the sound balance still need
+player review.

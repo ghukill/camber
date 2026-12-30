@@ -51,7 +51,15 @@ func _enter_tree():
 	window.size = Vector2i(16, 9) * unit
 	window.position = area.position + (area.size - window.size) / 2
 
+# Keep the dash and CRT at window resolution. On large displays limit
+# just the 3D pass in Backroads. Clean and photo views retain full detail.
+func render_scale():
+	var window = get_window()
+	var limited = ground_drive and display_mode!=0 and not free_camera.active
+	window.scaling_3d_scale = minf(1.,1800./maxi(window.size.y,1)) if limited else 1.
+
 func _ready():
+	get_window().size_changed.connect(render_scale)
 	add_child(car)
 	car.add_child(sedan)
 	sedan.build(car,"a13e34")
@@ -89,6 +97,7 @@ func _ready():
 	free_camera.setup(self)
 
 func load_drive():
+	render_scale()
 	look.reset()
 	inspect_ground = false
 	if coast:
@@ -148,6 +157,7 @@ func _input(event):
 		KEY_TAB: mood.cycle(coast)
 		KEY_V:
 			display_mode = (display_mode+1)%3
+			render_scale()
 			$Display.visible = display_mode != 0
 			$Display/Tube.material.set_shader_parameter("heavy_crt",display_mode == 2)
 			$Display/Tube.material.set_shader_parameter("strength",1.36 if display_mode == 2 else 1.0)
@@ -160,7 +170,13 @@ func _input(event):
 		KEY_9:
 			ground_drive = not ground_drive
 			load_drive()
-			mood.notify_driver("Ground   /   The Fork" if ground_drive else "Blue Hour   /   Mile")
+			mood.notify_driver("Ground   /   Backroads" if ground_drive else "Blue Hour   /   Mile")
+		KEY_U:
+			if ground_drive: visit(road.terrain.fork,road.terrain.climb.junction-17.)
+		KEY_O:
+			if ground_drive: visit(road.terrain.climb,road.terrain.climb.snow_line-25.)
+		KEY_0:
+			if ground_drive: visit(road.terrain.climb,road.terrain.climb.length-9.)
 		KEY_K:
 			if ground_drive: visit(road.terrain.fork,road.terrain.hollow.junction-16.)
 		KEY_I:

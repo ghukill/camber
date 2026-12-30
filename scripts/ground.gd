@@ -5,7 +5,10 @@ extends RefCounted
 # the whole valley. The two outer edges stay fixed as the road bends.
 const SOUTH = -200
 const NORTH = 600
-const WEST = -376.
+const Mountain = preload("res://scripts/climb.gd")
+const WEST = -850.
+const DIVIDE = -376.
+const HIGH = 404
 const EAST = 158.
 const START_PAVING = -88.
 const END_PAVING = 480.
@@ -13,10 +16,11 @@ const STEP = .5
 const ROWS = (NORTH-SOUTH)*2+1
 const OUTER = 70
 const INLAND = 360
-const WIDTH = INLAND+OUTER+33
+const WIDTH = HIGH+INLAND+OUTER+33
 const CHUNK_ROWS = 100
 var fork
 var hollow
+var climb
 var routes = []
 var tracks = preload("res://scripts/tracks.gd").new()
 # Custom vertex channel. Keep secondary surfaces separate from lane markings.
@@ -46,10 +50,12 @@ func _init(road):
 		var grade = 39.15-.033*s+1.6*exp(-pow((s-205.)/38.,2))
 		var ridge = 24.*exp(-pow((s-176.)/70.,2))
 		for k in WIDTH:
-			var t = (k-INLAND)*.5-8.
+			var t = (k-HIGH-INLAND)*.5-8.
 			var x = row.x+t*row.z
-			if k<INLAND:
-				x = lerpf(WEST,row.x-8.*row.z,float(k)/INLAND)
+			if k<HIGH:
+				x = lerpf(WEST,DIVIDE,float(k)/HIGH)
+			elif k<HIGH+INLAND:
+				x = lerpf(DIVIDE,row.x-8.*row.z,float(k-HIGH)/INLAND)
 			elif k>=WIDTH-OUTER:
 				x = lerpf(row.x+8.*row.z,EAST,float(k-WIDTH+OUTER+1)/OUTER)
 			t = (x-row.x)/row.z
@@ -60,9 +66,10 @@ func _init(road):
 			# west, a saddle overlooking the inlet, and wooded slopes at the ends.
 			var land = grade-.032*x+.62*sin(x*.081+s*.043)+.39*cos(x*.052-s*.104)
 			land += .045*sin(x*.39+s*.18)+.024*cos(x*.62-s*.32)
-			land += 13.*smoothstep(14.,238.,-x)+20.*smoothstep(312.,376.,-x)
+			land += 13.*smoothstep(14.,238.,-x)
 			if x<0.: land += ridge*exp(-pow((x+132.)/84.,2))*smoothstep(0.,55.,-x)
 			land += 20.*smoothstep(120.,200.,absf(s-200.)-200.)
+			if x< -308.: land = Mountain.landscape(x,s,land)
 			land = lerpf(land,-3.,smoothstep(89.,158.,x))
 			var blend = maxf(smoothstep(6.,36.,a),smoothstep(6.,45.,end))
 			var y = land
@@ -81,7 +88,9 @@ func _init(road):
 	fork.bake(self,road)
 	hollow = preload("res://scripts/hollow.gd").new(fork)
 	hollow.bake(self,road)
-	routes = [fork,hollow]
+	climb = Mountain.new(fork)
+	climb.bake(self,road)
+	routes = [fork,hollow,climb]
 
 func set_soil(i,dirt,needles):
 	extra[i*4] = dirt
@@ -100,7 +109,7 @@ func nearest(p,offset):
 	return result
 
 func cleared(p):
-	return hollow.clearing(p)
+	return hollow.clearing(p) or climb.clearing(p)
 
 
 # First vertex at or to the left of x in a nonuniform row.
@@ -116,35 +125,13 @@ func column(row,x):
 func canopy(s):
 	return .85*(1.-smoothstep(52.,92.,s)+smoothstep(302.,352.,s))
 
-# The diagonal from a to d must match sample(). Return indexed strips
-# with a shared row at each boundary, including its surface weights.
-func mesh(first):
-	var from = first*WIDTH
-	var to = from+(CHUNK_ROWS+1)*WIDTH
-	var data = []
-	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = vertices.slice(from,to)
-	data[Mesh.ARRAY_CUSTOM0] = extra.slice(from*4,to*4)
-	data[Mesh.ARRAY_COLOR] = layers.slice(from,to)
-	data[Mesh.ARRAY_TEX_UV] = offsets.slice(from,to)
-	data[Mesh.ARRAY_TEX_UV2] = repairs.slice(from,to)
-	var indices = PackedInt32Array()
-	indices.resize(CHUNK_ROWS*(WIDTH-1)*6)
-	var n = 0
-	for j in CHUNK_ROWS:
-		for k in WIDTH-1:
-			var a = j*WIDTH+k
-			indices[n] = a
-			indices[n+1] = a+WIDTH
-			indices[n+2] = a+WIDTH+1
-			indices[n+3] = a
-			indices[n+4] = a+WIDTH+1
-			indices[n+5] = a+1
-			n += 6
-	data[Mesh.ARRAY_INDEX] = indices
-	var result = ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	return result
+# Values are shared boundary columns. Preserve the lane and meadow at
+# full resolution, even at viewing distance.
+const PANELS = [0,HIGH>>1,HIGH,HIGH+180,HIGH+INLAND,WIDTH-1]
+var terrain_mesh = preload("res://scripts/terrain_mesh.gd").new()
+
+func mesh(first,panel):
+	return terrain_mesh.strip(self,first,PANELS[panel],PANELS[panel+1])
 
 class Contact:
 	var height: float
@@ -157,17 +144,23 @@ class Contact:
 	var needles: float
 	var mud: float
 	var pressed: float
+	var snow: float
+	var slush: float
+	func cover_fraction():
+		return smoothstep(.002,.06,snow)
 
 	func loose():
 		return dirt+needles+mud
 	func sink():
-		return (.012*needles+.048*mud)*(1.-.62*pressed)
+		return (.012*needles+.048*mud)*(1.-.62*pressed)+snow*(.34+.26*pressed)
 	func grip(base):
-		return base*(1.-loose())+.65*dirt+.48*needles+.32*mud
+		var bare = base*(1.-loose())+.65*dirt+.48*needles+.32*mud
+		return lerpf(bare,.445-.073*pressed-.062*slush,cover_fraction())
 	func drag():
-		return 87.*dirt+105.*needles+265.*mud
+		return 87.*dirt+105.*needles+265.*mud+snow*540.*(1.-.62*pressed)+36.*slush
 
 	func surface_name():
+		if snow>.006: return "Slush" if slush>.42 else "Snow"
 		var asphalt = 1.-grass-gravel-loose()
 		var best = maxf(asphalt,maxf(grass,gravel))
 		if maxf(dirt,maxf(needles,mud))>best:
@@ -210,6 +203,8 @@ func sample(p):
 	contact.dirt = channel(left,right+WIDTH,third,1.-v-w,v,w,0)
 	contact.needles = channel(left,right+WIDTH,third,1.-v-w,v,w,1)
 	contact.mud = channel(left,right+WIDTH,third,1.-v-w,v,w,2)
+	contact.snow = channel(left,right+WIDTH,third,1.-v-w,v,w,3)
+	contact.slush = smoothstep(.001,.006,contact.snow)*(1.-smoothstep(.026,.069,contact.snow))
 	return contact
 
 # Deep shoreline soil and the steep perimeter progressively oppose outward
@@ -218,8 +213,8 @@ func edge_force(p,velocity):
 	var force = Vector3.ZERO
 	for axis in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
 		var limit = 111. if axis.x else (535. if axis.z<0 else 135.)
-		if axis.x<0.: limit = 328.
+		if axis.x<0.: limit = 803.
 		var depth = p.dot(axis)-limit
 		if depth>0.:
 			force -= axis*depth*(490.+200.*maxf(0.,velocity.dot(axis)))
-	return force
+	return force+climb.bank_force(p,velocity)

@@ -67,4 +67,27 @@ func review():
 		game.body = game.sedan
 		await capture("tire",-1.24,.01,2.39)
 		await capture("idle",-.5,.13,4.7)
+	await weight_transfer()
 	quit(1 if failed else 0)
+
+# Positive travel means the strut extended. Compare pairs on the same
+# chassis to separate pitch and roll from the road rising under all four.
+func weight_transfer():
+	car.test_steer = 0.
+	car.reset(145.)
+	await frames()
+	var squat = 0.
+	var dive = 0.
+	var roll = 0.
+	for tick in 350:
+		car.test_gas = 1. if tick<196 else 0.
+		car.test_steer = .66 if tick>=142 and tick<207 else 0.
+		car.test_brake = 1. if tick>=207 else 0.
+		await physics_frame
+		var t = car.travel
+		var pitch = .5*(t[0]+t[1]-t[2]-t[3])
+		if tick<142: squat = maxf(squat,pitch)
+		if tick>207: dive = maxf(dive,-pitch)
+		if tick>=142 and tick<238: roll = maxf(roll,.5*(t[1]+t[3]-t[0]-t[2]))
+	print("Travel differences in metres ",[squat,roll,dive])
+	check(squat>.004 and roll>.004 and dive>.004,"Rear compression on launch, outside compression on turn and front compression on braking")

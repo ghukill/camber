@@ -29,7 +29,7 @@ func half_width(d,_side=0.):
 func stamp(land,road,i,p,center,d,offset,width,edge):
 	if d<mouth-.6: return
 	var layer = land.layers[i]
-	var blend = smoothstep(mouth-.6,mouth+5.,d)*(1.-smoothstep(.35,REACH-width-.38,edge))
+	var blend = smoothstep(mouth-.6,mouth+5.,d)*(1.-smoothstep(.35,reach-width-.38,edge))
 	p.y = lerpf(p.y,bed(road,p,center,d,offset),blend)
 	land.vertices[i] = p
 	var strength = smoothstep(mouth-.52,mouth+.45,d)*(1.-smoothstep(-.24,.67,edge))

@@ -1,4 +1,4 @@
-# Camber • 0.3.4 Off the Pavement
+# Camber • 0.3.5 Backroads
 
 *The comfort of being inside a car when the world outside is cold.*
 
@@ -14,6 +14,32 @@ bin/run
 ```
 
 ![The Corolla at blue hour](docs/cockpit.png)
+
+## Drive Backroads
+
+Start in the ivory wagon on Ground with this command, or switch drives
+with **9** and change bodies with **8**.
+
+```sh
+bin/run -- --ground --wagon
+```
+
+Take the first left, about 70 m from the start. After 320 m of gravel
+there’s a dirt turn on the right. Keep going another 150 m and a narrow
+road climbs away to the left. Stay on gravel for the loop home, or take
+the left and follow the clearing sky up to the snow line.
+
+![The wagon leaving two tracks on the upper road](docs/climb-tracks.png)
+
+[The Climb](docs/milestones/03_BACKROADS.md#the-climb) gains 94 m over
+1.41 km. Look for the first snow among the trees. Take it slowly where
+the slush reaches the lane. Stop by the water, turn around and follow
+your tracks downhill. At the bottom, turn right to retrace the gravel
+to the first junction.
+
+With the tuning panel closed, **U** parks before the climb, **O** (letter)
+near the snow line and **0** (zero) beside the lake. **Tab** changes
+the light. **I** shows the snow depth at each tire.
 
 ## Off the Pavement
 
@@ -38,12 +64,6 @@ wide spot on the right where you can park above the inlet.
 At the far end, turn right onto the highway to come back past the meadow.
 **Backspace** recovers on the nearer road. **Enter** restarts the trip.
 **9** switches landscapes and starts a fresh drive.
-
-Launch straight into Ground with the wagon from the project root.
-
-```sh
-bin/run -- --ground --wagon
-```
 
 ![A car passes the parked wagon above the inlet](docs/ground-road.png)
 
@@ -99,6 +119,7 @@ behind you. Try turning the fan off for a moment.
 | Esc / middle click | Ease back to the selected driving camera |
 | 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
 | 9 | Switch drives and start a new trip |
+| U / O / 0 | In Ground with tuning closed, visit the climb entrance / snow line / lake |
 | K | In Ground, start just before the dirt turn. In photo mode, take a picture |
 | Shift + W | Feather the throttle in first or reverse in Ground |
 | I | Toggle tire and terrain readings in Ground |
@@ -140,6 +161,10 @@ saturation separately from softness, halation, grain and scanlines.
 
 ## Prototype scope
 
+On large displays, Ground limits the CRT views to 1800 pixels of 3D
+height. The gauges, Clean view and photo mode retain full resolution.
+Switching drives rebuilds the terrain and clears tire tracks.
+
 The original route stops automatically at one mile. Ground continues past both ends of the pavement. Lighting changes on demand.
 Droplets stay on the glass. The instrument panel and side-window trim are
 drawn in 2D over a 3D world. A second camera supplies the mirror image.
@@ -166,6 +191,7 @@ The main scene assembles its contents at runtime. Start at
 vehicle dynamics in `scripts/drive.gd`, and scenery in `scripts/coast.gd`.
 Ground adds the highway junctions in `scripts/branch.gd`, the gravel
 curve in `scripts/fork.gd` and the shared terrain in `scripts/ground.gd`.
+The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.
 The following checks run from the project directory using the launcher.
 
 ```sh
@@ -180,6 +206,7 @@ bin/run --headless --fixed-fps 24 --script tests/ground.gd
 bin/run --headless --fixed-fps 120 --script tests/hillside.gd
 bin/run --headless --fixed-fps 24 --script tests/fork.gd
 bin/run --headless --fixed-fps 24 --script tests/hollow.gd
+bin/run --headless --fixed-fps 24 --script tests/climb.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

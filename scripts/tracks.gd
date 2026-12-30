@@ -2,8 +2,8 @@ extends RefCounted
 
 # A 64 m square per layer, eight samples per metre. Only upload tiles
 # crossed by a loaded tire. The same print is read by the next axle.
-const ORIGIN = Vector2(-416.,-608.)
-const GRID = Vector2i(10,13)
+const ORIGIN = Vector2(-864.,-608.)
+const GRID = Vector2i(17,13)
 const SIZE = 512
 var atlas = Texture2DArray.new()
 var ready = false

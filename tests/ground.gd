@@ -47,21 +47,28 @@ func around(angle,pitch,distance,label):
 
 func mesh_test():
 	var land = road.terrain
-	var mesh = land.mesh(600)
-	var data = mesh.surface_get_arrays(0)
-	var points = data[Mesh.ARRAY_VERTEX]
-	var indices = data[Mesh.ARRAY_INDEX]
 	var error = 0.
 	var min_dot = 1.
-	for i in range(0,indices.size(),123):
-		var a = points[indices[i]]
-		var b = points[indices[i+1]]
-		var c = points[indices[i+2]]
-		var p = a*.19+b*.37+c*.44
-		var hit = land.sample(p)
-		error = maxf(error,absf(hit.height-p.y))
-		min_dot = minf(min_dot,absf(hit.normal.dot((b-a).cross(c-a).normalized())))
-	print("Triangle check ",error," m and minimum normal alignment ",min_dot)
+	var worst = Vector3.ZERO
+	for panel in land.PANELS.size()-1:
+		var mesh = land.mesh(600,panel)
+		var data = mesh.surface_get_arrays(0)
+		var points = data[Mesh.ARRAY_VERTEX]
+		var indices = data[Mesh.ARRAY_INDEX]
+		for i in range(0,indices.size(),123):
+			var a = points[indices[i]]
+			var b = points[indices[i+1]]
+			var c = points[indices[i+2]]
+			var p = a*.19+b*.37+c*.44
+			var hit = land.sample(p)
+			# At the far ridge a weighted sum of float32 world positions can
+			# drift off the plane. Evaluate that plane at the exact sampled XZ.
+			var n = (b-a).cross(c-a).normalized()
+			var y = a.y-((p.x-a.x)*n.x+(p.z-a.z)*n.z)/n.y
+			if absf(hit.height-y)>error: worst = p
+			error = maxf(error,absf(hit.height-y))
+			min_dot = minf(min_dot,absf(hit.normal.dot(n)))
+	print("Triangle check ",error," m at ",worst," and minimum normal alignment ",min_dot)
 	check(error<.0001 and min_dot>.9999,"Tires match both triangles of the drawn terrain")
 
 func follow(s,t,speed):

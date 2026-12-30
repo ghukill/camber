@@ -291,12 +291,12 @@ func _physics_process(dt):
 		wheel_load[i] = load_n
 		if road.terrain and load_n>0. and linear_velocity.length()>.06:
 			var soil = contacts[i]
-			if soil.grass+soil.loose()>.15:
+			if soil.grass+soil.loose()>.15 or soil.snow>.003:
 				road.terrain.tracks.roll(i,position+arm-basis.y*(travel[i]+.29),load_n)
 		var fwd = forward.rotated(basis.y,-wheel_steer(i)).slide(normal).normalized()
 		var right = fwd.cross(normal)
 		# One impact per axle even if a wheel skips over a seam between ticks.
-		if i%2==0 and abs(speed)>1. and wheel_gravel[i]+wheel_grass[i]<.5 and (not contacts[i] or contacts[i].loose()<.5):
+		if i%2==0 and abs(side)<5. and abs(speed)>1. and wheel_gravel[i]+wheel_grass[i]<.5 and (not contacts[i] or contacts[i].loose()<.5):
 			for repair in road.RESURFACED:
 				for joint in [repair.x,repair.y]:
 					if (previous_station[i]<joint)!=(-hub.z<joint):

@@ -2,8 +2,10 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.3.4 Off the Pavement](milestones/03_BACKROADS.md#off-the-pavement) is playable.
-**Next up is [0.3.5 The Climb](milestones/03_BACKROADS.md#the-climb)**.
+[0.3 Backroads](milestones/03_BACKROADS.md) is playable through
+[0.3.5 The Climb](milestones/03_BACKROADS.md#the-climb).
+**Next is a player review and a conversation about [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md).**
+The player wants time to drive and talk through the handling before 0.4.
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
 reference drive and the default launch.
@@ -17,12 +19,40 @@ Use `bin/run --maximized` for a larger review.
 
 Use `bin/run -- --ground --wagon` to start in the ivory wagon.
 **9** switches drives. Take the unsigned left about 70 m from the start.
-Climb through the trees and pause on the extra gravel to the right at
-the high bend. Look down toward the highway. Turn right when the gravel
+The dirt spur turns right after 317 m and the mountain road turns left at
+468 m. Stay on the gravel for the original loop and pause on the extra
+gravel to the right at the high bend. Look down toward the highway. Turn right when the gravel
 ends to head back to the meadow. **I** shows tire readings. **T** parks
 across the highway lip and **Y** in the meadow. **Backspace** recovers
 on the nearer road facing the direction of travel. **Enter** restarts.
 See [controls](../README.md#take-the-corolla-out).
+
+## The Climb checkpoint
+
+Close **B** for the visit shortcuts. **U** parks on gravel before the
+uphill left. **O** (letter) goes to the snow line. **0** (zero) parks
+beside the lake. In the tuning panel these still save, recall and reset
+the active lighting study. No settings need to be saved for the drive.
+
+- `scripts/climb.gd` grades a 1,408 m spur west of The Fork. The rise
+  is compressed to 94 m. The climate and geography are fictional.
+  Three wider shoulders and a turning area let you stop or reverse.
+  A soft force pushes the car away from the water. There is no water
+  simulation. The high terrain, firs, snow stakes and lake are drawn
+  by `scripts/alpine.gd` and the surface and alpine shaders.
+- Snow depth in metres occupies the fourth custom mesh component.
+  The depth adds to terrain height. The struts then sink by a fraction
+  of depth under load. Pressure darkens the track, reduces resistance
+  and lowers grip. There is no mesh excavation or weather simulation.
+  `scripts/audio.gd` mixes spray and crunch by contact and speed.
+- `scripts/terrain_mesh.gd` splits the hillside into panels and keeps
+  shared edges intact at a distance. The full mesh matches tire heights.
+  The highway and east meadow retain full detail. For Ground with CRT,
+  `scripts/mile.gd` caps 3D height at 1800 pixels. Clean and photo mode
+  render at window size. See the [short performance check](milestones/03_BACKROADS.md#check-the-ascent-and-descent).
+- Keep large terrain changes separate from suspension tuning. At the far
+  ridge, `tests/ground.gd` evaluates the triangle plane at the queried XZ
+  so rounding a weighted sum of world positions cannot skew the reference.
 
 ## Off the Pavement checkpoint
 
@@ -32,7 +62,7 @@ still takes a picture.
 
 - `scripts/spur.gd` attaches a new curve to its parent. `scripts/hollow.gd`
   shapes the dirt, rut, mud and needles. Custom mesh channel 0 carries
-  dirt, needles and mud, with the fourth component free for snow. Contact
+  dirt, needles, mud and snow. Contact
   samples drive grip, sink, drag, the inspector and spatial sound.
 - `scripts/tracks.gd` stores 64 m tiles at 8 pixels per metre. Each loaded
   tire writes pressure. `shaders/tracks.gdshaderinc` reads the same tiles.
@@ -74,7 +104,7 @@ moving slide. The exact spot from the player’s screenshot is unknown.
 - `scripts/mile.gd` loads either the original coast or `scripts/meadow.gd`.
   The two drives share the Corolla, lamps, cameras and sky controls.
   Turnout shortcuts, scripted traffic and trip readings depend on the drive.
-- `scripts/ground.gd` bakes a 534 × 800 m patch in world coordinates. The
+- `scripts/ground.gd` bakes a 1,008 × 800 m patch in world coordinates. The
   original road profile guides extra columns near the highway. Ground
   grades the shoulders and fades pavement out at both ends. Its indexed
   mesh and `sample()` must agree on the diagonal in each cell.
@@ -86,7 +116,7 @@ moving slide. The exact spot from the player’s screenshot is unknown.
   cylinders follow the Forest setting. The outer banks and shoreline
   have progressive resistance. Steep slopes can strand the car. The
   camera clears terrain but can pass through trees. Traffic is scripted
-  and has no collision response. Grass springs back without lasting tracks.
+  and has no collision response. Tracks in grass last for the drive.
 
 ## Long Roof checkpoint
 
@@ -109,7 +139,7 @@ Weight distribution and spring changes can wait for Contact Patch.
   the lens clear. The original mile uses approximate bank and rail heights.
 - `scripts/sedan.gd` draws the new tires, wheel covers and exhaust tip.
   `shaders/surface.gdshader` shades the road beneath the car and wheels.
-  The physics and highway profile are unchanged. Tire flex is still pending.
+  The visual contact patch flattens under load. Highway grades are unchanged.
 - The exterior uses spatial sources for the engine, intake, exhaust,
   tires, seams, traffic and a quiet swell from the uphill tree line.
   The cabin retains the steady blower. Check the balance by ear.
@@ -138,23 +168,22 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
   0.444 m/s². Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
   available for comparison.
 
-## Start The Climb here
+## Checks and player review
 
-Add a second spur off The Fork. Keep the turn to the hollow open.
-Give snow a depth independent of the material underneath it. Use the
-track tiles for compaction and check the descent on the same route.
-Keep the original mile and gentle hillside hold in the checks.
+All twelve [headless checks](../README.md#development) passed, including
+the original mile, both bodies on the meadow, the gentle slope hold,
+the gravel loop in both directions, the hollow and the full climb.
+The rendered wagon made the lake turn and returned under power. The
+three lighting studies were checked for glare and road visibility.
+The hollow drive covered the wet rut, grass, needles, reverse and
+tire flex. The headless check also measures suspension movement during
+a launch, turn and stop.
 
-## Checks
-
-All eleven [headless checks](../README.md#development) passed, including
-the original mile, the meadow in both bodies and both directions of
-[The Fork](milestones/03_BACKROADS.md#check-the-fork). The rendered
-review ran both loops in the wagon, captured the three skies and
-verified the pullout under load.
-The hollow drive covered the wet rut, grass, needles, reverse and wheel flex.
-The player should judge the first turn in low beams, the gravel ride
-at 15–20 mph, the view from the high bend and the mix on the descent.
+Leave time for the player to judge the throttle at a crawl, the
+sound of each surface, readability of the upper road in motion and
+the downhill grip in the packed tracks. The parking areas and road
+grades are hand tuned. Sound levels still need an ear check.
+Review these impressions together before deciding how to approach 0.4.
 
 At each section boundary update this handoff, the matching milestone and
 the [roadmap](ROADMAP.md). Record what passed, what needs review and the

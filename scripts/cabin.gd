@@ -73,7 +73,7 @@ func dial(c,limit,value,caption,divisions,step):
 	label(c.x-63,c.y-33,caption,13,honey,126)
 	if limit>8:
 		panel(c.x-46,c.y+29,92,22,"050508",3)
-		var odo = 1488320+int(game.road.distance(-car.position.z)/160.9344)
+		var odo = 1488320+int(game.metres()/160.9344)
 		for i in 7:
 			label(c.x-41+i*12,c.y+46,str(odo)[i],16,lamp if i<6 else honey)
 	var needle = Vector2.from_angle(deg_to_rad(143+254*clampf(value/limit,0,1)))
@@ -223,8 +223,8 @@ func _draw():
 	elif game.help:
 		panel(99,112,578,665,"101018f5",21)
 		label(132,167,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Wagon / sedan","Backspace    Recover here     ·     Enter to restart","Z / X    Look left or right     ·    T / Y    Turnouts","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","Tab   /   B   /   H    Light   /   tune   /   close guide"]
-		for i in rows.size(): label(132,215+i*40,rows[i],19,Color("f5ddc3"))
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Wagon / sedan","Backspace    Recover here     ·     Enter to restart","Z / X    Glance    ·    T / Y    "+("Verge / meadow" if game.ground_drive else "Turnouts"),"V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","9    Mile / Ground     ·     I    Inspect ground","Tab   /   B   /   H    Light   /   tune   /   close guide"]
+		for i in rows.size(): label(132,215+i*37,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
 		label(106,115,game.mood.message,19,lamp,269)
@@ -235,13 +235,35 @@ func _draw():
 	elif car.parked and game.mode!=0 and not game.look.active:
 		panel(103,78,510,60,"0c0b12d9",12)
 		label(125,116,"Right drag to orbit    ·    Scroll for distance    ·    Esc to reset",17)
+	elif game.ground_drive and car.parked and game.mode==0 and not game.glance:
+		panel(103,78,555,86,"0c0b12d9",12)
+		label(126,113,"GROUND     /     THE MEADOW",19)
+		label(126,144,"T   Verge     ·     Y   Meadow     ·     I   Tires     ·     9   First Mile",17,Color("f9e7cf"))
 	elif car.parked and game.mode==0 and game.road.offset(car.position)>5 and not game.glance:
 		panel(103,78,485,60,"0c0b12d9",12)
 		label(125,116,"Hold X for the water    ·    Z for the road    ·    W to go",17)
 	elif car.parked and game.mode==0 and -car.position.z<1 and not game.glance:
 		panel(103,78,520,86,"0c0b12d9",12)
 		label(126,113,"CAMBER     /     OLYMPIC PENINSULA",19)
-		label(126,144,"W to drive     ·     C for cameras     ·     H for controls",17,Color("f9e7cf"))
+		label(126,144,"W   Drive     ·     9   Ground     ·     H   Controls",17,Color("f9e7cf"))
 	elif game.mode!=0:
 		panel(52,812,355,52,"0c0b12d9",10)
-		label(72,846,"%02d mph    /    %s %s    /    %.2f mi"%[abs(car.speed)*2.23694,"AUTO" if car.automatic else "MAN",str(car.gear) if car.gear>0 else ("R" if car.gear<0 else "N"),game.road.distance(-car.position.z)/1609.344],19)
+		label(72,846,"%02d mph    /    %s %s    /    %.2f mi"%[abs(car.speed)*2.23694,"AUTO" if car.automatic else "MAN",str(car.gear) if car.gear>0 else ("R" if car.gear<0 else "N"),game.metres()/1609.344],19)
+
+	if game.inspect_ground and not game.help and not game.mood.opened:
+		ground_panel()
+
+func ground_panel():
+	panel(1100,226,454,280,"0c0e17e8",13)
+	label(1124,263,"GROUND    /    CONTACT",19)
+	label(1124,298,"Tire        Surface         Travel          Load",17,Color("e8d3b8"))
+	for i in 4:
+		var contact = car.contacts[i]
+		if not contact: continue
+		var y = 331+i*32
+		label(1124,y,["FL","FR","RL","RR"][i],17)
+		label(1194,y,contact.surface_name() if car.wheel_load[i]>0 else "Air",17,Color("eee4d5"))
+		label(1318,y,"%3d mm"%roundi(1000*car.travel[i]),17,Color("eee4d5"))
+		label(1431,y,"%4d N"%roundi(car.wheel_load[i]),17,Color("eee4d5"))
+	var soil = game.road.terrain.sample(car.position)
+	label(1124,478,"Height  %.2f m     ·     Slope  %.1f°"%[soil.height,rad_to_deg(soil.normal.angle_to(Vector3.UP))],17)

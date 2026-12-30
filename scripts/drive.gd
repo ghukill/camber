@@ -5,6 +5,11 @@ const HUBS = [Vector3(-0.71,0,-1.22), Vector3(0.71,0,-1.22), Vector3(-0.71,0,1.2
 var road
 signal seam_crossed(axle: int, speed_mps: float)
 var wheel_gravel = [0.,0.,0.,0.]
+var wheel_grass = [0.,0.,0.,0.]
+var wheel_load = [0.,0.,0.,0.]
+var contacts = [null,null,null,null]
+var trip_metres = 0.
+var shell: CollisionShape3D
 var wheel_patch = [0.,0.,0.,0.]
 var previous_station = [0.,0.,0.,0.]
 var travel = [0.22,0.22,0.22,0.22]
@@ -38,10 +43,47 @@ func setup(track):
 	linear_damp = 0
 	angular_damp_mode = DAMP_MODE_REPLACE
 	angular_damp = 0.55
-	reset(0)
+	if shell: shell.free()
+	if road.terrain:
+		shell = CollisionShape3D.new()
+		shell.shape = BoxShape3D.new()
+		shell.shape.size = Vector3(1.68,1.04,4.21)
+		shell.position.y = .25
+		add_child(shell)
+	restart()
+
+func restart():
+	trip_metres = 0.
+	contacts.fill(null)
+	wheel_grass.fill(0.)
+	reset(56. if road.terrain else 0.)
+
+func recover():
+	var station = -position.z
+	if not road.terrain:
+		reset(clampf(station,0,road.finish-10))
+		return
+	station = clampf(station,road.terrain.START_PAVING+8,road.terrain.END_PAVING-8)
+	var south = (-basis.z).dot(road.direction(station))<0.
+	reset(station,-1.85 if south else 1.85)
+	if south: pending_pose.basis = pending_pose.basis*Basis(Vector3.UP,PI)
 
 func reset(s,lane=1.85):
 	pending_pose = Transform3D(road.frame(s),road.point(s,lane,0.51))
+	if road.terrain:
+		# A parked shortcut should already rest on the slope when the
+		# handbrake catches. Fit the body to the four contact heights.
+		var corners = []
+		var center = 0.
+		for hub in HUBS:
+			var p = pending_pose*hub
+			p.y = road.height(p)
+			center += p.y*.25
+			corners.append(p)
+		var forward = (corners[0]+corners[1]-corners[2]-corners[3]).normalized()
+		var side = (corners[1]+corners[3]-corners[0]-corners[2]).normalized()
+		pending_pose.basis = Basis.looking_at(forward,side.cross(forward).normalized())
+		pending_pose.origin.y = center+.511/pending_pose.basis.y.y
 	for i in 4: previous_station[i] = -(pending_pose*HUBS[i]).z
 	parked_pose = null
 	linear_velocity = Vector3.ZERO
@@ -92,10 +134,22 @@ func _physics_process(dt):
 	speed = linear_velocity.dot(forward)
 	var s = -position.z
 	var side = road.offset(position)
-	if side < -5.7 or side > road.edge(s)+0.45 or s < -60 or basis.y.y < 0.45:
+	if road.terrain:
+		trip_metres += absf(speed)*dt
+		apply_central_force(road.terrain.edge_force(position,linear_velocity))
+		# Rest on the roof after a roll. Recovery is explicitly requested.
+		if basis.y.y<.35:
+			var clearance = position.y-road.height(position)
+			wheel_load.fill(0.)
+			if clearance<1.:
+				apply_central_force(Vector3.UP*maxf(0.,(.93-clearance)*90000.-linear_velocity.y*11500.))
+				apply_central_force(-Vector3(linear_velocity.x,0,linear_velocity.z)*3300.)
+				apply_torque(-angular_velocity*3100.)
+			return
+	elif side < -5.7 or side > road.edge(s)+0.45 or s < -60 or basis.y.y < 0.45:
 		reset(clampf(s-3,0,road.finish-3))
 		return
-	if s >= road.finish and not finished:
+	if not road.terrain and s >= road.finish and not finished:
 		reset(road.finish)
 		finished = true
 		return
@@ -145,24 +199,47 @@ func _physics_process(dt):
 	for i in 4:
 		var arm = basis*HUBS[i]
 		var hub = position+arm
-		var ground = road.height(hub)
-		var normal = Vector3(ground-road.height(hub+Vector3.RIGHT*0.1),0.1,ground-road.height(hub+Vector3.BACK*0.1)).normalized()
+		var normal: Vector3
+		var length: float
+		if road.terrain:
+			# Follow the tilted strut to the contact patch. The terrain sample
+			# corrects the height where that strut crosses the ground triangle.
+			# The outside model places each wheel center 65 mm beyond its mount.
+			arm += basis.x*signf(HUBS[i].x)*.065
+			hub = position+arm
+			var foot = hub-basis.y*(travel[i]+.29)
+			var contact = road.terrain.sample(foot)
+			contacts[i] = contact
+			normal = contact.normal
+			foot.y = contact.height
+			length = ((hub-foot).dot(normal)-.29)/maxf(.4,basis.y.dot(normal))
+			wheel_grass[i] = contact.grass
+			wheel_gravel[i] = contact.gravel
+			wheel_patch[i] = contact.patch
+		else:
+			var ground = road.height(hub)
+			normal = Vector3(ground-road.height(hub+Vector3.RIGHT*0.1),0.1,ground-road.height(hub+Vector3.BACK*0.1)).normalized()
+			length = hub.y-ground-.29
+			wheel_gravel[i] = road.gravel(road.offset(hub))
+			wheel_patch[i] = road.repair_at(-hub.z).x
 		var v = linear_velocity+angular_velocity.cross(arm-basis.y*0.48)
-		travel[i] = clampf(hub.y-ground-0.29,0.08,0.36)
+		travel[i] = clampf(length,0.08,0.36)
 		var load_n = clampf((0.355-travel[i])*18800 - 1970*v.dot(normal),0,8500)
+		if road.terrain:
+			if length>.36: load_n = 0.
+			elif length<.08: load_n += minf(25000.,(.08-length)*82000.)
+		wheel_load[i] = load_n
 		var fwd = forward.rotated(basis.y,-steer if i<2 else 0).slide(normal).normalized()
 		var right = fwd.cross(normal)
-		wheel_gravel[i] = road.gravel(road.offset(hub))
-		wheel_patch[i] = road.repair_at(-hub.z).x
 		# One impact per axle even if a wheel skips over a seam between ticks.
-		if i%2==0 and abs(speed)>1. and wheel_gravel[i]<.5:
+		if i%2==0 and abs(speed)>1. and wheel_gravel[i]+wheel_grass[i]<.5:
 			for repair in road.RESURFACED:
 				for joint in [repair.x,repair.y]:
 					if (previous_station[i]<joint)!=(-hub.z<joint):
 						seam_crossed.emit(i >> 1,abs(speed))
 		previous_station[i] = -hub.z
-		var grip = lerpf(.92,.58,wheel_gravel[i])
-		var longitudinal = (drive*0.5 if i<2 else 0) - wheel_gravel[i]*135.*clampf(v.dot(fwd),-1.,1.) - clampf(v.dot(fwd)*2000,-1950,1950)*brake
+		var grip = lerpf(lerpf(.92,.58,wheel_gravel[i]),.54,wheel_grass[i])
+		var longitudinal = (drive*0.5 if i<2 else 0) - (wheel_gravel[i]*135.+wheel_grass[i]*120.)*clampf(v.dot(fwd),-1.,1.) - clampf(v.dot(fwd)*2000,-1950,1950)*brake
 		var lateral = -v.dot(right)*min(3900,20600/max(1,abs(speed)))
 		var tire = (fwd*longitudinal + right*lateral).limit_length(grip*load_n)
 		if rear_locked and i >= 2:

@@ -3,6 +3,7 @@ extends RefCounted
 const MILE = 1609.344
 enum Ride { HIGHWAY, BACK_ROAD }
 var ride: Ride
+var terrain
 # Route stations in metres along -Z. Keep authored features here so the
 # road mesh, tires, audio and distant traffic all sample the same road.
 const RESURFACED = [Vector2(92,121), Vector2(245,251), Vector2(403,506),
@@ -110,10 +111,15 @@ func elevation(s,t,row,repair):
 	return row.y+bank+crown+surface-ditch+rough*(.011*sin(s*3.4)+.013*cos(t*4.5+s*2.4))
 
 func height(p):
+	if terrain: return terrain.sample(p).height
 	var s = -p.z
 	var row = profile(s)
 	return elevation(s,(p.x-row.x)/row.z,row,repair_at(s))
 
 func point(s,t=0.0,h=0.0):
 	var row = profile(s)
+	if terrain:
+		var p = Vector3(row.x+t*row.z,0.,-s)
+		p.y = terrain.sample(p).height+h
+		return p
 	return Vector3(row.x+t*row.z,elevation(s,t,row,repair_at(s))+h,-s)

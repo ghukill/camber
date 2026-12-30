@@ -98,3 +98,4 @@ func apply(coast):
 		light.light_color = Color("fff2da").lerp(Color("ffb16f"),(warmth-.55)/.9)
 	for trees in coast.stands:
 		trees.visible_instance_count = roundi(trees.instance_count*values[5]/140.)
+	if coast.road.terrain: coast.sync_trunks()

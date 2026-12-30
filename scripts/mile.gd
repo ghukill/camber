@@ -1,7 +1,12 @@
 extends Node3D
 
 var road = preload("res://scripts/road.gd").new()
-var coast = preload("res://scripts/coast.gd").new()
+const Coast = preload("res://scripts/coast.gd")
+const Meadow = preload("res://scripts/meadow.gd")
+const Ground = preload("res://scripts/ground.gd")
+var coast
+var ground_drive = "--ground" in OS.get_cmdline_user_args()
+var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
 var sedan = preload("res://scripts/sedan.gd").new()
 var wagon = preload("res://scripts/wagon.gd").new()
@@ -47,11 +52,7 @@ func _enter_tree():
 	window.position = area.position + (area.size - window.size) / 2
 
 func _ready():
-	add_child(coast)
-	coast.build(road)
 	add_child(car)
-	car.setup(road)
-	car.transform = car.pending_pose
 	car.add_child(sedan)
 	sedan.build(car,"a13e34")
 	car.add_child(wagon)
@@ -74,10 +75,6 @@ func _ready():
 	mirror.add_child(rear)
 	rear.fov = 19
 	rear.far = 270
-	rear.environment = coast.env.duplicate()
-	coast.reflection_env = rear.environment
-	rear.environment.volumetric_fog_enabled = false
-	rear.environment.glow_enabled = false
 	rear.current = true
 	var layer = CanvasLayer.new()
 	add_child(layer)
@@ -87,6 +84,29 @@ func _ready():
 	sound = preload("res://scripts/audio.gd").new()
 	add_child(sound)
 	car.seam_crossed.connect(sound.hit_seam)
+	load_drive()
+	add_child(free_camera)
+	free_camera.setup(self)
+
+func load_drive():
+	look.reset()
+	inspect_ground = false
+	if coast:
+		for beam in coast.lamps: beam.free()
+		coast.free()
+	road.terrain = Ground.new(road) if ground_drive else null
+	coast = Meadow.new() if ground_drive else Coast.new()
+	add_child(coast)
+	coast.build(road)
+	car.setup(road)
+	car.transform = car.pending_pose
+	traffic = 245.
+	passing = false
+	last_turnout = -300.
+	rear.environment = coast.env.duplicate()
+	coast.reflection_env = rear.environment
+	rear.environment.volumetric_fog_enabled = false
+	rear.environment.glow_enabled = false
 	for x in [-.58,.58]:
 		var beam = SpotLight3D.new()
 		car.add_child(beam)
@@ -99,16 +119,15 @@ func _ready():
 		beam.light_color = Color("ffd097")
 		coast.lamps.append(beam)
 	mood.apply(coast)
-	add_child(free_camera)
-	free_camera.setup(self)
 
 func pull_over(index=0):
-	var s = road.PULLOFFS[index]
-	car.reset(s,8.3)
+	var s = (148. if index==0 else 185.) if ground_drive else road.PULLOFFS[index]
+	var side = (4.69 if index==0 else 28.) if ground_drive else 8.3
+	car.reset(s,side)
 	coast.ferry.travel = 34. if index==0 else 715.
 	last_turnout = -300.0
 	passing = false
-	traffic = s+350.
+	traffic = s+(190. if ground_drive else 350.)
 
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_EXIT_TREE]:
@@ -133,6 +152,12 @@ func _input(event):
 			body.hide()
 			body = wagon if body==sedan else sedan
 			mood.notify_driver("Corolla   /   Wagon" if body==wagon else "Corolla   /   Sedan")
+		KEY_9:
+			ground_drive = not ground_drive
+			load_drive()
+			mood.notify_driver("Ground   /   Meadow" if ground_drive else "Blue Hour   /   Mile")
+		KEY_I:
+			if ground_drive: inspect_ground = not inspect_ground
 		KEY_T: pull_over()
 		KEY_Y: pull_over(1)
 		KEY_B:
@@ -155,12 +180,14 @@ func _input(event):
 		KEY_P: car.toggle_parking_brake()
 		KEY_HOME,KEY_ENTER:
 			look.reset()
-			car.reset(0)
+			car.restart()
+			passing = false
+			last_turnout = -300.
 			traffic = 245.0
 			coast.ferry.travel = 0.
 		KEY_BACKSPACE:
 			look.reset()
-			car.reset(clampf(-car.position.z,0,road.finish-10))
+			car.recover()
 
 func _process(dt):
 	elapsed += dt
@@ -184,19 +211,25 @@ func _process(dt):
 	# stay at constant brightness, independent of outdoor exposure.
 	var exposure = 1.0 + .14*coast.canopy(s)
 	coast.env.tonemap_exposure = lerpf(coast.env.tonemap_exposure,exposure,1.-exp(-dt*.72))
-	if s<2:
+	if ground_drive:
+		coast.stems.set_shader_parameter("car",car.position)
+		coast.stems.set_shader_parameter("aim",-car.basis.z)
+	if not ground_drive and s<2:
 		last_turnout = -300.0
 		passing = false
-	if not passing and road.offset(car.position)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90:
+	if not passing and road.offset(car.position)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90 and (not ground_drive or s<455.):
 		passing = true
 		last_turnout = s
-		passing_s = s-104
+		passing_s = maxf(-85.,s-104) if ground_drive else s-104
 	if passing:
 		passing_s += dt*16.8
 		passing = passing_s < s+140 and passing_s > s-180
 		passer.transform = Transform3D(road.frame(passing_s),road.point(passing_s,1.83,.51))
+	if ground_drive and passing_s>480.: passing = false
 	passer.visible = passing
-	if traffic < s-160 or traffic > s+900: traffic = s+randf_range(520,840)
+	if ground_drive:
+		if traffic < -88.: traffic = 480.
+	elif traffic < s-160 or traffic > s+900: traffic = s+randf_range(520,840)
 	other.transform = Transform3D(road.frame(traffic).rotated(Vector3.UP,PI),road.point(traffic,-1.83,.51))
 	coast.surf.set_shader_parameter("car",car.position)
 	coast.surf.set_shader_parameter("aim",-car.basis.z)
@@ -245,4 +278,9 @@ func _process(dt):
 			camera.look_at(car.position)
 			camera.fov = clampf(430/camera.position.distance_to(car.position),24,72)
 	look.apply(self,dt)
+	if ground_drive and mode!=0:
+		camera.position.y = maxf(camera.position.y,road.height(camera.position)+.11)
 	sound.update(self,dt)
+
+func metres():
+	return car.trip_metres if ground_drive else road.distance(-car.position.z)

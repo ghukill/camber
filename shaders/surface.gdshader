@@ -5,6 +5,7 @@ uniform vec3 aim;
 uniform vec3 vessel;
 uniform vec3 other;
 uniform vec3 other_aim;
+uniform bool meadow = false;
 uniform bool high_beam = false;
 uniform bool headlights = true;
 uniform float lamp_power = 1.;
@@ -98,6 +99,21 @@ void fragment(){
 		float wear=smoothstep(.12,.32,q+.12*(n-.5));
 		c=mix(c,paint*light*(.34+.87*q),wear*(1.-smoothstep(-aa,aa,stripe+.022*(q-.5))));
 		c=mix(c,vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light,smoothstep(4.19,4.31,edge));
+		if (meadow) {
+			vec3 gravel=vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light;
+			c=mix(c,gravel,clamp(COLOR.b/max(.001,1.-COLOR.g),0.,1.));
+			// Soft hollows, amber seed heads and drier grass on the ridges.
+			float field=texture(grain,p*.014).r;
+			float fleck=texture(grain,p*vec2(2.7,1.45)).r;
+			vec3 turf=mix(vec3(.064,.112,.037),vec3(.278,.264,.078),smoothstep(.29,.79,field+.24*(n-.5)));
+			turf*=.46+.68*q+.48*fleck;
+			vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
+			float slope=face.x*sign(face.y);
+			turf*=clamp(1.+slope*1.8,.5,1.45);
+			turf=mix(turf,vec3(.13,.106,.081)*(.42+q),1.-smoothstep(.5,4.,pos.y));
+			float verge=clamp(COLOR.g+.52*(q-.5)*COLOR.g*(1.-COLOR.g),0.,1.);
+			c=mix(c,turf*(ambient*(open_sky*brightness+.085)+tungsten*beam*.62),verge);
+		}
 		vec2 a=other_aim.xz;
 		vec2 dv=p-other.xz;
 		float spec=abs(abs(dot(dv,vec2(a.y,-a.x)))-.58);

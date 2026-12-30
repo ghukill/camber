@@ -2,11 +2,11 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.3.1.1 Long Roof](milestones/03_BACKROADS.md#long-roof) is playable.
-**Next up is [0.3.2 Ground](milestones/03_BACKROADS.md#ground)**.
+[0.3.2 Ground](milestones/03_BACKROADS.md#ground) is playable.
+**Next up is [0.3.3 The Fork](milestones/03_BACKROADS.md#the-fork)**.
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
-reference drive. No new terrain has shipped yet.
+reference drive and the default launch.
 
 ## First drive in a fresh session
 
@@ -15,11 +15,31 @@ Applications or on PATH. The review build used Godot 4.7.2 on an M2 Max.
 The centered window fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger review.
 
-Press **T**, then **2**. Right-drag around the car and scroll closer.
-Release to hold the view while driving. Press **4**, drag a little right
-to frame the front tire and feather **W**. **Esc** or middle click resets
-the angle. **G** enters the independent paused photo camera. Return with
-**G** and tap **1** for the cabin. See [controls](../README.md#take-the-corolla-out).
+Use `bin/run -- --ground --wagon` to start in the meadow landscape.
+**9** rebuilds and restarts the other drive. In Ground, take the first
+bend slowly and peel right into the field. **T** parks across the lip,
+**I** toggles tire readings and **Y** parks in the grass with a car
+approaching on the highway. **Backspace** recovers in the direction of
+travel. **Enter** restarts. See [controls](../README.md#take-the-corolla-out).
+
+## Ground checkpoint
+
+- `scripts/mile.gd` loads either the original coast or `scripts/meadow.gd`.
+  The two drives share the Corolla, lamps, cameras and sky controls.
+  Turnout shortcuts, scripted traffic and trip readings depend on the drive.
+- `scripts/ground.gd` bakes a 322 × 800 m patch in world coordinates. The
+  original road profile guides extra columns near the highway. Ground
+  grades the shoulders and fades pavement out at both ends. Its indexed
+  mesh and `sample()` must agree on the diagonal in each cell.
+- In `scripts/drive.gd` each strut samples height, face normal, grass,
+  gravel and repairs at 120 Hz. Travel and load drive the **I** overlay.
+  Grass reduces tire noise and grip. The original mile still uses its
+  analytic height, shoulder reset and one-mile finish.
+- `scripts/meadow.gd` places firs and grass on the same terrain. Tree
+  cylinders follow the Forest setting. The outer banks and shoreline
+  have progressive resistance. Steep slopes can strand the car. The
+  camera clears terrain but can pass through trees. Traffic is scripted
+  and has no collision response. Grass springs back without lasting tracks.
 
 ## Long Roof checkpoint
 
@@ -37,9 +57,9 @@ Weight distribution and spring changes can wait for Contact Patch.
 
 - `scripts/mile.gd` places the selected mount, applies `scripts/look_around.gd`
   and then updates `scripts/audio.gd` with the final listener pose.
-  The orbit clears the car, with approximate height checks for the road,
-  bank and rail. Props and trees can still obstruct the view. Replace the
-  road-specific clearance check with a terrain query in Ground.
+  Right-drag orbits from exterior mounts. Scroll adjusts distance and
+  **Esc** or middle click recenters. Ground uses terrain height to keep
+  the lens clear. The original mile uses approximate bank and rail heights.
 - `scripts/sedan.gd` draws the new tires, wheel covers and exhaust tip.
   `shaders/surface.gdshader` shades the road beneath the car and wheels.
   The physics and highway profile are unchanged. Tire flex is still pending.
@@ -71,32 +91,25 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
   0.444 m/s². Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
   available for comparison.
 
-## Start Ground here
+## Start The Fork here
 
-`mile.tscn` assembles the scene through `scripts/mile.gd`. The current
-road runs along negative Z. `scripts/coast.gd` and `scripts/forest_floor.gd`
-build scenery around that strip. `scripts/drive.gd` samples the road at
-four wheels at 120 Hz, resets outside the shoulder and stops at one mile.
-`scripts/sedan.gd` animates the exterior. Traffic follows scripted paths.
-
-Keep this mile as a regression drive. For [Ground](milestones/03_BACKROADS.md#ground),
-start with a small patch of continuous terrain where the driver can cross
-the shoulder and return from any angle. Make each tire and the visible
-ground agree before adding the gravel fork. Refine the exterior throughout
-Backroads. The world dimensions are estimates and real map data can wait.
+Add a gravel left turn to Ground that disappears into the firs and
+eventually returns to recognizable pavement. The first test is a single
+drivable junction with no ridge or stripe across the mouth. Try an
+editable curve that grades the existing mesh and supplies a surface
+weight before the triangles are built. Clear the tree placements and
+grass on the new route. Test the junction in both directions with **I**.
+Keep the meadow loop and the original mile as regression drives.
 
 ## Checks
 
-All [seven headless checks](../README.md#development) passed for Long Roof.
-The rendered [wagon checks](milestones/03_BACKROADS.md#long-roof) and a
-second headless Look Around run with `-- --wagon` also passed.
-The [rendered camera and stereo check](milestones/03_BACKROADS.md#check-the-pass)
-passed in 0.3.1, including motor panning across the car. The player has yet to
-review the driving controls and sound balance. The [Blue Hour notes](milestones/02_BLUE_HOUR.md#reproduce-the-review)
-cover lighting captures and performance.
+All [eight headless checks](../README.md#development) passed for Ground.
+The [full rendered drive](milestones/03_BACKROADS.md#repeat-the-checks)
+also passed. Both bodies completed the loop and rejoined facing south.
+The test brakes across the lip, reverses back onto the road, drives
+beyond the pavement, recovers and switches landscapes. The player still
+needs to judge the slope, the sound and the shoulder at walking pace.
 
-For Ground, add a repeatable drive across the shoulder, back over the lip
-and onto the road facing the other way. Check that the original mile
-still finishes. At each section boundary update this handoff, the matching
-milestone and the [roadmap](ROADMAP.md). Record what passed, what needs
-review and the next drive, then commit the section locally.
+At each section boundary update this handoff, the matching milestone and
+the [roadmap](ROADMAP.md). Record what passed, what needs review and the
+next drive, then commit the section locally.

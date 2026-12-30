@@ -1,10 +1,10 @@
-# Camber • 0.3.1.1 Long Roof
+# Camber • 0.3.2 Ground
 
 *The comfort of being inside a car when the world outside is cold.*
 
 [Milestones](docs/ROADMAP.md) · [Three lighting studies](docs/milestones/02_BLUE_HOUR.md#the-photographic-pass) · [Art direction](docs/DIRECTION.md) · [Blue Hour review](docs/milestones/02_BLUE_HOUR.md)
 
-A drive on a fictional mile of Washington's Olympic Peninsula. Open
+Two drives on a fictional stretch of Washington’s Olympic Peninsula. Open
 `project.godot` in Godot 4.7 and press F5. From the project directory,
 launch in a centered 16:9 window that fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger view.
@@ -15,7 +15,27 @@ bin/run
 
 ![The Corolla at blue hour](docs/cockpit.png)
 
-## Start here
+## Try Ground
+
+Press **9** to switch from the original mile to [Ground](docs/milestones/03_BACKROADS.md#ground).
+Follow the first bend, slow down and turn right across the gravel into the
+meadow. Make a wide loop and come back onto the road facing the other way.
+Use **Backspace** to recover. Press **9** again for the original mile.
+Switching drives rebuilds the landscape and starts a fresh trip.
+
+Launch straight into Ground with the wagon from the project root.
+
+```sh
+bin/run -- --ground --wagon
+```
+
+![A car passes the parked wagon above the inlet](docs/ground-road.png)
+
+Press **T** to stop with two wheels on the grass. **I** shows each tire’s
+surface, suspension travel and load. **Y** parks farther into the meadow.
+Try looking back toward the highway while a car goes by.
+
+## The original mile
 
 Press **8** to swap the red sedan for the [ivory wagon](docs/milestones/03_BACKROADS.md#long-roof)
 and back again. Both use the same Corolla physics. To launch directly in the
@@ -61,8 +81,10 @@ behind you. Try turning the fan off for a moment.
 | Scroll outside | Move closer or farther away |
 | Esc / middle click | Ease back to the selected driving camera |
 | 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
-| T / Y | Park at the first / second turnout with the ferry approaching |
-| Backspace / Enter | Recover on the road / restart the mile |
+| 9 | Switch drives and start a new trip |
+| I | Toggle tire and terrain readings in Ground |
+| T / Y | Original mile — first / second turnout. Ground — verge / meadow |
+| Backspace / Enter | Recover on the road / restart this drive |
 | Tab | Change lighting, including in free camera |
 | B | Open or close tuning. Use [ and ] to select, − and = to adjust |
 | U / O / 0 in the panel | Save this look / recall it / restore the factory settings |
@@ -100,7 +122,7 @@ saturation separately from softness, halation, grain and scanlines.
 
 ## Prototype scope
 
-The route ends with an automatic stop at one mile. Lighting changes on demand.
+The original route stops automatically at one mile. Ground continues past both ends of the pavement. Lighting changes on demand.
 Droplets stay on the glass. The instrument panel and side-window trim are
 drawn in 2D over a 3D world. A second camera supplies the mirror image.
 The vehicle body is procedural, with synthesized sounds and approximate
@@ -108,8 +130,10 @@ gear ratios. There are no external asset dependencies.
 
 Four spring and damper forces and friction-limited tire forces act on a
 rigid body. Road contact uses the same height function as the scenery.
-Traffic follows scripted paths without collision response. Going beyond
-the shoulder returns you to the lane. The tachometer, speedometer and trip
+Traffic follows scripted paths without collision response. On the original
+mile, going beyond the shoulder returns you to the lane. Ground is a
+finite landscape with solid tree trunks and soft limits along the outer
+banks and shore. Use Backspace if you get stuck. The tachometer, speedometer and trip
 distance respond to driving. Fuel and temperature are illustrative.
 
 **Low Beam** is reserved as a possible name for a later extension.
@@ -132,6 +156,7 @@ bin/run --headless --fixed-fps 60 --script tests/look_around.gd
 bin/run --headless --fixed-fps 60 --script tests/long_roof.gd
 bin/run --headless --fixed-fps 120 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
+bin/run --headless --fixed-fps 24 --script tests/ground.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

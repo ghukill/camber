@@ -128,17 +128,17 @@ wheel rise into its arch as you cross the gravel.
 
 ## Ground
 
-**0.3.2** · Next
+**0.3.2** · Playable
 
 *The right wheels dropped into the grass. I felt the seat tilt a little
 before the left ones followed.*
 
-- [ ] Keep the original mile playable for comparison. In the new landscape,
+- [x] Keep the original mile playable for comparison. In the new landscape,
   sculpt continuous terrain and grade a short stretch of road into it.
-- [ ] Sample height, normal and surface at each wheel in world coordinates.
+- [x] Sample height, normal and surface at each wheel in world coordinates.
   Draw the ground from the same data. Check the transition with two wheels
   on the pavement and two in the grass.
-- [ ] Let the driver leave the shoulder, turn around and keep driving
+- [x] Let the driver leave the shoulder, turn around and keep driving
   beyond a road’s end. Use the terrain to define natural boundaries.
   Keep a deliberate recovery control for a stuck or overturned car.
 
@@ -146,9 +146,51 @@ before the left ones followed.*
 reverse up the lip, then drive a circle on the hillside and rejoin the
 road facing the other way. Check all four contact points from outside.
 
+### Take the turn
+
+Start with `bin/run -- --ground --wagon` or press **9** on the original
+mile. The highway bends left. Look for the grass opening up to the right.
+Ease across the white line and listen for the gravel to fall quiet.
+The grass moves in the wind and gives way under the car. The visible
+fir trunks have simple collision shapes. Leave a little room for the mirrors.
+
+![The wagon in the meadow under the last peach light](../ground-meadow.png)
+
+**T** parks across the verge. Tap **I** to watch all four contact points.
+Travel is the current extension in millimetres. Load is the estimated
+normal force in newtons. The labels show the strongest surface under each
+wheel as it crosses the blended shoulder. The last line describes the
+ground under the middle of the car.
+
+**Y** parks deeper in the meadow. Press **2**, then right-drag left to
+look back over the roof toward the road. Give it about six seconds.
+
+![Traffic continues on the highway](../ground-road.png)
+
+Both ends of the pavement fade into gravel and grass. The terrain covers
+322 × 800 metres, with increasing resistance on the outer slopes and
+shore. A steep bank can strand the Corolla. **Backspace** returns it to
+the highway in the direction it was facing. **Enter** restarts this
+drive. **9** switches between the two landscapes. The original mile
+retains its shoulder reset, turnouts and one-mile stop.
+
+### Repeat the checks
+
+```sh
+bin/run --headless --fixed-fps 24 --script tests/ground.gd
+bin/run --fixed-fps 24 --script tests/ground.gd -- --wagon --drive
+```
+
+The headless drive compares tire samples with rendered triangles, brakes
+across the shoulder, backs up, loops through the field in each body and
+continues beyond the pavement. It also checks recovery, traffic, forest
+density and switching drives. The second command renders the drive and
+saves seven stills in `/private/tmp/camber-ground-*.png` on macOS.
+Omit `--drive` from the rendered command for the shorter camera review.
+
 ## The Fork
 
-**0.3.3** · Planned
+**0.3.3** · Next
 
 *The headlights swept across the trunks. For a second I could still see
 the yellow lines in the mirror.*

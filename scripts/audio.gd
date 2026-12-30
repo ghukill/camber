@@ -109,6 +109,7 @@ func update(game,dt):
 	mix_loop("bearing",fan*(.012+.034*gas),.68+fan*.29+.02*rpm+.035*gas,dt)
 	# Weight each tire by ear distance. A single tire on gravel should be
 	# easy to pick out beside that wheel, even if the other three are on tar.
+	var grass = 0.
 	var gravel = 0.
 	var patch = 0.
 	var total = 0.
@@ -122,19 +123,21 @@ func update(game,dt):
 		nearest = minf(nearest,d)
 		tire_center += hub*weight
 		gravel_center += hub*weight*car.wheel_gravel[i]
+		grass += car.wheel_grass[i]*weight
 		gravel += car.wheel_gravel[i]*weight
 		patch += car.wheel_patch[i]*weight
 		total += weight
 	place(tracks.road,tire_center/total,cabin)
 	place(tracks.stones,gravel_center/gravel if gravel>.0001 else tire_center/total,cabin)
 	patch /= total
+	grass /= total
 	gravel /= total
 	for axle in 2:
 		var center = car.to_global(Vector3(0,-.22,car.HUBS[axle*2].z))
 		place(impacts[axle],center,cabin)
 	var tire_gain = presence(nearest,3.8)
 	var roll = minf(speed/29.,1.)*(.34 if cabin else .84*tire_gain)
-	mix_loop("road",roll*(1.-.36*patch+gravel*.64),(.58+minf(speed/45.,.95))*(1.-.18*patch),dt)
+	mix_loop("road",roll*(1.-.36*patch+gravel*.64-.66*grass),(.58+minf(speed/45.,.95))*(1.-.18*patch-.25*grass),dt)
 	mix_loop("stones",gravel*minf(.43,speed*.051)*(1. if cabin else 1.5*tire_gain),.62+minf(.75,speed*.052),dt)
 	# The uphill tree line stays on the bank as the listener circles the car.
 	var station = -listener.z

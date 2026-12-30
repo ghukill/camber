@@ -14,7 +14,7 @@ var ridges = ShaderMaterial.new()
 var mist = ShaderMaterial.new()
 var woods = RandomNumberGenerator.new()
 
-func build(track):
+func build_environment(track):
 	road = track
 	rng.seed = 1988
 	woods.seed = 1976
@@ -53,12 +53,16 @@ func build(track):
 	mist.shader = preload("res://shaders/mist.gdshader")
 	mist.set_shader_parameter("grain",texture)
 	for s in [116,203,267,538,580,867,982,1214,1370,1416]:
+		if road.terrain and s>road.terrain.NORTH: continue
 		var volume = FogVolume.new()
 		volume.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
 		volume.size = Vector3(40,rng.randf_range(4.2,9.8),rng.randf_range(61,103))
 		volume.transform = Transform3D(road.frame(s),road.point(s,rng.randf_range(-7,7),.48))
 		volume.material = mist
 		add_child(volume)
+
+func build(track):
+	build_environment(track)
 	for chunk in range(-200,1900,100):
 		var st = surface()
 		var a = section(chunk)
@@ -85,11 +89,7 @@ func build(track):
 		forest(chunk)
 		roadside(chunk)
 		understory(chunk)
-	var sea = surface()
-	sea.set_color(Color.BLACK)
-	sea.set_uv(Vector2(0,2))
-	quad(sea,Vector3(-160,0,650),Vector3(1500,0,650),Vector3(1500,0,-2700),Vector3(-160,0,-2700))
-	mesh_node(self,sea.commit(),surf)
+	build_water()
 	var floor_plants = preload("res://scripts/forest_floor.gd").new()
 	add_child(floor_plants)
 	floor_plants.plant(self)
@@ -134,6 +134,13 @@ func build(track):
 		var ink = mat("08090c")
 		ink.metallic_specular = 0
 		mesh_node(self,finish_mesh(arrow),ink,center+facing.z*.049).basis = facing
+
+func build_water():
+	var sea = surface()
+	sea.set_color(Color.BLACK)
+	sea.set_uv(Vector2(0,2))
+	quad(sea,Vector3(-160,0,650),Vector3(1500,0,650),Vector3(1500,0,-2700),Vector3(-160,0,-2700))
+	mesh_node(self,sea.commit(),surf)
 
 func reflector(color):
 	if not reflectors.has(color):

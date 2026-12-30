@@ -34,6 +34,16 @@ func run():
 	for mode in [2,0,1]:
 		tap(KEY_V)
 		verify(game.display_mode==mode and game.get_node("Display").visible==(mode!=0),"Display mode %d"%mode)
+	tap(KEY_B)
+	verify(game.mood.opened,"Blue Hour panel opens")
+	for i in game.mood.NAMES.size():
+		tap(KEY_MINUS)
+		verify(game.mood.values[i]==95,"Adjust "+game.mood.NAMES[i])
+		tap(KEY_BRACKETRIGHT)
+	verify(game.coast.surf.get_shader_parameter("wetness")<1 and game.coast.lamps[0].light_energy<9,"Tuning reaches shader and lights")
+	tap(KEY_0)
+	tap(KEY_B)
+	verify(not game.mood.opened and game.mood.values.count(100)==6,"Reset and close Blue Hour panel")
 	tap(KEY_T)
 	await ticks(100)
 	var spot = car.position

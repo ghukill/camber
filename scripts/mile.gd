@@ -22,6 +22,7 @@ var sound
 var elapsed = 0.0
 var glance = 0
 var display_mode = 1
+var mood = preload("res://scripts/blue_hour.gd").new()
 
 func _ready():
 	add_child(coast)
@@ -45,7 +46,11 @@ func _ready():
 	add_child(mirror)
 	mirror.add_child(rear)
 	rear.fov = 19
-	rear.far = 420
+	rear.far = 270
+	rear.environment = coast.env.duplicate()
+	coast.reflection_env = rear.environment
+	rear.environment.volumetric_fog_enabled = false
+	rear.environment.glow_enabled = false
 	rear.current = true
 	var layer = CanvasLayer.new()
 	add_child(layer)
@@ -65,6 +70,7 @@ func _ready():
 		beam.light_energy = 7
 		beam.light_color = Color("ffd097")
 		coast.lamps.append(beam)
+	mood.apply(coast)
 
 func pull_over():
 	car.reset(348,8.3)
@@ -73,7 +79,9 @@ func pull_over():
 	traffic = 700
 
 func _input(event):
-	if not event is InputEventKey or not event.pressed or event.echo: return
+	if not event is InputEventKey or not event.pressed: return
+	if mood.opened and mood.adjust(event.keycode,coast): return
+	if event.echo: return
 	match event.keycode:
 		KEY_V:
 			display_mode = (display_mode+1)%3
@@ -83,7 +91,12 @@ func _input(event):
 		KEY_C: mode = (mode+1)%7
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7: mode = event.keycode-KEY_1
 		KEY_T: pull_over()
-		KEY_H: help = not help
+		KEY_B:
+			mood.opened = not mood.opened
+			help = false
+		KEY_H:
+			help = not help
+			mood.opened = false
 		KEY_F: heat = (heat+1)%4
 		KEY_L: headlights = not headlights
 		KEY_M: car.automatic = not car.automatic
@@ -106,6 +119,10 @@ func _process(dt):
 	for beam in coast.lamps: beam.visible = headlights
 	sound.update(self,dt)
 	var s = -car.position.z
+	# Let eyes settle in the shade over a few seconds. The cabin instruments
+	# stay at constant brightness, independent of outdoor exposure.
+	var exposure = 1.0 + .14*coast.canopy(s)
+	coast.env.tonemap_exposure = lerpf(coast.env.tonemap_exposure,exposure,1.-exp(-dt*.72))
 	if s<2:
 		last_turnout = -300.0
 		passing = false

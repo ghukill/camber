@@ -5,7 +5,12 @@ uniform vec3 aim;
 uniform vec3 other;
 uniform vec3 other_aim;
 uniform bool headlights = true;
+uniform float lamp_power = 1.;
+uniform float brightness = 1.;
+uniform float warmth = 1.;
+uniform float wetness = 1.;
 uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
+uniform sampler2D town : repeat_disable,filter_linear;
 varying vec3 pos;
 void vertex(){
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -13,7 +18,27 @@ void vertex(){
 float lamps(vec3 v, vec3 a){
 	float f=dot(v.xz,a.xz);
 	float x=abs(dot(v.xz,vec2(a.z,-a.x)));
-	return smoothstep(.4,2.,f)*(1.-smoothstep(12.,48.,f))*(1.-smoothstep(.8+f*.13,2.+f*.39,x))*(.25+1.75*exp(-.12*f))*(1.-smoothstep(.6,3.,abs(v.y-f*a.y)));
+	float center=1.-smoothstep(.45+.06*f,1.4+.16*f,abs(x-.62));
+	float spill=1.-smoothstep(.7+.13*f,2.1+.4*f,x);
+	float cutoff=1.-smoothstep(.5,2.4,abs(v.y-f*a.y));
+	return smoothstep(.4,2.,f)*(1.-smoothstep(15.,54.,f))*(.57*center+.68*spill)*(.27+1.64*exp(-.12*f))*cutoff;
+}
+
+vec3 water(vec2 p, float n, vec3 eye) {
+	vec2 dir = normalize(p-eye.xz);
+	float ripple = texture(grain,p*vec2(.042,.004)+vec2(.016,.002)*TIME).r;
+	float wave = texture(grain,p*vec2(.024,.002)-vec2(.009,0.)*TIME).r;
+	float peak = ripple*.65+wave*.35;
+	float moon = abs(dot(dir,normalize(vec2(1.,.946))));
+	float path = exp(-moon*20.);
+	vec3 c = mix(vec3(.005,.023,.046),vec3(.11,.132,.202),peak*peak)*(.6+.74*n);
+	c += vec3(.22,.09,.085)*warmth*pow(peak,4.);
+	c += vec3(1.,.71,.43)*path*(.044+1.75*smoothstep(.48,.71,peak));
+	// Project lights along the opposite shore back across the ripples.
+	float shore = eye.z + (228.-eye.x)*dir.y/max(.01,dir.x);
+	float lights = texture(town,vec2((200.-shore+7.*(peak-.5))/2048.,.5)).r;
+	float glint = smoothstep(83.,225.,p.x)*smoothstep(.43,.76,peak);
+	return c*brightness + vec3(1.6,.54,.12)*lights*glint;
 }
 void fragment(){
 	vec2 p=pos.xz;
@@ -21,33 +46,43 @@ void fragment(){
 	float n=texture(grain,p*.034).r;
 	float q=texture(grain,p*.4).r;
 	float w=texture(grain,p*vec2(.1,.8)).r;
-	float far=smoothstep(18.,125.,distance(pos,CAMERA_POSITION_WORLD));
+	float dist=distance(pos,CAMERA_POSITION_WORLD);
 	float beam=lamps(pos-other,other_aim)*.8;
-	if(headlights) beam+=lamps(pos-car,aim);
-	vec3 light=vec3(.12,.175,.32)+vec3(1.,.69,.34)*beam;
+	if(headlights) beam+=lamps(pos-car,aim)*lamp_power;
+	vec3 tungsten = vec3(1.,.68,.34)*vec3(warmth,1.,1.26-.26*warmth);
+	float open_sky=1.-.84*COLOR.r;
+	vec3 light=vec3(.114,.175,.32)*brightness*open_sky+tungsten*beam;
 	vec3 c;
 	if(UV.y<.5){
 		float edge=abs(t)+.13*q;
-		float wet=smoothstep(.35,.65,n+.17*(w-.5));
-		float reflection=pow(1.-clamp(abs(VIEW.y),0.,1.),7.);
-		c=vec3(.045,.056,.078)*(.42+q)*light;
-		c+=mix(vec3(.042,.073,.14),vec3(.26,.18,.15),far)*reflection*(.09+wet*.94)*(.45+w);
+		float rut=abs(abs(abs(t)-1.87)-.73);
+		float tire_track=1.-smoothstep(.05,.36,rut);
+		float wet=smoothstep(.34,.64,n+.17*(w-.5)-.085*tire_track);
+		float pool=smoothstep(.61,.68,n+.105*(q-.5));
+		float reflection=pow(1.-clamp(abs(VIEW.y),0.,1.),6.);
+		c=vec3(.046,.055,.074)*(.39+q)*light*(1.-.32*wet);
+		vec3 sky=mix(vec3(.036,.071,.14),vec3(.24*warmth,.136,.146),smoothstep(14.,88.,dist));
+		c+=sky*brightness*open_sky*wetness*reflection*(.065+wet*.71+pool*.61)*(.45+w);
+		c+=tungsten*beam*wetness*pool*.052*w;
 		float aa=clamp(fwidth(t),.003,.12);
+		// Old patch boundaries and occasional meandering tar seams.
+		float crack=abs(fract(p.y*.078+.026*n+.004*q)-.5);
+		float patch=abs(t-1.37-.21*sin(p.y*.87)-.24*n);
+		c*=1.-.56*(1.-smoothstep(.009,.04+aa,patch))*smoothstep(.4,.6,n);
+		c*=1.-.54*(1.-smoothstep(.001,.004+fwidth(p.y)*.056,crack))*(1.-smoothstep(7.,30.,dist));
 		float stripe=min(abs(abs(t)-.098)-.049,abs(abs(t)-3.72)-.067);
 		vec3 paint=abs(t)<2.?vec3(1.,.52,.044):vec3(.9,.89,.78);
-		c=mix(c,paint*light*(.4+.76*q),1.-smoothstep(-aa,aa,stripe));
+		float wear=smoothstep(.12,.32,q+.12*(n-.5));
+		c=mix(c,paint*light*(.34+.87*q),wear*(1.-smoothstep(-aa,aa,stripe+.022*(q-.5))));
 		c=mix(c,vec3(.165,.116,.084)*(.18+q+n*.4)*light,smoothstep(4.12,4.26,edge));
 		vec2 a=other_aim.xz;
 		vec2 dv=p-other.xz;
 		float spec=abs(abs(dot(dv,vec2(a.y,-a.x)))-.58);
-		c+=vec3(1.,.53,.2)*exp(-spec*4.)*smoothstep(0.,2.,dot(dv,a))*(1.-smoothstep(2.,19.,dot(dv,a)))*w;
+		c+=vec3(1.,.53,.2)*exp(-spec*4.)*smoothstep(0.,2.,dot(dv,a))*(1.-smoothstep(2.,19.,dot(dv,a)))*w*wetness;
 	}else if(UV.y<1.5){
-		c=vec3(.063,.074,.042)*light*(.2+n+q*.38);
+		c=mix(vec3(.055,.038,.022),vec3(.062,.105,.045),smoothstep(.24,.74,n))*light*(.14+n+q*.38);
 	}else{
-		float ripple=texture(grain,p*vec2(.8,.06)).r;
-		float moon=abs(dot(normalize(pos.xz-CAMERA_POSITION_WORLD.xz),normalize(vec2(1.,.84))));
-		c=mix(vec3(.017,.051,.102),vec3(.24,.188,.23),ripple*ripple)*(.5+.7*n);
-		c+=vec3(.86,.72,.49)*exp(-moon*19.)*smoothstep(.48,.72,ripple);
+		c=water(p,n,CAMERA_POSITION_WORLD);
 	}
 	ALBEDO=c;
 }

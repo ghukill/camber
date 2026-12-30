@@ -7,11 +7,26 @@ var honey = Color("ff923c")
 var dark = Color("09080d")
 var font = ThemeDB.fallback_font
 var droplets = []
+var droplet: ImageTexture
 var wheel = Vector2(656,1040)
 
 func setup(scene):
 	game = scene
 	car = scene.car
+	# One small reusable sprite lets the renderer batch all drops on the glass.
+	var sprite = Image.create(32,32,false,Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var uv = (Vector2(x,y)-Vector2(15.5,15.5))/13.
+			var r = uv.length()
+			var col = Color("10142644")
+			if r>1.09: continue
+			if uv.distance_to(Vector2(-.32,-.32))<.27: col = Color("ffffff77")
+			if r>.71 and uv.y>.36: col = Color("ccd9ff77")
+			sprite.set_pixel(x,y,col)
+	sprite.generate_mipmaps()
+	droplet = ImageTexture.create_from_image(sprite)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 88
 	for i in 460:
@@ -71,9 +86,8 @@ func dial(c,limit,value,caption,divisions,step):
 func windshield():
 	for drop in droplets:
 		var p = Vector2(drop.x,drop.y)
-		draw_circle(p,drop.z,Color("10142644"),true,-1,true)
-		draw_arc(p,drop.z,.5,2.7,6,Color("ccd9ff77"),.95,true)
-		draw_circle(p-Vector2.ONE*drop.z*.32,drop.z*.26,Color("ffffff77"))
+		var extent = Vector2.ONE*drop.z*1.24
+		draw_texture_rect(droplet,Rect2(p-extent,extent*2.),false)
 	if game.glance:
 		panel(-8,694,1616,216,"1c1720")
 		panel(-8,682,1616,20,"38313b",6)
@@ -169,10 +183,25 @@ func _draw():
 	if game.mode==0:
 		windshield()
 		if not game.glance: instruments()
-	if game.help:
+	if game.mood.opened:
+		var m = game.mood
+		panel(64,68,417,414,"0c0e17ed",18)
+		label(94,114,"CAMBER     /     BLUE HOUR",21)
+		for i in m.NAMES.size():
+			var y = 161+i*41
+			var col = lamp if i==m.selected else Color("c7c7c9")
+			if i==m.selected: panel(83,y-26,375,34,"402a22",6)
+			label(96,y,m.NAMES[i],18,col)
+			var pct = float(m.values[i]-m.LIMITS[i][0])/(m.LIMITS[i][1]-m.LIMITS[i][0])
+			panel(235,y-10,120,4,"54505a")
+			panel(235,y-10,120*pct,4,col)
+			label(372,y,str(m.values[i])+"%",17,col,74)
+		label(94,423,"[   ]   Select       −  /  =   Adjust",17)
+		label(94,455,"0   Reset all       B   Close",17)
+	elif game.help:
 		panel(99,132,578,553,"101018f5",21)
 		label(132,187,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L         Fan speed   /   headlights","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z   /   X        Look left or right    ·    T for turnout","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"H                  Close guide"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L         Fan speed   /   headlights","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z   /   X        Look left or right    ·    T for turnout","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"B   /   H         Blue Hour controls   /   close guide"]
 		for i in rows.size(): label(132,235+i*40,rows[i],19,Color("f5ddc3"))
 	elif car.finished:
 		panel(467,240,666,132,"0b0a10ec",14)

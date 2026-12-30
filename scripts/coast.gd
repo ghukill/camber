@@ -4,10 +4,17 @@ var road
 var surf = ShaderMaterial.new()
 var rng = RandomNumberGenerator.new()
 var lamps = []
+var stands = []
+var env = Environment.new()
+var reflection_env: Environment
+var ridges = ShaderMaterial.new()
+var mist = ShaderMaterial.new()
+var woods = RandomNumberGenerator.new()
+
 func build(track):
 	road = track
 	rng.seed = 1988
-	var env = Environment.new()
+	woods.seed = 1976
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = ShaderMaterial.new()
@@ -16,8 +23,12 @@ func build(track):
 	env.ambient_light_color = Color("97aed9")
 	env.ambient_light_energy = 0.39
 	env.fog_enabled = true
-	env.fog_density = 0.0025
-	env.fog_light_color = Color("405477")
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0
+	env.volumetric_fog_length = 112.
+	env.volumetric_fog_ambient_inject = .14
+	env.volumetric_fog_temporal_reprojection_enabled = false
+	env.fog_light_color = Color("485d82")
 	env.fog_sky_affect = 0
 	env.glow_enabled = true
 	env.glow_intensity = 0.68
@@ -37,43 +48,49 @@ func build(track):
 	texture.noise = noise
 	texture.seamless = true
 	surf.set_shader_parameter("grain",texture)
+	env.sky.sky_material.set_shader_parameter("cloud_map",texture)
+	ridges.shader = preload("res://shaders/ridge.gdshader")
+	ridges.set_shader_parameter("grain",texture)
+	mist.shader = preload("res://shaders/mist.gdshader")
+	mist.set_shader_parameter("grain",texture)
+	for s in [116,203,267,538,580,867,982,1214,1370,1416]:
+		var volume = FogVolume.new()
+		volume.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+		volume.size = Vector3(40,rng.randf_range(4.2,9.8),rng.randf_range(61,103))
+		volume.transform = Transform3D(road.frame(s),road.point(s,rng.randf_range(-7,7),.48))
+		volume.material = mist
+		add_child(volume)
 	for chunk in range(-200,1900,100):
 		var st = surface()
 		for s in range(chunk,chunk+100,2):
 			var a = section(s)
 			var b = section(s+2)
+			var cover = [canopy(s),canopy(s+2)]
 			for i in a.size()-1:
 				var layer = 0 if i in [3,4,5,6] else 1
 				for k in [0,1,3,0,3,2]:
 					var v = (a if k<2 else b)[i+k%2]
+					st.set_color(Color(cover[0 if k<2 else 1],0,0))
 					st.set_uv(Vector2(v.w,layer))
 					st.add_vertex(Vector3(v.x,v.y,v.z))
 		mesh_node(self,st.commit(),surf)
 		forest(chunk)
 		roadside(chunk)
+		understory(chunk)
 	var sea = surface()
+	sea.set_color(Color.BLACK)
 	sea.set_uv(Vector2(0,2))
 	quad(sea,Vector3(-160,0,650),Vector3(1500,0,650),Vector3(1500,0,-2700),Vector3(-160,0,-2700))
 	mesh_node(self,sea.commit(),surf)
-	for side in [-1,1]:
-		for j in 2:
-			var st = surface()
-			var old
-			for s in range(-800,2500,14):
-				var p = Vector3(side*(260+j*140+15*sin(s/87.0)),62+34*j+24*sin(s/71.0)+13*cos(s/31.0)+rng.randf_range(-5,5),-s)
-				p.y *= smoothstep(-800,-558,s)*(1.-smoothstep(2200,2490,s))
-				if old: quad(st,old,p,p*Vector3(1,0,1),old*Vector3(1,0,1))
-				old = p
-			mesh_node(self,finish_mesh(st),mat("273748"))
-	var lights = []
-	for j in 13:
-		var station = rng.randf_range(-100,1780)
-		for k in 24:
-			var p = Vector3(224+rng.randf()*14,rng.randf_range(1,6),-station+rng.randf()*56)
-			lights.append(Transform3D(Basis.IDENTITY,p))
-	var window = BoxMesh.new()
-	window.size = Vector3(.94,.65,.94)
-	batch(window,mat("ffb162",3.2),lights)
+	horizon()
+	var house = preload("res://scripts/shore_house.gd").new()
+	add_child(house)
+	house.build(road)
+	var grove = []
+	for spot in [[686,19,.86],[690,23,1.03],[693,22,.68],[703,23,1.01],[707,15,.79],[710,10,.85]]:
+		var p = road.point(spot[0],spot[1],-1.)
+		grove.append(Transform3D(Basis(Vector3.UP,spot[0]).scaled(Vector3.ONE*spot[2]),p))
+	batch(firs[1],mat("1b3830"),grove,410)
 	for s in [75,290,600,1030,1350]:
 		var post = road.point(s,4.68)
 		box(self,post+Vector3.UP,Vector3(.08,2,.08),"68675b")
@@ -83,66 +100,121 @@ func build(track):
 			var slash = box(self,signpost.position+Vector3(0,z*.085,.05),Vector3(.09,.24,.08),"151619")
 			slash.rotation.z = -z*.68
 
+func horizon():
+	# Distinct ridgelines, with a low opening beneath the moon.
+	var noise = FastNoiseLite.new()
+	noise.seed = 132
+	noise.frequency = .005
+	for side in [-1,1]:
+		for j in 3:
+			var st = surface()
+			var old
+			for s in range(-1250,2850,3):
+				var relief = noise.get_noise_2d(s,side*(214+j*145))
+				var x = [243,419,705][j]
+				var h = [25,61,113][j]+relief*[18,37,54][j]
+				h += sin(s/(47.+j*41.)+j)*[7,17,29][j]
+				h += rng.randf_range(0,3) if j==0 else 0.
+				var p = Vector3(side*(x+10*sin(s/104.)),maxf(4,h),-s)
+				p.y *= smoothstep(-1240,-780,s)*(1.-smoothstep(2200,2770,s))
+				if old: quad(st,old,p,p*Vector3(1,0,1),old*Vector3(1,0,1))
+				old = p
+			mesh_node(self,st.commit(),ridges)
+	var town = Image.create(2048,1,false,Image.FORMAT_R8)
+	var lights = []
+	for station in [-80,26,156,386,573,641,912,1123,1394,1460,1645]:
+		for k in rng.randi_range(7,23):
+			var s = station + rng.randf()*47
+			var p = Vector3(228,rng.randf_range(1,5),-s)
+			lights.append(Transform3D(Basis.IDENTITY,p))
+			town.set_pixel(roundi(s)+200,0,Color.WHITE)
+	surf.set_shader_parameter("town",ImageTexture.create_from_image(town))
+	var window = BoxMesh.new()
+	window.size = Vector3(.82,.54,.94)
+	batch(window,mat("ffac62",4.2),lights,1100)
+
+func canopy(s):
+	var cover = 0.
+	for zone in [[67,284],[433,633],[758,1015],[1159,1281],[1331,1495]]:
+		cover = maxf(cover,smoothstep(zone[0]-20,zone[0]+23,s)*(1.-smoothstep(zone[1]-25,zone[1]+22,s)))
+	return cover*(.88+.12*cos(s*.46))
+
 func section(s):
 	var row = []
 	var e = road.edge(s)
 	for t in [-130,-32,-10,-5.2,-4.0,0,4.0,e,e+3,e+22,e+55]:
 		var p = road.point(s,t)
 		if t < -6: p.y += (-t-6)*(.67+.17*sin(s/28.0))
-		if t > e: p.y -= (t-e)*(.66+.11*sin(s/20.0))
+		if t > e:
+			var bank = smoothstep(13.,26.,abs(s-700.))
+			p.y -= (t-e)*(.66+.11*sin(s/20.0))*bank
 		if t > e+50: p.y = -5
 		row.append(Vector4(p.x,p.y,p.z,t))
 	return row
 
-func pine():
+func pine(species):
 	var st = surface()
-	for i in 5:
-		var a = Vector3(.19,0,0).rotated(Vector3.UP,i*TAU/5)
-		var b = a.rotated(Vector3.UP,TAU/5)
-		quad(st,a,b,b*.4+Vector3.UP*19,a*.4+Vector3.UP*19)
-	for layer in 15:
-		var y = layer*1.1+rng.randf_range(2.8,4.1)
-		var r = (20-y)*.16+.23
-		for j in 12:
-			var a = Vector3.RIGHT.rotated(Vector3.UP,(j+.5*layer)*TAU/12)
-			var b = a.rotated(Vector3.UP,TAU/12)
-			var tip = (a+b)*r*rng.randf_range(.42,.65)+Vector3.UP*(y-rng.randf_range(.1,.9))
-			var top = Vector3.UP*(y+min(3.6,r*1.6))
-			var left = a*r*.71+Vector3.UP*y
-			var right = b*r*.71+Vector3.UP*y
-			var mid = (left+right)*.5-Vector3.UP*.18
-			for pt in [top,left,tip,top,tip,right,top,left,left.lerp(mid,.4)-Vector3.UP*.67,top,right,right.lerp(mid,.4)-Vector3.UP*.51]:
-				st.add_vertex(pt)
+	# Trees grow from slightly below the bank. A tapered trunk and thin bare
+	# limbs remain visible below the first green boughs.
+	for i in 6:
+		var a = Vector3(.27,0,0).rotated(Vector3.UP,i*TAU/6)
+		var b = a.rotated(Vector3.UP,TAU/6)
+		quad(st,a,b,b*.22+Vector3.UP*19,a*.22+Vector3.UP*19)
+	var base = [4.5,1.8,7.5][species]
+	for layer in 16:
+		var y = lerpf(base,19.75,layer/15.)
+		var radius = (20.-y)*[.19,.145,.21][species]+.18
+		var phase = woods.randf()*TAU
+		for j in 7:
+			if layer < 8 and woods.randf()<.19: continue
+			var d = Vector3.RIGHT.rotated(Vector3.UP,phase+j*TAU/7)
+			var side = d.cross(Vector3.UP)
+			var root = Vector3.UP*y
+			var length = radius*woods.randf_range(.69,1.25)
+			var tip = root + d*length - Vector3.UP*length*woods.randf_range(.13,.47)
+			var top = root + Vector3.UP*min(1.6,length*.98)
+			var mid = root.lerp(tip,.66)
+			for sign_x in [-1,1]:
+				var wing = mid+side*sign_x*length*.29
+				var drop = mid.lerp(tip,.24)+side*sign_x*length*.24-Vector3.UP*length*.22
+				for pt in [top,wing,tip,wing,mid,drop]: st.add_vertex(pt)
 	return finish_mesh(st)
 
-var fir
+var firs = []
 func forest(chunk):
-	if not fir: fir = pine()
-	var trees = []
-	for i in 200:
-		var s = chunk+rng.randf_range(0,100)
-		var side = rng.randi_range(0,1)*2-1
-		var d = rng.randf_range(0.2,45)
-		if side == 1 and (road.turnout(s)>0 or sin(s/55.0) < -.38 or s<65): continue
-		var t = side*((5.4 if side<0 else 5.9)+d)
-		var p = road.point(s,t,-1)
+	if firs.is_empty():
+		for species in 3: firs.append(pine(species))
+	var trees = [[],[],[]]
+	for i in 272:
+		var s = chunk+woods.randf_range(0,100)
+		var side = woods.randi_range(0,1)*2-1
+		var d = woods.randf_range(1.65,37)
+		if side == 1 and (road.turnout(s)>0 or woods.randf() > canopy(s)*1.45): continue
+		var t = side*((5.6 if side<0 else 5.9)+d)
+		var p = road.point(s,t,-1.5)
 		p.y += ((-t-6)*(.67+.17*sin(s/28.0)) if side<0 else -(t-5)*(.66+.11*sin(s/20.0)))
-		var size = rng.randf_range(.61,1.75)
-		trees.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*rng.randf_range(.8,1.3),size)),p))
-	var bark = mat("17312c")
-	bark.metallic_specular = 0
-	bark.roughness = 1
-	batch(fir,bark,trees)
+		if p.y < -3: continue
+		var size = woods.randf_range(.64,1.6)
+		if side>0 and d<6.: size = minf(size,.9)
+		if side<0 and d<5.: size = minf(size,1.14)
+		var trunk = Basis(Vector3.UP,woods.randf()*TAU).scaled(Vector3(size,size*woods.randf_range(.9,1.42),size))
+		trunk = trunk.rotated(Vector3.BACK,woods.randf_range(-.075,.075))
+		trees[2 if d<6. else i%3].append(Transform3D(trunk,p))
+	for i in 3:
+		var leaves = mat(["132824","1b3830","172827"][i])
+		leaves.metallic_specular = 0
+		leaves.roughness = 1
+		stands.append(batch(firs[i],leaves,trees[i]))
 	var needles = []
 	for i in 1300:
 		var s = chunk+rng.randf_range(0,100)
 		var t = rng.randf_range(4.08,road.edge(s))
 		needles.append(Transform3D(Basis(Vector3.UP,rng.randf()*PI),road.point(s,t,.033)))
-	var blade = BoxMesh.new()
-	blade.size = Vector3(.012,.009,.122)
-	batch(blade,mat("ad7041",.13),needles)
+	var blade = PlaneMesh.new()
+	blade.size = Vector2(.012,.122)
+	batch(blade,mat("ad7041",.13),needles,55)
 
-func batch(mesh,material,items):
+func batch(mesh,material,items,end_distance=410):
 	var node = MultiMeshInstance3D.new()
 	var mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -151,19 +223,59 @@ func batch(mesh,material,items):
 	for i in items.size(): mm.set_instance_transform(i,items[i])
 	node.multimesh = mm
 	node.material_override = material
-	node.visibility_range_end = 410
+	node.visibility_range_end = end_distance
 	add_child(node)
+	return mm
+
+var frond
+func understory(chunk):
+	if not frond:
+		var st = surface()
+		for j in 16:
+			var d = Vector3.RIGHT.rotated(Vector3.UP,j*2.4)
+			var wing = d.cross(Vector3.UP)*.068
+			var tip = d*woods.randf_range(.22,.67)+Vector3.UP*woods.randf_range(.16,.47)
+			var center = tip*.54+Vector3.UP*.16
+			quad(st,Vector3.ZERO,center+wing,tip,center-wing)
+		frond = finish_mesh(st)
+	var shrubs = [[],[]]
+	for i in 430:
+		var s = chunk+woods.randf()*100
+		var side = 1 if i%3==0 else -1
+		var t = road.edge(s)-woods.randf_range(-.3,.39) if side>0 else -woods.randf_range(4.95,7.8)
+		var p = road.point(s,t,-.12)
+		if t < -5.2: p.y += (-t-5.2)*.55
+		var scale_factor = woods.randf_range(.34,1.55)*(.72+.38*cos(s*.56))
+		var orientation = Basis(Vector3.UP,s*24).scaled(Vector3.ONE*scale_factor)
+		shrubs[i%2].append(Transform3D(orientation,p))
+	for i in 2:
+		var leaves = mat(["46552e","73623b"][i])
+		leaves.metallic_specular = .08
+		batch(frond,leaves,shrubs[i],88)
+	var markers = []
+	for s in range(chunk,chunk+100,10):
+		markers.append(Transform3D(road.frame(s),road.point(s,0,.017)))
+	var stud = BoxMesh.new()
+	stud.size = Vector3(.097,.035,.11)
+	batch(stud,mat("ffc247",.58),markers,130)
 
 func roadside(chunk):
 	var rail = surface()
+	var posts = [[],[],[],[]]
 	for s in range(chunk,chunk+100,4):
 		var a = road.point(s,road.edge(s),.67)
 		var b = road.point(s+4,road.edge(s+4),.67)
-		quad(rail,a,b,b-Vector3.UP*.19,a-Vector3.UP*.19)
-		box(self,a-Vector3.UP*.36,Vector3(.11,.8,.12),"494238")
+		if s<688 or s>=696: quad(rail,a,b,b-Vector3.UP*.19,a-Vector3.UP*.19)
+		posts[0].append(Transform3D(Basis.IDENTITY,a-Vector3.UP*.36))
 		if s%12 == 0:
-			box(self,a+Vector3.UP*.05,Vector3(.1,.08,.08),"fff2bf",1.4)
+			posts[1].append(Transform3D(Basis.IDENTITY,a+Vector3.UP*.05))
 		if s%24 == 0:
-			box(self,road.point(s,-4.64,.4),Vector3(.09,.8,.07),"dad7ce")
-			box(self,road.point(s,-4.64,.77),Vector3(.1,.1,.08),"ffaa39",1.7)
+			posts[2].append(Transform3D(Basis.IDENTITY,road.point(s,-4.64,.4)))
+			posts[3].append(Transform3D(Basis.IDENTITY,road.point(s,-4.64,.77)))
 	mesh_node(self,finish_mesh(rail),mat("828487"))
+	var sizes = [Vector3(.11,.8,.12),Vector3(.1,.08,.08),Vector3(.09,.8,.07),Vector3(.1,.1,.08)]
+	var finishes = [mat("494238"),mat("fff2bf",1.4),mat("dad7ce"),mat("ffaa39",1.7)]
+	for i in 4:
+		var post = BoxMesh.new()
+		post.size = sizes[i]
+		batch(post,finishes[i],posts[i],235)

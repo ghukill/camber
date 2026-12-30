@@ -1,13 +1,15 @@
-# Camber
+# Camber • 0.2 Blue Hour preview
 
 *The comfort of being inside a car when the world outside is cold.*
+
+[Milestones](ROADMAP.md) · [Art direction](docs/DIRECTION.md) · [Blue Hour review](docs/BLUE_HOUR.md)
 
 An evening drive on a fictional mile of Washington's Olympic Peninsula. Open
 `project.godot` in Godot 4.7 and press F5. On macOS with Godot installed in
 Applications you can also run this from the project directory.
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path .
+/Applications/Godot.app/Contents/MacOS/Godot --path . --maximized
 ```
 
 ![The Corolla at blue hour](docs/cockpit.png)
@@ -35,6 +37,7 @@ behind you. Try turning the fan off for a moment.
 | 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
 | T | Park at the first turnout |
 | Backspace / Enter | Recover on the road / restart the mile |
+| B | Blue Hour panel. Use [ and ] to select, − and = to adjust, 0 to reset |
 | V | Cycle Soft CRT (default), Heavy CRT and Clean |
 | H | Toggle controls |
 
@@ -46,6 +49,11 @@ The assisted clutch models slip without drivetrain damage.
 ![Looking across the water at the first turnout](docs/turnout.png)
 
 ## Picture settings
+
+Open **B** to adjust the sky, mist, warmth, low beams, wet sheen and forest
+density for this session. The panel leaves the simulation running. The
+[review notes](docs/BLUE_HOUR.md) include suggestions for comparing settings.
+
 
 Press V while parked to compare [Soft CRT](docs/cockpit.png),
 [Heavy CRT](docs/heavy.png) and [Clean](docs/clean.png). The guide shows

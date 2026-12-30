@@ -117,9 +117,9 @@ func windshield():
 		line(center.x-136.,center.y+6.,center.x+136.,center.y-6.,Color(1.,.78,.53,flare*.44),1.4)
 	for i in 4:
 		draw_arc(Vector2(621,677),502+i*2.7,3.39,3.92,52,Color("ffdfc507"),.85,true)
-	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],"502734")
-	line(268,613,740,602,"a77377",2)
-	line(740,602,1310,604,"936570",2)
+	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],"8e8990" if game.body==game.wagon else "502734")
+	line(268,613,740,602,"e4cbb1" if game.body==game.wagon else "a77377",2)
+	line(740,602,1310,604,"cec5c1" if game.body==game.wagon else "936570",2)
 	for x in [297,1014]:
 		line(x,649,x+350,619,"100f16",8)
 		line(x+130,623,x+572,611,"0e0d11",5)
@@ -223,7 +223,7 @@ func _draw():
 	elif game.help:
 		panel(99,112,578,665,"101018f5",21)
 		label(132,167,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z / X    Look left or right     ·    T / Y    Turnouts","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","Tab   /   B   /   H    Light   /   tune   /   close guide"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Wagon / sedan","Backspace    Recover here     ·     Enter to restart","Z / X    Look left or right     ·    T / Y    Turnouts","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","Tab   /   B   /   H    Light   /   tune   /   close guide"]
 		for i in rows.size(): label(132,215+i*40,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)

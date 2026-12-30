@@ -1,4 +1,4 @@
-# Camber • 0.3.1 Look Around
+# Camber • 0.3.1.1 Long Roof
 
 *The comfort of being inside a car when the world outside is cold.*
 
@@ -16,6 +16,10 @@ bin/run
 ![The Corolla at blue hour](docs/cockpit.png)
 
 ## Start here
+
+Press **8** to swap the red sedan for the [ivory wagon](docs/milestones/03_BACKROADS.md#long-roof)
+and back again. Both use the same Corolla physics. To launch directly in the
+wagon, run `bin/run -- --wagon`.
 
 Try [Look Around](docs/milestones/03_BACKROADS.md#look-around) on the
 original mile. Tap **T** for the gravel turnout and **2** for chase.
@@ -52,6 +56,7 @@ behind you. Try turning the fan off for a moment.
 | F / L / J | Cycle blower / toggle lights / switch low and high beams |
 | Z / X | Hold to look left / right in the cabin |
 | C | Cycle cameras |
+| 8 | Swap wagon and sedan without interrupting the drive |
 | Right drag | Orbit in exterior views, or glance left or right in the cabin |
 | Scroll outside | Move closer or farther away |
 | Esc / middle click | Ease back to the selected driving camera |
@@ -124,6 +129,7 @@ bin/run --headless --fixed-fps 120 --script tests/drive.gd
 bin/run --headless --fixed-fps 120 --script tests/controls.gd
 bin/run --headless --fixed-fps 120 --script tests/forest.gd
 bin/run --headless --fixed-fps 60 --script tests/look_around.gd
+bin/run --headless --fixed-fps 60 --script tests/long_roof.gd
 bin/run --headless --fixed-fps 120 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 ```

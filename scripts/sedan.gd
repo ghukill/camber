@@ -14,7 +14,7 @@ func loft(rows,color):
 			for i in ring.size():
 				quad(st,old[i-1],old[i],ring[i],ring[i-1])
 		old = ring
-	mesh_node(self,finish_mesh(st),mat(color))
+	return mesh_node(self,finish_mesh(st),mat(color))
 
 func rod(a,b,width,color):
 	var part = box(self,(a+b)*.5,Vector3(width,width,a.distance_to(b)),color)
@@ -32,13 +32,8 @@ func build(car,paint):
 		var w = row[2]
 		rows.append([Vector3(-w+.06,-.29,z),Vector3(-w,-.15,z),Vector3(-w,h-.055,z),Vector3(.065-w,h,z),Vector3(w-.065,h,z),Vector3(w,h-.055,z),Vector3(w,-.15,z),Vector3(w-.06,-.29,z)])
 	loft(rows,paint)
-	loft([[Vector3(-.789,.30,-.89),Vector3(-.78,.35,1.59),Vector3(.78,.35,1.59),Vector3(.789,.30,-.89)],
-		[Vector3(-.645,.829,-.22),Vector3(-.64,.829,.96),Vector3(.64,.829,.96),Vector3(.645,.829,-.22)]],glass)
-	box(self,Vector3(0,.839,.37),Vector3(1.31,.055,1.22),paint)
+	build_greenhouse(paint,glass,rubber)
 	for side in [-1,1]:
-		for pair in [[-.89,-.22],[.36,.36],[1.56,.96]]:
-			rod(Vector3(side*.786,.327,pair[0]),Vector3(side*.64,.829,pair[1]),.065 if pair[0]<1 else .132,paint if pair[0]!=.36 else rubber)
-		rod(Vector3(side*.79,.33,-.88),Vector3(side*.79,.376,1.5),.042,rubber)
 		box(self,Vector3(.899*side,.405,-.66),Vector3(.21,.126,.12),rubber)
 		box(self,Vector3(.9*side,.41,-.596),Vector3(.175,.092,.01),chrome)
 		for strip in [[-1.69,.34],[0.,1.81],[1.7,.35]]:
@@ -69,17 +64,7 @@ func build(car,paint):
 	for side in [-1,1]:
 		fronts.append(box(self,Vector3(.563*side,.12,-2.166),Vector3(.34,.15,.04),"ffe2ae",4.))
 		box(self,Vector3(.76*side,.12,-2.13),Vector3(.075,.15,.085),"fd8f26",1.)
-		tails.append(box(self,Vector3(.555*side,.144,2.124),Vector3(.445,.17,.05),"fa2517",1.5))
-		box(self,Vector3(.73*side,.19,2.16),Vector3(.118,.07,.012),"fa7a12",.35)
-		box(self,Vector3(.56*side,.141,2.154),Vector3(.44,.013,.011),rubber)
-	for spec in [["TOYOTA",-.23,.236,2.12,.00125],["COROLLA",.216,.236,2.12,.00112],["CBR 088",0,-.108,2.195,.00154]]:
-		var badge = Label3D.new()
-		badge.text = spec[0]
-		badge.font_size = 41
-		badge.pixel_size = spec[4]
-		badge.position = Vector3(spec[1],spec[2],spec[3])
-		badge.modulate = Color("1a2841") if spec[1]==0 else Color("ddd6c8")
-		add_child(badge)
+	build_rear(rubber)
 	for hub in preload("res://scripts/drive.gd").HUBS:
 		var wheel = Node3D.new()
 		add_child(wheel)
@@ -93,6 +78,32 @@ func build(car,paint):
 		pipe.bottom_radius = spec[0]
 		pipe.height = spec[1]
 		mesh_node(self,pipe,mat(spec[3]),Vector3(-.51,-.29,spec[2])).rotation.x = PI/2
+
+func build_greenhouse(paint,glass,rubber):
+	loft([[Vector3(-.789,.30,-.89),Vector3(-.78,.35,1.59),Vector3(.78,.35,1.59),Vector3(.789,.30,-.89)],
+		[Vector3(-.645,.829,-.22),Vector3(-.64,.829,.96),Vector3(.64,.829,.96),Vector3(.645,.829,-.22)]],glass)
+	box(self,Vector3(0,.839,.37),Vector3(1.31,.055,1.22),paint)
+	for side in [-1,1]:
+		for pair in [[-.89,-.22],[.36,.36],[1.56,.96]]:
+			rod(Vector3(side*.786,.327,pair[0]),Vector3(side*.64,.829,pair[1]),.065 if pair[0]<1 else .132,paint if pair[0]!=.36 else rubber)
+		rod(Vector3(side*.79,.33,-.88),Vector3(side*.79,.376,1.5),.042,rubber)
+
+func build_rear(rubber):
+	for side in [-1,1]:
+		tails.append(box(self,Vector3(.555*side,.144,2.124),Vector3(.445,.17,.05),"fa2517",1.5))
+		box(self,Vector3(.73*side,.19,2.16),Vector3(.118,.07,.012),"fa7a12",.35)
+		box(self,Vector3(.56*side,.141,2.154),Vector3(.44,.013,.011),rubber)
+	for spec in [["TOYOTA",-.23,.236,2.12,.00125],["COROLLA",.216,.236,2.12,.00112],["CBR 088",0,-.108,2.195,.00154]]:
+		lettering(spec[0],Vector3(spec[1],spec[2],spec[3]),spec[4],"1a2841" if spec[1]==0 else "ddd6c8")
+
+func lettering(text,at,scale_px,color):
+	var badge = Label3D.new()
+	badge.text = text
+	badge.font_size = 41
+	badge.pixel_size = scale_px
+	badge.position = at
+	badge.modulate = Color(color)
+	add_child(badge)
 
 func build_wheel(wheel,side):
 	# Spin a tire cross-section around the axle. The narrow steps are

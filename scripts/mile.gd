@@ -3,7 +3,9 @@ extends Node3D
 var road = preload("res://scripts/road.gd").new()
 var coast = preload("res://scripts/coast.gd").new()
 var car = preload("res://scripts/drive.gd").new()
-var body = preload("res://scripts/sedan.gd").new()
+var sedan = preload("res://scripts/sedan.gd").new()
+var wagon = preload("res://scripts/wagon.gd").new()
+var body = sedan
 var other = preload("res://scripts/sedan.gd").new()
 var camera = Camera3D.new()
 var free_camera = preload("res://scripts/free_camera.gd").new()
@@ -50,8 +52,13 @@ func _ready():
 	add_child(car)
 	car.setup(road)
 	car.transform = car.pending_pose
-	car.add_child(body)
-	body.build(car,"a13e34")
+	car.add_child(sedan)
+	sedan.build(car,"a13e34")
+	car.add_child(wagon)
+	wagon.build(car,"ded9cd")
+	sedan.hide()
+	wagon.hide()
+	if "--wagon" in OS.get_cmdline_user_args(): body = wagon
 	add_child(other)
 	other.build(null,"beb398")
 	add_child(passer)
@@ -122,6 +129,10 @@ func _input(event):
 			$Display/Tube.material.set_shader_parameter("strength",1.36 if display_mode == 2 else 1.0)
 		KEY_C: mode = (mode+1)%7
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7: mode = event.keycode-KEY_1
+		KEY_8:
+			body.hide()
+			body = wagon if body==sedan else sedan
+			mood.notify_driver("Corolla   /   Wagon" if body==wagon else "Corolla   /   Sedan")
 		KEY_T: pull_over()
 		KEY_Y: pull_over(1)
 		KEY_B:

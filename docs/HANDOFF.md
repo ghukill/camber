@@ -2,7 +2,7 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.3.1 Look Around](milestones/03_BACKROADS.md#look-around) is playable.
+[0.3.1.1 Long Roof](milestones/03_BACKROADS.md#long-roof) is playable.
 **Next up is [0.3.2 Ground](milestones/03_BACKROADS.md#ground)**.
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
@@ -20,6 +20,18 @@ Release to hold the view while driving. Press **4**, drag a little right
 to frame the front tire and feather **W**. **Esc** or middle click resets
 the angle. **G** enters the independent paused photo camera. Return with
 **G** and tap **1** for the cabin. See [controls](../README.md#take-the-corolla-out).
+
+## Long Roof checkpoint
+
+**8** toggles the ivory wagon and red sedan without changing the driving
+state or camera. The choice lasts for the session. `bin/run -- --wagon`
+starts in the wagon. Plain `bin/run` retains the sedan for comparison.
+
+`scripts/wagon.gd` extends `scripts/sedan.gd` with its own roof, glass,
+rack, hatch and rear lamps. `shaders/ivory.gdshader` adds road spray.
+Both bodies are children of the same car. Animate the active `game.body`
+when changing the wheel or surface model. The rear wiper is decorative.
+Weight distribution and spring changes can wait for Contact Patch.
 
 ## Where Look Around left off
 
@@ -75,9 +87,11 @@ Backroads. The world dimensions are estimates and real map data can wait.
 
 ## Checks
 
-All [six headless checks](../README.md#development) passed for 0.3.1.
+All [seven headless checks](../README.md#development) passed for Long Roof.
+The rendered [wagon checks](milestones/03_BACKROADS.md#long-roof) and a
+second headless Look Around run with `-- --wagon` also passed.
 The [rendered camera and stereo check](milestones/03_BACKROADS.md#check-the-pass)
-also passed, including motor panning across the car. The player has yet to
+passed in 0.3.1, including motor panning across the car. The player has yet to
 review the driving controls and sound balance. The [Blue Hour notes](milestones/02_BLUE_HOUR.md#reproduce-the-review)
 cover lighting captures and performance.
 

@@ -102,6 +102,30 @@ Listen for the exhaust around the back, tire noise beside the wheel and
 the return of the quiet blower inside. Judge the balance on headphones
 and speakers. The camera can still pass through roadside props.
 
+## Long Roof
+
+**0.3.1.1** · Playable body study
+
+*I remember the last bit of sun caught in the back window of the white wagon.*
+
+![An ivory Corolla wagon at the first turnout](../long-roof.png)
+
+Press **8** to compare the wagon and sedan in the same light. The long
+roof carries a slim rack. The rear glass has heater wires and a parked
+wiper. The ivory paint picks up a little road spray below the door strips.
+The hatch, wiper and glass details are cosmetic. The two bodies share
+one car, including its six-speed, weight, suspension and wheel travel.
+
+The selection lasts through a restart of the mile. A fresh launch starts
+with the sedan unless you use `bin/run -- --wagon`. Run
+`bin/run --fixed-fps 60 --script tests/long_roof.gd -- --wagon` for the
+body checks and five stills under `/private/tmp/camber-wagon-*.png` on macOS.
+
+**Drive** — Park with **T** and press **2**. Orbit around the left rear
+corner until you can see the water through the gap above the roof rack.
+Tap **8** to compare silhouettes. Pull away in first and watch the rear
+wheel rise into its arch as you cross the gravel.
+
 ## Ground
 
 **0.3.2** · Next

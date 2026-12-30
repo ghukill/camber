@@ -91,27 +91,43 @@ void fragment(){
 		c*=1.-.56*(1.-smoothstep(.009,.04+aa,patch))*smoothstep(.4,.6,n);
 		c*=1.-.54*(1.-smoothstep(.001,.004+fwidth(p.y)*.056,crack))*(1.-smoothstep(7.,30.,dist));
 		float old = 1.-smoothstep(.025,.063+aa,abs(abs(t)-3.48));
+		if(meadow) old*=COLOR.a;
 		c=mix(c,light*vec3(.29,.25,.16),old*.28*smoothstep(.37,.62,n));
 		c=mix(c,c*.52+light*.006,fresh);
 		c*=1.-joint*.63;
 		float stripe=min(abs(abs(t)-.098)-.049,abs(abs(t)-3.72)-.067);
 		vec3 paint=abs(t)<2.?vec3(1.,.52,.044):vec3(.9,.89,.78);
 		float wear=smoothstep(.12,.32,q+.12*(n-.5));
+		if(meadow) wear*=COLOR.a;
 		c=mix(c,paint*light*(.34+.87*q),wear*(1.-smoothstep(-aa,aa,stripe+.022*(q-.5))));
 		c=mix(c,vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light,smoothstep(4.19,4.31,edge));
 		if (meadow) {
 			vec3 gravel=vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light;
+			// Two damp, packed tracks in loose grit. UV.y is signed across
+			// the gravel curve, independent of the highway's direction.
+			float branch=1.-COLOR.a;
+			float across=abs(UV.y*100.+.18*(q-.5));
+			float track=1.-smoothstep(.09,.48,abs(across-.74));
+			float grit=texture(grain,p*3.7).r;
+			vec3 stones=mix(vec3(.13,.092,.064),vec3(.38,.32,.245),grit);
+			stones*=light*(.27+.84*q+.31*n+.38*smoothstep(.61,.77,grit));
+			stones*=1.-track*(.23+.18*n);
+			stones+=sky*brightness*open_sky*wetness*reflection*track*wet*.23;
+			gravel=mix(gravel,stones,branch);
 			c=mix(c,gravel,clamp(COLOR.b/max(.001,1.-COLOR.g),0.,1.));
 			// Soft hollows, amber seed heads and drier grass on the ridges.
 			float field=texture(grain,p*.014).r;
 			float fleck=texture(grain,p*vec2(2.7,1.45)).r;
 			vec3 turf=mix(vec3(.064,.112,.037),vec3(.278,.264,.078),smoothstep(.29,.79,field+.24*(n-.5)));
+			float moss=smoothstep(5.,24.,-t)*smoothstep(.14,.64,COLOR.r);
+			turf=mix(turf,mix(vec3(.052,.085,.027),vec3(.139,.086,.045),n),moss);
 			turf*=.46+.68*q+.48*fleck;
 			vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
 			float slope=face.x*sign(face.y);
 			turf*=clamp(1.+slope*1.8,.5,1.45);
 			turf=mix(turf,vec3(.13,.106,.081)*(.42+q),1.-smoothstep(.5,4.,pos.y));
 			float verge=clamp(COLOR.g+.52*(q-.5)*COLOR.g*(1.-COLOR.g),0.,1.);
+			verge=max(verge,branch*(1.-smoothstep(.06,.34,across))*smoothstep(.5,.74,field)*smoothstep(9.,23.,-t)*.82);
 			c=mix(c,turf*(ambient*(open_sky*brightness+.085)+tungsten*beam*.62),verge);
 		}
 		vec2 a=other_aim.xz;

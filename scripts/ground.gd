@@ -1,19 +1,21 @@
 extends RefCounted
 
-# Rows run east to west in world space. Extra columns follow the road so
+# Rows run west to east in world space. Extra columns follow the road so
 # its crown and the narrow shoulder survive without a half-metre grid over
 # the whole valley. The two outer edges stay fixed as the road bends.
 const SOUTH = -200
 const NORTH = 600
-const WEST = -164.
+const WEST = -376.
 const EAST = 158.
 const START_PAVING = -88.
 const END_PAVING = 480.
 const STEP = .5
 const ROWS = (NORTH-SOUTH)*2+1
 const OUTER = 70
-const WIDTH = OUTER*2+33
+const INLAND = 360
+const WIDTH = INLAND+OUTER+33
 const CHUNK_ROWS = 100
+var fork
 var vertices := PackedVector3Array()
 var layers := PackedColorArray()
 var offsets := PackedVector2Array()
@@ -36,11 +38,12 @@ func _init(road):
 		var apron = smoothstep(-1.,3.,end)
 		var wild = smoothstep(11.,23.,end)
 		var grade = 39.15-.033*s+1.6*exp(-pow((s-205.)/38.,2))
+		var ridge = 24.*exp(-pow((s-176.)/70.,2))
 		for k in WIDTH:
-			var t = (k-OUTER)*.5-8.
+			var t = (k-INLAND)*.5-8.
 			var x = row.x+t*row.z
-			if k<OUTER:
-				x = lerpf(WEST,row.x-8.*row.z,float(k)/OUTER)
+			if k<INLAND:
+				x = lerpf(WEST,row.x-8.*row.z,float(k)/INLAND)
 			elif k>=WIDTH-OUTER:
 				x = lerpf(row.x+8.*row.z,EAST,float(k-WIDTH+OUTER+1)/OUTER)
 			t = (x-row.x)/row.z
@@ -51,7 +54,8 @@ func _init(road):
 			# west, a saddle overlooking the inlet, and wooded slopes at the ends.
 			var land = grade-.032*x+.62*sin(x*.081+s*.043)+.39*cos(x*.052-s*.104)
 			land += .045*sin(x*.39+s*.18)+.024*cos(x*.62-s*.32)
-			land += 9.*smoothstep(15.,106.,-x)+17.*smoothstep(94.,164.,-x)
+			land += 13.*smoothstep(14.,238.,-x)+20.*smoothstep(312.,376.,-x)
+			if x<0.: land += ridge*exp(-pow((x+132.)/84.,2))*smoothstep(0.,55.,-x)
 			land += 20.*smoothstep(120.,200.,absf(s-200.)-200.)
 			land = lerpf(land,-3.,smoothstep(89.,158.,x))
 			var blend = maxf(smoothstep(6.,36.,a),smoothstep(6.,45.,end))
@@ -66,6 +70,19 @@ func _init(road):
 			layers[i] = Color(cover*(1.-smoothstep(6.,36.,a)),grass,gravel,1.)
 			offsets[i] = Vector2(t,0.)
 			repairs[i] = patch*(1.-grass-gravel)
+
+	fork = preload("res://scripts/fork.gd").new(road)
+	fork.bake(self,road)
+
+# First vertex at or to the left of x in a nonuniform row.
+func column(row,x):
+	var left = row*WIDTH
+	var right = left+WIDTH-1
+	while right-left>1:
+		var mid = (left+right)>>1
+		if x<vertices[mid].x: right = mid
+		else: left = mid
+	return left
 
 func canopy(s):
 	return .85*(1.-smoothstep(52.,92.,s)+smoothstep(302.,352.,s))
@@ -102,6 +119,7 @@ func mesh(first):
 class Contact:
 	var height: float
 	var normal: Vector3
+	var cover: float
 	var grass: float
 	var gravel: float
 	var patch: float
@@ -134,6 +152,7 @@ func sample(p):
 	var normal = (d-a).cross(b-a).normalized()
 	contact.normal = -normal if normal.y<0 else normal
 	var layer = layers[left]*(1.-v-w)+layers[right+WIDTH]*v+layers[third]*w
+	contact.cover = layer.r
 	contact.grass = clampf(layer.g,0.,1.)
 	contact.gravel = clampf(layer.b,0.,1.)
 	contact.patch = repairs[left].x*(1.-v-w)+repairs[right+WIDTH].x*v+repairs[third].x*w
@@ -145,6 +164,7 @@ func edge_force(p,velocity):
 	var force = Vector3.ZERO
 	for axis in [Vector3.RIGHT,Vector3.LEFT,Vector3.FORWARD,Vector3.BACK]:
 		var limit = 111. if axis.x else (535. if axis.z<0 else 135.)
+		if axis.x<0.: limit = 328.
 		var depth = p.dot(axis)-limit
 		if depth>0.:
 			force -= axis*depth*(490.+200.*maxf(0.,velocity.dot(axis)))

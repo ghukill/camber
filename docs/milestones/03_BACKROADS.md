@@ -168,9 +168,9 @@ look back over the roof toward the road. Give it about six seconds.
 ![Traffic continues on the highway](../ground-road.png)
 
 Both ends of the pavement fade into gravel and grass. The terrain covers
-322 × 800 metres, with increasing resistance on the outer slopes and
+534 × 800 metres, with increasing resistance on the outer slopes and
 shore. A steep bank can strand the Corolla. **Backspace** returns it to
-the highway in the direction it was facing. **Enter** restarts this
+the nearer road facing the same way. **Enter** restarts this
 drive. **9** switches between the two landscapes. The original mile
 retains its shoulder reset, turnouts and one-mile stop.
 
@@ -203,24 +203,74 @@ Omit `--drive` from the rendered command for the shorter camera review.
 
 ## The Fork
 
-**0.3.3** · Next
+**0.3.3** · Playable
 
 *The headlights swept across the trunks. For a second I could still see
 the yellow lines in the mirror.*
 
-- [ ] Give a familiar stretch of highway a left turn onto gravel that
+- [x] Give a familiar stretch of highway a left turn onto gravel that
   disappears into the trees. Let the opening be visible in low beams.
-- [ ] Lay out editable curves with grades, shoulders and joined surfaces.
-  Use the same tools for intersections, forks and driveways.
-- [ ] Bring the gravel road back to the highway somewhere recognizable.
+- [x] Lay out editable curves with grades, shoulders and joined surfaces.
+  Keep the curve and grading tools separate from this route’s layout.
+- [x] Bring the gravel road back to the highway somewhere recognizable.
   Keep both directions inviting without markers or a destination.
 
 **Drive** — Pass the turn once. Come back for it, follow the gravel until
 the pavement reappears and see if you know where you are.
 
+### The long way back
+
+Start with `bin/run -- --ground --wagon`. Keep the low beams on.
+About 70 metres in, the white line breaks across the road to your left.
+Ease off and look for the two faint tire tracks climbing away from you.
+Watch for an oncoming car before you cross the yellow lines.
+
+![The unsigned left turn just before the meadow](../fork-turn.png)
+
+Try the first few bends at 15–20 mph. Use **4** to watch the front tire
+settle in the rut. A little grass grows between the tracks here and there.
+The gravel has the longer ripples we took out of Blue Hour, with small
+washouts under one wheel. The suspension and the highway ride are unchanged.
+
+![Low beams on the ferns along the gravel climb](../fork-woods.png)
+
+The road gains about 35 metres. Look for a gap on the right as it
+turns left over the crest. Ease onto the extra gravel, set **P**, tap
+**2** and right-drag to look downhill over the roof. The highway you
+left is just below you. Try **L** to let the shore lights come through.
+
+![The wagon parked on the high bend above the inlet](../fork-overlook.png)
+
+Follow the descent back to the yellow lines. Turn right for the meadow.
+For the reverse drive, stay on the highway past the first opening, turn
+around beyond the second and take it on the right. The pullout will be
+on the left. Both ends are open and the trip meter keeps running.
+**7** sets up a roadside camera along the nearer road. **Backspace**
+recovers there if you get stuck.
+
+### Check The Fork
+
+```sh
+bin/run --headless --fixed-fps 24 --script tests/fork.gd
+bin/run --fixed-fps 24 --script tests/fork.gd -- --wagon --drive
+```
+
+The survey checks pavement heights, gravel coverage under both tire
+paths, grades, trunk clearance and the high pullout. The scripted driver
+takes both turns and follows the highway back in each direction. The
+gravel curve measures 1,381 m between highway centre lines. The two
+test runs each cover about 1.68 km including approach and runout.
+
+The rendered check also parks in the pullout and saves eight frames
+from the three skies to `/private/tmp/camber-fork-*.png` on macOS.
+Omit `--drive` for just the survey, stills, recovery and camera check.
+The stones and ferns are decorative. Traffic stays on the highway
+and still has no collision response. Check by ear how loud the gravel
+is on the descent, and by feel whether the ripples suit the wagon.
+
 ## Off the Pavement
 
-**0.3.4** · Planned
+**0.3.4** · Next
 
 *I remember how quiet it got. The grass brushed the underside of the car.
 Under the trees, the tires barely made a sound on the needles.*

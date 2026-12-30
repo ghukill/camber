@@ -155,7 +155,7 @@ func _input(event):
 		KEY_9:
 			ground_drive = not ground_drive
 			load_drive()
-			mood.notify_driver("Ground   /   Meadow" if ground_drive else "Blue Hour   /   Mile")
+			mood.notify_driver("Ground   /   The Fork" if ground_drive else "Blue Hour   /   Mile")
 		KEY_I:
 			if ground_drive: inspect_ground = not inspect_ground
 		KEY_T: pull_over()
@@ -209,7 +209,8 @@ func _process(dt):
 	var s = -car.position.z
 	# Let eyes settle in the shade over a few seconds. The cabin instruments
 	# stay at constant brightness, independent of outdoor exposure.
-	var exposure = 1.0 + .14*coast.canopy(s)
+	var cover = road.terrain.sample(car.position).cover if ground_drive else coast.canopy(s)
+	var exposure = 1.0 + .14*cover
 	coast.env.tonemap_exposure = lerpf(coast.env.tonemap_exposure,exposure,1.-exp(-dt*.72))
 	if ground_drive:
 		coast.stems.set_shader_parameter("car",car.position)
@@ -275,6 +276,13 @@ func _process(dt):
 		6:
 			var station = floor(s/65)*65+47
 			camera.position = road.point(station,4.73,1.32)
+			if ground_drive:
+				var fork = road.terrain.fork
+				var d = fork.nearby(car.position,road.offset(car.position))
+				if d>=0.:
+					var spot = minf(floor(d/46.)*46.+29.,fork.length-8.)
+					camera.position = fork.point(spot,fork.half_width(spot,1.)+.42)
+					camera.position.y = road.height(camera.position)+1.32
 			camera.look_at(car.position)
 			camera.fov = clampf(430/camera.position.distance_to(car.position),24,72)
 	look.apply(self,dt)

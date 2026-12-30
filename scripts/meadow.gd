@@ -20,6 +20,7 @@ func build(track):
 		var start = land.SOUTH+j*land.STEP
 		grove(start)
 		field(start,tuft)
+	fork_woods(tuft)
 	build_water()
 	horizon()
 	add_child(ferry)
@@ -53,6 +54,7 @@ func grove(start):
 		point.y = road.height(point)-.24
 		var size = woods.randf_range(.67,1.5)
 		var basis = Basis(Vector3.UP,woods.randf()*TAU).scaled(Vector3(size,size*woods.randf_range(.86,1.31),size))
+		if t<0 and (opening(point) or road.terrain.sample(point).grass<.99): continue
 		trees[i%3].append(Transform3D(basis,point))
 	for i in 3:
 		var needles = mat(["132824","1b3830","172827"][i])
@@ -111,3 +113,73 @@ func field(start,tuft):
 			var basis = Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(1.,height,1.))
 			items.append(Transform3D(basis,p))
 		batch(tuft,stems,items,115)
+
+# A wedge looking east across the meadow from the high bend.
+func opening(p):
+	return p.x>-112. and absf(-p.z-175.-.12*(p.x+92.))<14.+.22*(p.x+112.)
+
+func fork_woods(tuft):
+	var fork = road.terrain.fork
+	var floor_art = preload("res://scripts/forest_floor.gd").new()
+	floor_art.rng.seed = 74
+	var fern = floor_art.sword_fern()
+	var rock = floor_art.boulder(false)
+	floor_art.free()
+	var leaves = ShaderMaterial.new()
+	leaves.shader = preload("res://shaders/woodland.gdshader")
+	leaves.set_shader_parameter("wind",.034)
+	var chip = SphereMesh.new()
+	chip.radial_segments = 5
+	chip.rings = 2
+	var inland = RandomNumberGenerator.new()
+	inland.seed = 1984
+	# Scattered taller trees back the denser stands along the road.
+	for row in range(-200,600,100):
+		var trees = []
+		for i in 272:
+			var p = Vector3(inland.randf_range(-369.,-148.),0.,-row-inland.randf()*100.)
+			if opening(p) or road.terrain.sample(p).grass<.99: continue
+			p.y = road.height(p)-.32
+			var scale_factor = inland.randf_range(.77,1.58)
+			trees.append(Transform3D(Basis(Vector3.UP,inland.randf()*TAU).scaled(Vector3.ONE*scale_factor),p))
+		stands.append(batch(firs[0],mat("162f29"),trees,365))
+	for start in range(0,ceili(fork.length),60):
+		var trees = [[],[],[]]
+		var ferns = []
+		var stones = []
+		var chips = []
+		var tufts = []
+		for i in 860:
+			var d = inland.randf_range(start,minf(start+60.,fork.length))
+			var side = -1. if inland.randf()<.5 else 1.
+			var edge = fork.half_width(d,side)
+			var offset = edge+inland.randf_range(.32,4.8)
+			if i<107: offset = edge+inland.randf_range(1.35,23.)
+			elif i<432: offset = edge*inland.randf_range(.51,1.15)
+			var p = fork.point(d,side*offset)
+			if road.offset(p)>-4.1: continue
+			p.y = road.height(p)
+			var basis = Basis(Vector3.UP,inland.randf()*TAU)
+			var size = inland.randf_range(.58,1.35)
+			if i<107:
+				var fill = inland.randf()
+				if opening(p) or road.offset(p)>-8. or (d>47. and fill>.16+fork.shade(d)): continue
+				if road.terrain.sample(p).grass<.99: continue
+				var arch = i%5==0 and offset<7.
+				var shape = Vector3(1.87,1.43,1.87) if arch else Vector3.ONE*size
+				if arch: basis = basis.rotated(-fork.frame(d).z,-side*.18)
+				trees[2 if arch or offset<5. else i%3].append(Transform3D(basis.scaled_local(shape),p-Vector3.UP*.32))
+			elif i<432:
+				chips.append(Transform3D(basis.scaled(Vector3(.085,.026,.053)*size),p))
+			elif i<478:
+				stones.append(Transform3D(basis.scaled(Vector3(.57,.39,.46)*size),p-Vector3.UP*.105))
+			elif i<618:
+				ferns.append(Transform3D(basis.scaled(Vector3.ONE*size),p-Vector3.UP*.047))
+			else:
+				tufts.append(Transform3D(basis.scaled(Vector3.ONE*size),p-Vector3.UP*.03))
+		for i in 3:
+			stands.append(batch(firs[i],mat(["162f29","203a2d","132725"][i]),trees[i],295))
+		batch(chip,mat("8f806e"),chips,48)
+		batch(rock,leaves,stones,99)
+		batch(fern,leaves,ferns,86)
+		batch(tuft,stems,tufts,88)

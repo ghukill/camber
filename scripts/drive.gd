@@ -67,13 +67,23 @@ func recover():
 	if not road.terrain:
 		reset(clampf(station,0,road.finish-10))
 		return
+	var fork = road.terrain.fork
+	var d = fork.nearby(position,road.offset(position))
+	if d>=0.:
+		var facing = fork.frame(d)
+		if facing.z.dot(basis.z)<0.: facing = facing*Basis(Vector3.UP,PI)
+		place(Transform3D(facing,fork.point(d)))
+		return
 	station = clampf(station,road.terrain.START_PAVING+8,road.terrain.END_PAVING-8)
 	var south = (-basis.z).dot(road.direction(station))<0.
 	reset(station,-1.85 if south else 1.85)
 	if south: pending_pose.basis = pending_pose.basis*Basis(Vector3.UP,PI)
 
 func reset(s,lane=1.85):
-	pending_pose = Transform3D(road.frame(s),road.point(s,lane,0.51))
+	place(Transform3D(road.frame(s),road.point(s,lane,0.51)))
+
+func place(pose):
+	pending_pose = pose
 	if road.terrain:
 		# A parked shortcut should already rest on the slope when the
 		# handbrake catches. Fit the body to the four contact heights.

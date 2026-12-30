@@ -48,6 +48,9 @@ func distance(s):
 func x(s):
 	return 36*sin(s/104.0) - 13*cos(s/53.0) + 5*sin(s/39.0)
 
+static func back_road_ripple(s):
+	return .14*sin(s*.117) + .035*sin(s*.43)
+
 func y(s):
 	var grade = 36 - 0.016*s + 3.1*cos(s/108.0) - 1.6*sin(s/62.0)
 	grade += 2.25*exp(-pow((s-211.)/36.,2)) - 1.4*exp(-pow((s-272.)/31.,2))
@@ -55,7 +58,7 @@ func y(s):
 	# Preserve the long grades. The old 14.6 m ripple excited the Corolla's
 	# suspension at highway speed, so reserve it for a rougher road.
 	if ride == Ride.BACK_ROAD:
-		return grade + .14*sin(s*.117) + .035*sin(s*.43)
+		return grade + back_road_ripple(s)
 	return grade + .032*sin(s*.117) + .003*sin(s*.43)*(.65+.35*cos(s*.028))
 
 func center(s):

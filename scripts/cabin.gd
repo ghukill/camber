@@ -237,7 +237,7 @@ func _draw():
 		label(125,116,"Right drag to orbit    ·    Scroll for distance    ·    Esc to reset",17)
 	elif game.ground_drive and car.parked and game.mode==0 and not game.glance:
 		panel(103,78,555,86,"0c0b12d9",12)
-		label(126,113,"GROUND     /     THE MEADOW",19)
+		label(126,113,"GROUND     /     THE FORK",19)
 		label(126,144,"T   Verge     ·     Y   Meadow     ·     I   Tires     ·     9   First Mile",17,Color("f9e7cf"))
 	elif car.parked and game.mode==0 and game.road.offset(car.position)>5 and not game.glance:
 		panel(103,78,485,60,"0c0b12d9",12)

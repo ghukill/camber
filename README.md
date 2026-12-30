@@ -1,4 +1,4 @@
-# Camber • 0.3.2 Ground
+# Camber • 0.3.3 The Fork
 
 *The comfort of being inside a car when the world outside is cold.*
 
@@ -15,13 +15,19 @@ bin/run
 
 ![The Corolla at blue hour](docs/cockpit.png)
 
-## Try Ground
+## Try The Fork
 
 Press **9** to switch from the original mile to [Ground](docs/milestones/03_BACKROADS.md#ground).
-Follow the first bend, slow down and turn right across the gravel into the
-meadow. Make a wide loop and come back onto the road facing the other way.
-Use **Backspace** to recover. Press **9** again for the original mile.
-Switching drives rebuilds the landscape and starts a fresh trip.
+About 70 metres from the start, look for a break in the white line on
+the left. Check for traffic, slow down and turn uphill. [The Fork](docs/milestones/03_BACKROADS.md#the-fork)
+winds through the firs for 1.38 km. Halfway along the gravel, look for a
+wide spot on the right where you can park above the inlet.
+
+![The wagon on the gravel climb](docs/fork-woods.png)
+
+At the far end, turn right onto the highway to come back past the meadow.
+**Backspace** recovers on the nearer road. **Enter** restarts the trip.
+**9** switches landscapes and starts a fresh drive.
 
 Launch straight into Ground with the wagon from the project root.
 
@@ -31,6 +37,7 @@ bin/run -- --ground --wagon
 
 ![A car passes the parked wagon above the inlet](docs/ground-road.png)
 
+On the highway, try peeling right into the meadow instead.
 Press **T** to stop with two wheels on the grass. **I** shows each tire’s
 surface, suspension travel and load. **Y** parks farther into the meadow.
 Try looking back toward the highway while a car goes by.
@@ -146,6 +153,8 @@ the next drive in [Backroads](docs/milestones/03_BACKROADS.md).
 The main scene assembles its contents at runtime. Start at
 `scripts/mile.gd`. The route and its arc length are in `scripts/road.gd`,
 vehicle dynamics in `scripts/drive.gd`, and scenery in `scripts/coast.gd`.
+Ground adds the highway junctions in `scripts/branch.gd`, the gravel
+curve in `scripts/fork.gd` and the shared terrain in `scripts/ground.gd`.
 The following checks run from the project directory using the launcher.
 
 ```sh
@@ -158,6 +167,7 @@ bin/run --headless --fixed-fps 120 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 bin/run --headless --fixed-fps 24 --script tests/ground.gd
 bin/run --headless --fixed-fps 120 --script tests/hillside.gd
+bin/run --headless --fixed-fps 24 --script tests/fork.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

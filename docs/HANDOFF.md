@@ -2,8 +2,8 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.3.2 Ground](milestones/03_BACKROADS.md#ground) is playable.
-**Next up is [0.3.3 The Fork](milestones/03_BACKROADS.md#the-fork)**.
+[0.3.3 The Fork](milestones/03_BACKROADS.md#the-fork) is playable.
+**Next up is [0.3.4 Off the Pavement](milestones/03_BACKROADS.md#off-the-pavement)**.
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
 reference drive and the default launch.
@@ -15,12 +15,35 @@ Applications or on PATH. The review build used Godot 4.7.2 on an M2 Max.
 The centered window fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger review.
 
-Use `bin/run -- --ground --wagon` to start in the meadow landscape.
-**9** rebuilds and restarts the other drive. In Ground, take the first
-bend slowly and peel right into the field. **T** parks across the lip,
-**I** toggles tire readings and **Y** parks in the grass with a car
-approaching on the highway. **Backspace** recovers in the direction of
-travel. **Enter** restarts. See [controls](../README.md#take-the-corolla-out).
+Use `bin/run -- --ground --wagon` to start in the ivory wagon.
+**9** switches drives. Take the unsigned left about 70 m from the start.
+Climb through the trees and pause on the extra gravel to the right at
+the high bend. Look down toward the highway. Turn right when the gravel
+ends to head back to the meadow. **I** shows tire readings. **T** parks
+across the highway lip and **Y** in the meadow. **Backspace** recovers
+on the nearer road facing the direction of travel. **Enter** restarts.
+See [controls](../README.md#take-the-corolla-out).
+
+## The Fork checkpoint
+
+- `scripts/fork.gd` owns the route between highway stations 124 and 374.
+  Each knot is world X, elevation, northing (negative Z) and full width,
+  all in metres. The curve runs 1,381 m. The right shoulder widens at
+  711 m. Recheck the opening in `scripts/meadow.gd` if the crest moves.
+- `scripts/branch.gd` connects two points on the west side of the
+  highway with a Curve3D. It finds the nearest segment within 14 m
+  of each affected vertex, then grades that vertex once. Its hooks set
+  width, shade, height and grass/gravel weights. It currently supports
+  a single branch. Crossing paths and networks still need design.
+- The junctions preserve the lanes through 4 m from the highway centre.
+  The west paint fades through vertex alpha. Signed branch offset in
+  UV.y, scaled by 0.01, locates the wheel tracks in `shaders/surface.gdshader`.
+  Use the surface weights for grip and sound. Keep the larger
+  `back_road_ripple()` on gravel and the reference ride.
+- `scripts/meadow.gd` adds collision trunks, ferns, loose stones and
+  mossy rocks. Only the trunks are solid. Camera **7** and recovery
+  share the branch proximity check. Camera clearance still covers
+  ground only. The narrow shoulders drop away quickly at the crest.
 
 ## Ground checkpoint
 
@@ -33,7 +56,7 @@ moving slide. The exact spot from the player’s screenshot is unknown.
 - `scripts/mile.gd` loads either the original coast or `scripts/meadow.gd`.
   The two drives share the Corolla, lamps, cameras and sky controls.
   Turnout shortcuts, scripted traffic and trip readings depend on the drive.
-- `scripts/ground.gd` bakes a 322 × 800 m patch in world coordinates. The
+- `scripts/ground.gd` bakes a 534 × 800 m patch in world coordinates. The
   original road profile guides extra columns near the highway. Ground
   grades the shoulders and fades pavement out at both ends. Its indexed
   mesh and `sample()` must agree on the diagonal in each cell.
@@ -97,24 +120,25 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
   0.444 m/s². Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
   available for comparison.
 
-## Start The Fork here
+## Start Off the Pavement here
 
-Add a gravel left turn to Ground that disappears into the firs and
-eventually returns to recognizable pavement. The first test is a single
-drivable junction with no ridge or stripe across the mouth. Try an
-editable curve that grades the existing mesh and supplies a surface
-weight before the triangles are built. Clear the tree placements and
-grass on the new route. Test the junction in both directions with **I**.
-Keep the meadow loop and the original mile as regression drives.
+Take a short spur off the gravel. Connect packed dirt to a grassy opening
+and a bed of needles under the firs. Begin with the tire samples. Ground
+currently infers asphalt from the weight left after grass and gravel.
+Give dirt and needles their own weights before tuning slip, rolling drag
+and sound. Keep surface texture separate from grade and suspension.
+Check a walking-pace stop, a reverse and the return to gravel. Preserve
+the meadow slide, gentle hillside hold and quiet blower.
 
 ## Checks
 
-The original eight [headless checks](../README.md#development) passed for Ground.
-The [full rendered drive](milestones/03_BACKROADS.md#repeat-the-checks)
-also passed. Both bodies completed the loop and rejoined facing south.
-The test brakes across the lip, reverses back onto the road, drives
-beyond the pavement, recovers and switches landscapes. The player still
-needs to judge the slope, the sound and the shoulder at walking pace.
+All ten [headless checks](../README.md#development) passed, including
+the original mile, the meadow in both bodies and both directions of
+[The Fork](milestones/03_BACKROADS.md#check-the-fork). The rendered
+review ran both loops in the wagon, captured the three skies and
+verified the pullout under load.
+The player should judge the first turn in low beams, the gravel ride
+at 15–20 mph, the view from the high bend and the mix on the descent.
 
 At each section boundary update this handoff, the matching milestone and
 the [roadmap](ROADMAP.md). Record what passed, what needs review and the

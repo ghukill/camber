@@ -1,15 +1,16 @@
-# Camber • 0.2 Blue Hour preview
+# Camber • 0.2.1 Forest Floor
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[Milestones](ROADMAP.md) · [Art direction](docs/DIRECTION.md) · [Blue Hour review](docs/BLUE_HOUR.md)
+[Milestones](docs/ROADMAP.md) · [Forest Floor](docs/milestones/02_BLUE_HOUR.md#forest-floor) · [Art direction](docs/DIRECTION.md) · [Blue Hour review](docs/milestones/02_BLUE_HOUR.md)
 
 An evening drive on a fictional mile of Washington's Olympic Peninsula. Open
-`project.godot` in Godot 4.7 and press F5. On macOS with Godot installed in
-Applications you can also run this from the project directory.
+`project.godot` in Godot 4.7 and press F5. From the project directory,
+launch in a centered 16:9 window that fits within 80% of the usable screen.
+Use `bin/run --maximized` for a larger view.
 
 ```sh
-/Applications/Godot.app/Contents/MacOS/Godot --path . --maximized
+bin/run
 ```
 
 ![The Corolla at blue hour](docs/cockpit.png)
@@ -40,6 +41,8 @@ behind you. Try turning the fan off for a moment.
 | B | Blue Hour panel. Use [ and ] to select, − and = to adjust, 0 to reset |
 | V | Cycle Soft CRT (default), Heavy CRT and Clean |
 | H | Toggle controls |
+| G | Pause and enter the [free camera](docs/milestones/02_BLUE_HOUR.md#free-camera). Press G or Esc to return |
+| K | Save the view while using the free camera |
 
 To try a quick reversal, tap R and hold W for a moment to back up.
 Keep W down, press N and let the revs climb while rolling backward.
@@ -52,7 +55,7 @@ The assisted clutch models slip without drivetrain damage.
 
 Open **B** to adjust the sky, mist, warmth, low beams, wet sheen and forest
 density for this session. The panel leaves the simulation running. The
-[review notes](docs/BLUE_HOUR.md) include suggestions for comparing settings.
+[review notes](docs/milestones/02_BLUE_HOUR.md) include suggestions for comparing settings.
 
 
 Press V while parked to compare [Soft CRT](docs/cockpit.png),

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+godot=/Applications/Godot.app/Contents/MacOS/Godot
+if [ ! -x "$godot" ]; then
+    godot=$(command -v godot4 || command -v godot) || {
+        echo "Camber needs Godot 4. Install Godot.app in /Applications or add godot4 or godot to PATH." >&2
+        exit 1
+    }
+fi
+
+exec "$godot" --path "$project" "$@"

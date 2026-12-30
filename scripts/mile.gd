@@ -6,6 +6,7 @@ var car = preload("res://scripts/drive.gd").new()
 var body = preload("res://scripts/sedan.gd").new()
 var other = preload("res://scripts/sedan.gd").new()
 var camera = Camera3D.new()
+var free_camera = preload("res://scripts/free_camera.gd").new()
 var mode = 0
 var passer = preload("res://scripts/sedan.gd").new()
 var passing_s = -100.0
@@ -23,6 +24,17 @@ var elapsed = 0.0
 var glance = 0
 var display_mode = 1
 var mood = preload("res://scripts/blue_hour.gd").new()
+
+func _enter_tree():
+	if DisplayServer.get_name() == "headless" or "--resolution" in OS.get_cmdline_args():
+		return
+	var window = get_window()
+	if window.mode != Window.MODE_WINDOWED or window.is_embedded():
+		return
+	var area = DisplayServer.screen_get_usable_rect(window.current_screen)
+	var unit = floori(.8 * minf(area.size.x / 16., area.size.y / 9.))
+	window.size = Vector2i(16, 9) * unit
+	window.position = area.position + (area.size - window.size) / 2
 
 func _ready():
 	add_child(coast)
@@ -71,6 +83,8 @@ func _ready():
 		beam.light_color = Color("ffd097")
 		coast.lamps.append(beam)
 	mood.apply(coast)
+	add_child(free_camera)
+	free_camera.setup(self)
 
 func pull_over():
 	car.reset(348,8.3)

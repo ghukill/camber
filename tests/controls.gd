@@ -38,12 +38,12 @@ func run():
 	verify(game.mood.opened,"Blue Hour panel opens")
 	for i in game.mood.NAMES.size():
 		tap(KEY_MINUS)
-		verify(game.mood.values[i]==95,"Adjust "+game.mood.NAMES[i])
+		verify(game.mood.values[i]==game.mood.DEFAULTS[i]-5,"Adjust "+game.mood.NAMES[i])
 		tap(KEY_BRACKETRIGHT)
-	verify(game.coast.surf.get_shader_parameter("wetness")<1 and game.coast.lamps[0].light_energy<9,"Tuning reaches shader and lights")
+	verify(game.coast.surf.get_shader_parameter("wetness")<.4 and game.coast.lamps[0].light_energy<9,"Tuning reaches shader and lights")
 	tap(KEY_0)
 	tap(KEY_B)
-	verify(not game.mood.opened and game.mood.values.count(100)==6,"Reset and close Blue Hour panel")
+	verify(not game.mood.opened and game.mood.values==game.mood.DEFAULTS,"Reset and close Blue Hour panel")
 	tap(KEY_T)
 	await ticks(100)
 	var spot = car.position

@@ -199,9 +199,9 @@ func _draw():
 		label(94,423,"[   ]   Select       −  /  =   Adjust",17)
 		label(94,455,"0   Reset all       B   Close",17)
 	elif game.help:
-		panel(99,132,578,553,"101018f5",21)
+		panel(99,132,578,593,"101018f5",21)
 		label(132,187,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L         Fan speed   /   headlights","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z   /   X        Look left or right    ·    T for turnout","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"B   /   H         Blue Hour controls   /   close guide"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L         Fan speed   /   headlights","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z   /   X        Look left or right    ·    T for turnout","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"G                  Pause and use free camera","B   /   H         Blue Hour controls   /   close guide"]
 		for i in rows.size(): label(132,235+i*40,rows[i],19,Color("f5ddc3"))
 	elif car.finished:
 		panel(467,240,666,132,"0b0a10ec",14)

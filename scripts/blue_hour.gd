@@ -4,7 +4,8 @@ extends RefCounted
 # the random seed or the actual route. All scales are relative to the art pass.
 const NAMES = ["Sky light","Mist","Warmth","Low beams","Wet sheen","Forest"]
 const LIMITS = [[35,155],[0,200],[55,145],[25,200],[0,180],[20,140]]
-var values = [100,100,100,100,100,100]
+const DEFAULTS = [100,40,145,100,40,100]
+var values = DEFAULTS.duplicate()
 var selected = 0
 var opened = false
 
@@ -15,7 +16,7 @@ func adjust(key, coast):
 		KEY_MINUS,KEY_EQUAL:
 			var delta = 5 if key == KEY_EQUAL else -5
 			values[selected] = clampi(values[selected]+delta,LIMITS[selected][0],LIMITS[selected][1])
-		KEY_0: values.fill(100)
+		KEY_0: values = DEFAULTS.duplicate()
 		_: return false
 	apply(coast)
 	return true

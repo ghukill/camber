@@ -82,6 +82,9 @@ func build(track):
 	sea.set_uv(Vector2(0,2))
 	quad(sea,Vector3(-160,0,650),Vector3(1500,0,650),Vector3(1500,0,-2700),Vector3(-160,0,-2700))
 	mesh_node(self,sea.commit(),surf)
+	var floor_plants = preload("res://scripts/forest_floor.gd").new()
+	add_child(floor_plants)
+	floor_plants.plant(self)
 	horizon()
 	var house = preload("res://scripts/shore_house.gd").new()
 	add_child(house)
@@ -154,6 +157,8 @@ func section(s):
 
 func pine(species):
 	var st = surface()
+	st.set_color(Color(2.9,.57,.32))
+	st.set_uv(Vector2.ZERO)
 	# Trees grow from slightly below the bank. A tapered trunk and thin bare
 	# limbs remain visible below the first green boughs.
 	for i in 6:
@@ -161,6 +166,15 @@ func pine(species):
 		var b = a.rotated(Vector3.UP,TAU/6)
 		quad(st,a,b,b*.22+Vector3.UP*19,a*.22+Vector3.UP*19)
 	var base = [4.5,1.8,7.5][species]
+	# A broken stub or two catches the beam below the live crown.
+	for i in 9:
+		var y = .9+i*.1*base
+		var root = Vector3.UP*y
+		var d = Vector3.RIGHT.rotated(Vector3.UP,2.4*i+species)
+		var tip = root+d*(.4+.37*absf(sin(7.4*i)))-Vector3.UP*.12
+		for p in [root,root+Vector3.UP*.14,tip,root+d.cross(Vector3.UP)*.09,tip,root]:
+			st.add_vertex(p)
+	st.set_color(Color.WHITE)
 	for layer in 16:
 		var y = lerpf(base,19.75,layer/15.)
 		var radius = (20.-y)*[.19,.145,.21][species]+.18
@@ -202,9 +216,21 @@ func forest(chunk):
 		trees[2 if d<6. else i%3].append(Transform3D(trunk,p))
 	for i in 3:
 		var leaves = mat(["132824","1b3830","172827"][i])
+		leaves.vertex_color_use_as_albedo = true
 		leaves.metallic_specular = 0
 		leaves.roughness = 1
 		stands.append(batch(firs[i],leaves,trees[i]))
+	# Tall firs lean over a few bends. Their lowest branches are well above
+	# the windshield and the trunks sit beyond the shoulder.
+	if chunk in [100,500,800,1300]:
+		var arches = []
+		for i in 5:
+			var s = chunk+34+i*6.
+			var side = -1 if i%2==0 else 1
+			var p = road.point(s,side*6.66,-1.2)
+			var trunk = road.frame(s).rotated(road.direction(s),-side*.22)
+			arches.append(Transform3D(trunk.scaled_local(Vector3(1.84,1.45,1.84)),p))
+		stands.append(batch(firs[2],mat("172827"),arches,335))
 	var needles = []
 	for i in 1300:
 		var s = chunk+rng.randf_range(0,100)
@@ -233,9 +259,9 @@ func understory(chunk):
 		var st = surface()
 		for j in 16:
 			var d = Vector3.RIGHT.rotated(Vector3.UP,j*2.4)
-			var wing = d.cross(Vector3.UP)*.068
+			var wing = d.cross(Vector3.UP)*.042
 			var tip = d*woods.randf_range(.22,.67)+Vector3.UP*woods.randf_range(.16,.47)
-			var center = tip*.54+Vector3.UP*.16
+			var center = tip*.56+Vector3.UP*.088
 			quad(st,Vector3.ZERO,center+wing,tip,center-wing)
 		frond = finish_mesh(st)
 	var shrubs = [[],[]]
@@ -249,7 +275,7 @@ func understory(chunk):
 		var orientation = Basis(Vector3.UP,s*24).scaled(Vector3.ONE*scale_factor)
 		shrubs[i%2].append(Transform3D(orientation,p))
 	for i in 2:
-		var leaves = mat(["46552e","73623b"][i])
+		var leaves = mat(["42562e","534c2f"][i])
 		leaves.metallic_specular = .08
 		batch(frond,leaves,shrubs[i],88)
 	var markers = []

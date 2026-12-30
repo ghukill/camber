@@ -1,6 +1,8 @@
 extends RefCounted
 
 const MILE = 1609.344
+enum Ride { HIGHWAY, BACK_ROAD }
+var ride: Ride
 # Route stations in metres along -Z. Keep authored features here so the
 # road mesh, tires, audio and distant traffic all sample the same road.
 const RESURFACED = [Vector2(92,121), Vector2(245,251), Vector2(403,506),
@@ -16,7 +18,8 @@ var finish := 0.0
 var profiles := PackedVector4Array()
 var patches := PackedVector2Array()
 
-func _init():
+func _init(profile_type: Ride = Ride.HIGHWAY):
+	ride = profile_type
 	for i in range((END-START)*2+1):
 		var s = START+i*STEP
 		# Positive curvature is a right turn. Lower the inside lane.
@@ -48,7 +51,11 @@ func y(s):
 	var grade = 36 - 0.016*s + 3.1*cos(s/108.0) - 1.6*sin(s/62.0)
 	grade += 2.25*exp(-pow((s-211.)/36.,2)) - 1.4*exp(-pow((s-272.)/31.,2))
 	grade += 3.1*exp(-pow((s-833.)/45.,2)) - 1.7*exp(-pow((s-920.)/37.,2))
-	return grade + .14*sin(s*.117) + .035*sin(s*.43)
+	# Preserve the long grades. The old 14.6 m ripple excited the Corolla's
+	# suspension at highway speed, so reserve it for a rougher road.
+	if ride == Ride.BACK_ROAD:
+		return grade + .14*sin(s*.117) + .035*sin(s*.43)
+	return grade + .032*sin(s*.117) + .003*sin(s*.43)*(.65+.35*cos(s*.028))
 
 func center(s):
 	return Vector3(x(s),y(s),-s)
@@ -95,7 +102,10 @@ func elevation(s,t,row,repair):
 	var bank = row.w*clampf(t,-5.,5.)
 	var crown = -.017*minf(a,5.)*(1.-.77*smoothstep(.008,.053,absf(row.w)))
 	var rut = 1.-smoothstep(.02,.53,absf(absf(a-1.87)-.71))
-	var surface = (.014*repair.y+.008*repair.x-.009*rut*(1.-repair.x))*(1.-rough)
+	var seam = .014*repair.y+.008*repair.x-.009*rut*(1.-repair.x)
+	if ride == Ride.HIGHWAY:
+		seam = .004*repair.y+.002*repair.x-.004*rut*(1.-repair.x)
+	var surface = seam*(1.-rough)
 	var ditch = .23*clampf((-t-4.55)/.65,0.,1.)*(1.-smoothstep(5.2,6.7,-t))
 	return row.y+bank+crown+surface-ditch+rough*(.011*sin(s*3.4)+.013*cos(t*4.5+s*2.4))
 

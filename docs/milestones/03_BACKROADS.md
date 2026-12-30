@@ -1,6 +1,6 @@
 # 0.3 • Backroads
 
-[Roadmap](../ROADMAP.md) · Next
+[Roadmap](../ROADMAP.md) · In progress
 
 *I’d driven past that gap in the trees a dozen times. One evening I slowed
 down enough to see the gravel turn left.*
@@ -48,20 +48,20 @@ and drivetrain work for [Contact Patch](04_CONTACT_PATCH.md).
 
 ## Look Around
 
-**0.3.1** · First playable goal
+**0.3.1** · Playable on the original mile
 
 *I could see the front tire rising and falling inside the fender. The rest
 of the car seemed almost perfectly still.*
 
-- [ ] Let the mouse move the view while the car keeps driving. Start outside
+- [x] Let the mouse move the view while the car keeps driving. Start outside
   with a smooth orbit, adjustable distance and optional recentering.
-- [ ] Preserve all seven mounts and the cabin glances. Keep the paused
+- [x] Preserve all seven mounts and the cabin glances. Keep the paused
   [free camera](02_BLUE_HOUR.md#free-camera) independent. Return to the
   driving view without a jump or a stray steering input.
-- [ ] Let the listener move with the view. Bring out the engine at the nose,
+- [x] Let the listener move with the view. Bring out the engine at the nose,
   exhaust at the tail and tire noise close to the ground. Let passing cars
   and the surrounding woods stay in place as the camera turns.
-- [ ] Keep the quiet cabin mix. Save the full sound pass for
+- [x] Keep the quiet cabin mix. Save the full sound pass for
   [Warm Idle](05_WARM_IDLE.md) and the modeled interior for
   [Driver’s Seat](06_DRIVERS_SEAT.md).
 
@@ -69,9 +69,42 @@ of the car seemed almost perfectly still.*
 in first, swing low beside the front wheel and watch it work. Ease around
 to the tailpipe and listen. Return to the cabin and pull back into the lane.
 
+### Try the moving camera
+
+Press **T** for the first turnout and **2** for chase. Right-drag to circle
+the Corolla. Scroll to change distance. Release the mouse to keep that
+angle as you drive. **Esc** or a middle click eases back to the mount.
+Selecting a camera directly gives you its original view immediately.
+
+For the view below, press **4** and drag a little to the right. Watch
+the space above the tread change as you roll. The tire now has rain
+grooves, a rounded shoulder and a recessed wheel cover. The soft shadow
+follows the road. Tire deformation under load is still ahead.
+
+![The left front tire crossing the gravel at walking pace](../front-wheel.png)
+
+Try **G** during the orbit. The car stops and the photo camera can roam
+independently. Press **G** again to resume from the same angle. In **1**,
+right-drag left or right to glance through a side window. Release to look
+forward. The cabin still uses the two drawn side views.
+
+### Check the pass
+
+```sh
+bin/run --headless --fixed-fps 60 --script tests/look_around.gd
+bin/run --fixed-fps 60 --script tests/look_around.gd -- --check-stereo
+```
+
+The second command needs a display and stereo audio. It saves five frames
+under `/private/tmp/camber-look-*.png` on macOS and compares left and right
+energy on a temporary motor bus. Omit `-- --check-stereo` for pictures only.
+Listen for the exhaust around the back, tire noise beside the wheel and
+the return of the quiet blower inside. Judge the balance on headphones
+and speakers. The camera can still pass through roadside props.
+
 ## Ground
 
-**0.3.2** · Planned
+**0.3.2** · Next
 
 *The right wheels dropped into the grass. I felt the seat tilt a little
 before the left ones followed.*

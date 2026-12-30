@@ -221,10 +221,10 @@ func _draw():
 		label(94,487,"U   Save     O   Recall     B   Close",17)
 		label(94,542,m.message if Time.get_ticks_msec()<m.message_until else "Each light has its own save slot.",16,Color("d9cabe"))
 	elif game.help:
-		panel(99,132,578,593,"101018f5",21)
-		label(132,187,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z / X    Look left or right     ·    T / Y    Turnouts","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"G                  Pause and use free camera","Tab   /   B   /   H    Light   /   tune   /   close guide"]
-		for i in rows.size(): label(132,235+i*40,rows[i],19,Color("f5ddc3"))
+		panel(99,112,578,665,"101018f5",21)
+		label(132,167,"CAMBER    /    DRIVER’S GUIDE",24)
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z / X    Look left or right     ·    T / Y    Turnouts","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","Tab   /   B   /   H    Light   /   tune   /   close guide"]
+		for i in rows.size(): label(132,215+i*40,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
 		label(106,115,game.mood.message,19,lamp,269)
@@ -232,10 +232,13 @@ func _draw():
 		panel(467,240,666,132,"0b0a10ec",14)
 		label(467,300,"ONE MILE    /    1.00 mi",28,lamp,666)
 		label(467,340,"Press Enter to drive it again",19,Color("eadbc6"),666)
-	elif car.parked and game.road.offset(car.position)>5 and not game.glance:
+	elif car.parked and game.mode!=0 and not game.look.active:
+		panel(103,78,510,60,"0c0b12d9",12)
+		label(125,116,"Right drag to orbit    ·    Scroll for distance    ·    Esc to reset",17)
+	elif car.parked and game.mode==0 and game.road.offset(car.position)>5 and not game.glance:
 		panel(103,78,485,60,"0c0b12d9",12)
 		label(125,116,"Hold X for the water    ·    Z for the road    ·    W to go",17)
-	elif car.parked and -car.position.z<1 and not game.glance:
+	elif car.parked and game.mode==0 and -car.position.z<1 and not game.glance:
 		panel(103,78,520,86,"0c0b12d9",12)
 		label(126,113,"CAMBER     /     OLYMPIC PENINSULA",19)
 		label(126,144,"W to drive     ·     C for cameras     ·     H for controls",17,Color("f9e7cf"))

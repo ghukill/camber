@@ -1,4 +1,4 @@
-# Camber • 0.2 Blue Hour
+# Camber • 0.3.1 Look Around
 
 *The comfort of being inside a car when the world outside is cold.*
 
@@ -16,6 +16,15 @@ bin/run
 ![The Corolla at blue hour](docs/cockpit.png)
 
 ## Start here
+
+Try [Look Around](docs/milestones/03_BACKROADS.md#look-around) on the
+original mile. Tap **T** for the gravel turnout and **2** for chase.
+Right-drag around the car, scroll closer and release to hold the view.
+Try **4** and drag a little to the right to get square to the front wheel.
+Ease onto the throttle. **Esc** returns to the mount and **1** takes
+you back inside.
+
+![The Corolla seen from the moving camera at the turnout](docs/orbit.png)
 
 Drive the first bend in Blue Hour. Tap **J** to try the high beams. To
 skip to the shore, press **T** and hold **X**. Watch the ferry move past
@@ -43,6 +52,9 @@ behind you. Try turning the fan off for a moment.
 | F / L / J | Cycle blower / toggle lights / switch low and high beams |
 | Z / X | Hold to look left / right in the cabin |
 | C | Cycle cameras |
+| Right drag | Orbit in exterior views, or glance left or right in the cabin |
+| Scroll outside | Move closer or farther away |
+| Esc / middle click | Ease back to the selected driving camera |
 | 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
 | T / Y | Park at the first / second turnout with the ferry approaching |
 | Backspace / Enter | Recover on the road / restart the mile |
@@ -111,6 +123,7 @@ The following checks run from the project directory using the launcher.
 bin/run --headless --fixed-fps 120 --script tests/drive.gd
 bin/run --headless --fixed-fps 120 --script tests/controls.gd
 bin/run --headless --fixed-fps 120 --script tests/forest.gd
+bin/run --headless --fixed-fps 60 --script tests/look_around.gd
 bin/run --headless --fixed-fps 120 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 ```

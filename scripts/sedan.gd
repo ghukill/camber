@@ -41,16 +41,22 @@ func build(car,paint):
 		rod(Vector3(side*.79,.33,-.88),Vector3(side*.79,.376,1.5),.042,rubber)
 		box(self,Vector3(.899*side,.405,-.66),Vector3(.21,.126,.12),rubber)
 		box(self,Vector3(.9*side,.41,-.596),Vector3(.175,.092,.01),chrome)
-		box(self,Vector3(.849*side,.004,0),Vector3(.022,.06,3.7),rubber)
+		for strip in [[-1.69,.34],[0.,1.81],[1.7,.35]]:
+			box(self,Vector3(.849*side,.004,strip[0]),Vector3(.022,.06,strip[1]),rubber)
 		for z in [.23,1.09]:
 			box(self,Vector3(.85*side,.235,z),Vector3(.025,.045,.18),rubber)
 		for z in [-.67,.36,1.24]:
 			box(self,Vector3(.85*side,.15,z),Vector3(.008,.29,.009),rubber)
 		for z in [-1.22,1.20]:
+			var well = surface()
 			for i in 10:
 				var a = PI*i/10
 				var b = a+PI/10
-				rod(Vector3(.852*side,-.205+.354*sin(a),z+.354*cos(a)),Vector3(.852*side,-.205+.354*sin(b),z+.354*cos(b)),.043,rubber)
+				var start = Vector3(.852*side,-.205+.354*sin(a),z+.354*cos(a))
+				var end = Vector3(.852*side,-.205+.354*sin(b),z+.354*cos(b))
+				rod(start,end,.036,rubber)
+				quad(well,start,end,Vector3(end.x,-.292,end.z),Vector3(start.x,-.292,start.z))
+			mesh_node(self,finish_mesh(well),mat("0a0b10"))
 	for side in [-1,1]:
 		var z = -2.11 if side<0 else 2.08
 		box(self,Vector3(0,-.034,z),Vector3(1.65,.395,.052),paint)
@@ -79,16 +85,50 @@ func build(car,paint):
 		add_child(wheel)
 		wheels.append(wheel)
 		wheel.position = hub+Vector3(sign(hub.x)*.065,-.22,0)
-		for spec in [[.304,.21,rubber],[.196,.221,chrome],[.143,.225,"555664"],[.074,.23,chrome]]:
-			var mesh = CylinderMesh.new()
-			mesh.top_radius = spec[0]
-			mesh.bottom_radius = spec[0]
-			mesh.height = spec[1]
-			mesh_node(wheel,mesh,mat(spec[2])).rotation.z = PI/2
-		for i in 6:
-			var a = PI*i/6
-			box(wheel,Vector3.ZERO,Vector3(.228,.333,.026),chrome).rotation.x = a
-	box(self,Vector3(0,-.469,0),Vector3(1.54,.009,3.86),"060910")
+		build_wheel(wheel,signf(hub.x))
+	# A rolled lip and a dark bore at the exhaust sound source.
+	for spec in [[.033,.48,1.92,"706860"],[.026,.008,2.161,"09090e"]]:
+		var pipe = CylinderMesh.new()
+		pipe.top_radius = spec[0]
+		pipe.bottom_radius = spec[0]
+		pipe.height = spec[1]
+		mesh_node(self,pipe,mat(spec[3]),Vector3(-.51,-.29,spec[2])).rotation.x = PI/2
+
+func build_wheel(wheel,side):
+	# Spin a tire cross-section around the axle. The narrow steps are
+	# rain channels in the tread and two raised beads on the sidewall.
+	var tire = surface()
+	var profile = [[-.088,.17],[-.1,.246],[-.084,.282],[-.07,.292],
+		[-.045,.292],[-.042,.284],[-.038,.284],[-.036,.292],
+		[-.004,.292],[-.002,.284],[.002,.284],[.004,.292],
+		[.036,.292],[.038,.284],[.042,.284],[.045,.292],
+		[.07,.292],[.087,.282],[.1,.26],[.104,.248],[.102,.246],
+		[.104,.244],[.106,.215],[.104,.208],[.105,.205],[.1,.19],[.086,.17]]
+	for i in 48:
+		var a = Vector3.UP.rotated(Vector3.RIGHT,TAU*i/48)
+		var b = Vector3.UP.rotated(Vector3.RIGHT,TAU*(i+1)/48)
+		var axis = Vector3.RIGHT*side
+		for j in range(1,profile.size()):
+			var u = profile[j-1]
+			var v = profile[j]
+			quad(tire,axis*u[0]+a*u[1],axis*u[0]+b*u[1],axis*v[0]+b*v[1],axis*v[0]+a*v[1])
+	mesh_node(wheel,finish_mesh(tire),mat("202028"))
+	# Recessed wheel cover with a thin bright rim and twelve slots.
+	for spec in [[.186,.204,"55565e"],[.18,.211,"b3b5b6"],[.168,.214,"787982"],
+			[.157,.217,"242731"],[.113,.223,"9297a1"],[.087,.23,"adb1b3"],
+			[.045,.234,"53525b"],[.038,.238,"87888c"]]:
+		var disc = CylinderMesh.new()
+		disc.top_radius = spec[0]
+		disc.bottom_radius = spec[0]
+		disc.height = spec[1]
+		mesh_node(wheel,disc,mat(spec[2])).rotation.z = PI/2
+	for i in 12:
+		var a = TAU*i/12
+		var radial = Vector3.UP.rotated(Vector3.RIGHT,a)
+		box(wheel,radial*.134+Vector3.RIGHT*.108*side,Vector3(.007,.048,.042),"a4a7aa").rotation.x = a
+		if i%3==0:
+			box(wheel,radial*.063+Vector3.RIGHT*.117*side,Vector3(.008,.018,.018),"494955").rotation.x = a
+	box(wheel,Vector3(.12*side,0,0),Vector3(.004,.009,.049),"b7bbbd")
 
 func animate():
 	for i in 4:

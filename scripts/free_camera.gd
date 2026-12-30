@@ -37,6 +37,7 @@ func setup(scene):
 func enter():
 	if get_tree().paused: return
 	active = true
+	game.look.release()
 	hints = true
 	status = ""
 	game.dash.hide()

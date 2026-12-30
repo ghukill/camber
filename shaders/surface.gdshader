@@ -110,5 +110,14 @@ void fragment(){
 	}else{
 		c=water(p,n,CAMERA_POSITION_WORLD);
 	}
+	// Ground the body and four contact patches on the actual road surface.
+	// Soft edges follow the crown and gravel instead of a flat shadow card.
+	if (UV.y<1.5) {
+		vec2 delta = p-car.xz;
+		vec2 local = abs(vec2(dot(delta,vec2(aim.z,-aim.x)),dot(delta,aim.xz)));
+		float body = (1.-smoothstep(.64,1.14,local.x))*(1.-smoothstep(1.62,2.43,local.y));
+		float contact = 1.-smoothstep(.05,.27,length((local-vec2(.775,1.21))*vec2(1.2,.85)));
+		c *= (1.-.83*body)*(1.-.93*contact);
+	}
 	ALBEDO=c;
 }

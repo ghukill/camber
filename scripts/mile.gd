@@ -7,7 +7,11 @@ var body = preload("res://scripts/sedan.gd").new()
 var other = preload("res://scripts/sedan.gd").new()
 var camera = Camera3D.new()
 var free_camera = preload("res://scripts/free_camera.gd").new()
-var mode = 0
+var look = preload("res://scripts/look_around.gd").new()
+var mode = 0:
+	set(value):
+		look.reset()
+		mode = value
 var passer = preload("res://scripts/sedan.gd").new()
 var passing_s = -100.0
 var passing = false
@@ -99,7 +103,13 @@ func pull_over(index=0):
 	passing = false
 	traffic = s+350.
 
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_EXIT_TREE]:
+		look.release()
+
 func _input(event):
+	if free_camera.active: return
+	look.handle(event,self)
 	if not event is InputEventKey or not event.pressed: return
 	if event.echo and event.keycode not in [KEY_MINUS,KEY_EQUAL]: return
 	if mood.opened and mood.adjust(event.keycode,coast): return
@@ -133,10 +143,13 @@ func _input(event):
 		KEY_R: car.shift(1 if car.gear < 0 else -1)
 		KEY_P: car.toggle_parking_brake()
 		KEY_HOME,KEY_ENTER:
+			look.reset()
 			car.reset(0)
 			traffic = 245.0
 			coast.ferry.travel = 0.
-		KEY_BACKSPACE: car.reset(clampf(-car.position.z,0,road.finish-10))
+		KEY_BACKSPACE:
+			look.reset()
+			car.reset(clampf(-car.position.z,0,road.finish-10))
 
 func _process(dt):
 	elapsed += dt
@@ -144,6 +157,7 @@ func _process(dt):
 	dash.queue_redraw()
 	traffic -= dt*15.8
 	glance = int(Input.is_key_pressed(KEY_X))-int(Input.is_key_pressed(KEY_Z))
+	if not glance: glance = look.glance
 	for beam in coast.lamps:
 		beam.visible = headlights
 		beam.spot_range = 78 if high_beam else 40
@@ -154,7 +168,6 @@ func _process(dt):
 		finish.set_shader_parameter("aim",-car.basis.z)
 		finish.set_shader_parameter("reach",102. if high_beam else 59.)
 		finish.set_shader_parameter("intensity",mood.values[3]*.01 if headlights else 0.)
-	sound.update(self,dt)
 	var s = -car.position.z
 	# Let eyes settle in the shade over a few seconds. The cabin instruments
 	# stay at constant brightness, independent of outdoor exposure.
@@ -220,3 +233,5 @@ func _process(dt):
 			camera.position = road.point(station,4.73,1.32)
 			camera.look_at(car.position)
 			camera.fov = clampf(430/camera.position.distance_to(car.position),24,72)
+	look.apply(self,dt)
+	sound.update(self,dt)

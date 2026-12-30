@@ -2,10 +2,11 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) is playable and
-reviewed. The original First Mile is tagged `v0.1`. The next chapter is
-[0.3 Backroads](milestones/03_BACKROADS.md). Its five passes are planned.
-Start with **[0.3.1 Look Around](milestones/03_BACKROADS.md#look-around)**.
+[0.3.1 Look Around](milestones/03_BACKROADS.md#look-around) is playable.
+**Next up is [0.3.2 Ground](milestones/03_BACKROADS.md#ground)**.
+The original First Mile is tagged `v0.1`. The reviewed
+[Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
+reference drive. No new terrain has shipped yet.
 
 ## First drive in a fresh session
 
@@ -14,33 +15,29 @@ Applications or on PATH. The review build used Godot 4.7.2 on an M2 Max.
 The centered window fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger review.
 
-Take the first bend in the cabin. Switch to **2** for chase and **4** for
-the wheel. Ease right onto the gravel at about 0.23 miles, or press **T**
-to park there. In the cabin, hold **X** to look across the water. Let a
-car pass. Press **G** to try the existing paused camera and **G** again
-to resume. See the [controls](../README.md#take-the-corolla-out).
+Press **T**, then **2**. Right-drag around the car and scroll closer.
+Release to hold the view while driving. Press **4**, drag a little right
+to frame the front tire and feather **W**. **Esc** or middle click resets
+the angle. **G** enters the independent paused photo camera. Return with
+**G** and tap **1** for the cabin. See [controls](../README.md#take-the-corolla-out).
 
-## What to build next
+## Where Look Around left off
 
-Let the driver orbit the moving Corolla with the mouse, adjust distance
-and optionally recenter. Start with the exterior. Make the sound follow
-the listening position. At walking pace, the driver should be able to
-watch a front wheel cross onto gravel, swing around to hear the exhaust
-and return to the cabin without interrupting the drive.
-
-- In `scripts/mile.gd`, `_process` rebuilds the camera transform every
-  frame for seven mounts. Apply the moving view relative to the mount.
-  The current call to `sound.update` precedes camera placement. Give the
-  mix the final listener pose. `scripts/audio.gd` uses synthesized loops
-  and switches levels by cabin or exterior view.
-- Leave **G** and its mouse controls to `scripts/free_camera.gd` while
-  paused. Test entering and leaving it mid-orbit, changing mounts,
-  recentering and restarting. Check that car and traffic keep moving
-  during ordinary mouse look.
-- `scripts/cabin.gd` draws a 2D dashboard and side views over the world.
-  Protect **Z/X**, the gauges and live mirror. Save the passenger seat and
-  the half-open bag of Tim’s Cascade Style Jalapeño chips for the
-  [cabin experiment](milestones/06_DRIVERS_SEAT.md).
+- `scripts/mile.gd` places the selected mount, applies `scripts/look_around.gd`
+  and then updates `scripts/audio.gd` with the final listener pose.
+  The orbit clears the car, with approximate height checks for the road,
+  bank and rail. Props and trees can still obstruct the view. Replace the
+  road-specific clearance check with a terrain query in Ground.
+- `scripts/sedan.gd` draws the new tires, wheel covers and exhaust tip.
+  `shaders/surface.gdshader` shades the road beneath the car and wheels.
+  The physics and highway profile are unchanged. Tire flex is still pending.
+- The exterior uses spatial sources for the engine, intake, exhaust,
+  tires, seams, traffic and a quiet swell from the uphill tree line.
+  The cabin retains the steady blower. Check the balance by ear.
+- `scripts/free_camera.gd` owns photo controls during pause.
+  `scripts/cabin.gd` draws the dashboard and two side views. Right-drag
+  in the cabin uses the same glances as **Z/X**. The modeled cabin and
+  Tim’s Cascade Style Jalapeño chips belong to [Driver’s Seat](milestones/06_DRIVERS_SEAT.md).
 
 ## What to keep
 
@@ -62,7 +59,7 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
   0.444 m/s². Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
   available for comparison.
 
-## After the orbit
+## Start Ground here
 
 `mile.tscn` assembles the scene through `scripts/mile.gd`. The current
 road runs along negative Z. `scripts/coast.gd` and `scripts/forest_floor.gd`
@@ -78,8 +75,14 @@ Backroads. The world dimensions are estimates and real map data can wait.
 
 ## Checks
 
-Run the [five headless checks](../README.md#development) from the project
-root. They cover the mile, controls, paused camera, ride comparison and
-crossings under all three skies. Add a moving camera check for Look Around.
-Review the sound and framing in motion too. The [Blue Hour notes](milestones/02_BLUE_HOUR.md#reproduce-the-review)
-list capture and performance checks.
+All [six headless checks](../README.md#development) passed for 0.3.1.
+The [rendered camera and stereo check](milestones/03_BACKROADS.md#check-the-pass)
+also passed, including motor panning across the car. The player has yet to
+review the driving controls and sound balance. The [Blue Hour notes](milestones/02_BLUE_HOUR.md#reproduce-the-review)
+cover lighting captures and performance.
+
+For Ground, add a repeatable drive across the shoulder, back over the lip
+and onto the road facing the other way. Check that the original mile
+still finishes. At each section boundary update this handoff, the matching
+milestone and the [roadmap](ROADMAP.md). Record what passed, what needs
+review and the next drive, then commit the section locally.

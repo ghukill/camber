@@ -2,10 +2,25 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.4 Contact Patch](milestones/04_CONTACT_PATCH.md) is playable on the
-mile and throughout [Backroads](milestones/03_BACKROADS.md). Compare the
-handling with the player before the next milestone, [0.5 Warm Idle](milestones/05_WARM_IDLE.md).
-No physical controller was detected for the hardware check.
+## Resume here
+
+The playable [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md) build is
+`9c5a4b6` on `main`. All 15 headless checks passed. Godot detected no
+physical controller, so wheel, pedal and shifter feel still need a hardware
+check. The automated input checks used simulated devices.
+
+Start with `bin/run -- --ground --wagon`. Give the player time to try
+the downshift, gravel stop and wheelspin on loose ground. Compare the
+[before and after measurements](milestones/04_CONTACT_PATCH.md#what-to-feel-on-the-next-drive)
+with their impressions before changing the handling again.
+
+[0.5 Warm Idle](milestones/05_WARM_IDLE.md) is the next discussion.
+Work on it has not started. A useful first listen is the parked car
+at the water. Compare cabin and exterior at the same idle, then cycle
+the blower with **F**. Keep the fan low and steady. The player found
+the earlier hiss harsh. Start in `scripts/audio.gd` and use the existing
+listener placement and contact readings.
+
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
 reference drive and the default launch.
@@ -17,12 +32,11 @@ Applications or on PATH. The review build used Godot 4.7.2 on an M2 Max.
 The centered window fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger review.
 
-Use `bin/run -- --ground --wagon` to start in the ivory wagon.
 **9** switches drives. Take the unsigned left about 70 m from the start.
 The dirt spur turns right after 317 m and the mountain road turns left at
 468 m. Stay on the gravel for the original loop and pause on the extra
-gravel to the right at the high bend. Look down toward the highway. Turn right when the gravel
-ends to head back to the meadow. **I** shows tire readings. **T** parks
+gravel to the right at the high bend. Look down toward the highway.
+Turn right when the gravel ends to head back to the meadow. **I** shows tire readings. **T** parks
 across the highway lip and **Y** in the meadow. **Backspace** recovers
 on the nearer road facing the direction of travel. **Enter** restarts.
 See [controls](../README.md#take-the-corolla-out).
@@ -49,9 +63,10 @@ before changing the dynamics. Keep that file for future comparisons.
   starting at bit zero. Both rear cables are enabled for the Corolla.
 - `scripts/analog.gd` maps axes and buttons. There is a
   [sample config](controls.example.cfg) for devices Godot exposes.
-  `tests/analog.gd` covers simulated controls. Rerun with the hardware
-  attached to check device names, axis ranges, gate transitions and
-  disconnect behavior. No force feedback or physical wheel test yet.
+  Run `bin/run --script tests/analog.gd` to list connected devices.
+  Its axis and gate tests use simulated inputs. Check pedal ranges,
+  gate transitions and disconnect behavior in the game with hardware
+  attached. Force feedback is unimplemented.
 - `scripts/telemetry.gd` writes live data. `tests/contact.gd` measures
   the same eight cases on both versions by estimating slip from wheel
   rotation. `tests/patch.gd` checks dry and wet braking, the clutch,
@@ -92,8 +107,8 @@ still takes a picture.
 
 - `scripts/spur.gd` attaches a new curve to its parent. `scripts/hollow.gd`
   shapes the dirt, rut, mud and needles. Custom mesh channel 0 carries
-  dirt, needles, mud and snow. Contact
-  samples drive grip, sink, drag, the inspector and spatial sound.
+  dirt, needles, mud and snow. Contact samples drive grip, sink, drag,
+  the inspector and spatial sound.
 - `scripts/tracks.gd` stores 64 m tiles at 8 pixels per metre. Each loaded
   tire writes pressure. `shaders/tracks.gdshaderinc` reads the same tiles.
   Changing drive rebuilds them. Recovery and shortcuts keep the marks.
@@ -158,7 +173,7 @@ starts in the wagon. Plain `bin/run` retains the sedan for comparison.
 rack, hatch and rear lamps. `shaders/ivory.gdshader` adds road spray.
 Both bodies are children of the same car. Animate the active `game.body`
 when changing the wheel or surface model. The rear wiper is decorative.
-Weight distribution and spring changes can wait for Contact Patch.
+Both bodies use the same 0.4 weight distribution and spring rates.
 
 ## Where Look Around left off
 

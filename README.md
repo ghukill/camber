@@ -197,8 +197,9 @@ distance respond to driving. Fuel and temperature are illustrative.
 
 ## Development
 
-See the [development handoff](docs/HANDOFF.md) for the current build and
-the next drive in [Backroads](docs/milestones/03_BACKROADS.md).
+See the [development handoff](docs/HANDOFF.md#resume-here) for the current
+build and [Contact Patch](docs/milestones/04_CONTACT_PATCH.md) for the
+handling checks. [Warm Idle](docs/milestones/05_WARM_IDLE.md) is next.
 
 The main scene assembles its contents at runtime. Start at
 `scripts/mile.gd`. The route and its arc length are in `scripts/road.gd`,

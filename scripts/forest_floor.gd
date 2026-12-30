@@ -115,10 +115,10 @@ func log_mesh():
 # Interpolate the actual triangles along the uphill bank, including cuts
 # where the slope changes. t is measured to the left of the center line.
 func bank(s,t):
-	var start = floor(s*.5)*2.
-	var u = (s-start)*.5
+	var start = floor(s/road.STEP)*road.STEP
+	var u = (s-start)/road.STEP
 	var a = coast.section(start)
-	var b = coast.section(start+2)
+	var b = coast.section(start+road.STEP)
 	var i = 1 if t>10. else 2
 	var v = inverse_lerp(a[i].w,a[i+1].w,-t)
 	var p = a[i].lerp(b[i+1],minf(u,v))

@@ -3,6 +3,10 @@ extends RigidBody3D
 const RATIOS = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
 const HUBS = [Vector3(-0.71,0,-1.22), Vector3(0.71,0,-1.22), Vector3(-0.71,0,1.20), Vector3(0.71,0,1.20)]
 var road
+signal seam_crossed(axle: int, speed_mps: float)
+var wheel_gravel = [0.,0.,0.,0.]
+var wheel_patch = [0.,0.,0.,0.]
+var previous_station = [0.,0.,0.,0.]
 var travel = [0.22,0.22,0.22,0.22]
 var rpm = 850.0
 var speed = 0.0
@@ -38,6 +42,7 @@ func setup(track):
 
 func reset(s,lane=1.85):
 	pending_pose = Transform3D(road.frame(s),road.point(s,lane,0.51))
+	for i in 4: previous_station[i] = -(pending_pose*HUBS[i]).z
 	parked_pose = null
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
@@ -147,8 +152,17 @@ func _physics_process(dt):
 		var load_n = clampf((0.355-travel[i])*18800 - 1970*v.dot(normal),0,8500)
 		var fwd = forward.rotated(basis.y,-steer if i<2 else 0).slide(normal).normalized()
 		var right = fwd.cross(normal)
-		var grip = 0.58 if abs(road.offset(hub)) > 4.25 else 0.92
-		var longitudinal = (drive*0.5 if i<2 else 0) - clampf(v.dot(fwd)*2000,-1950,1950)*brake
+		wheel_gravel[i] = road.gravel(road.offset(hub))
+		wheel_patch[i] = road.repair_at(-hub.z).x
+		# One impact per axle even if a wheel skips over a seam between ticks.
+		if i%2==0 and abs(speed)>1. and wheel_gravel[i]<.5:
+			for repair in road.RESURFACED:
+				for joint in [repair.x,repair.y]:
+					if (previous_station[i]<joint)!=(-hub.z<joint):
+						seam_crossed.emit(i >> 1,abs(speed))
+		previous_station[i] = -hub.z
+		var grip = lerpf(.92,.58,wheel_gravel[i])
+		var longitudinal = (drive*0.5 if i<2 else 0) - wheel_gravel[i]*135.*clampf(v.dot(fwd),-1.,1.) - clampf(v.dot(fwd)*2000,-1950,1950)*brake
 		var lateral = -v.dot(right)*min(3900,20600/max(1,abs(speed)))
 		var tire = (fwd*longitudinal + right*lateral).limit_length(grip*load_n)
 		if rear_locked and i >= 2:

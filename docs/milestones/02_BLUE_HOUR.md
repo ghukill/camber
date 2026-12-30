@@ -1,6 +1,6 @@
 # 0.2 • Blue Hour
 
-[Roadmap](../ROADMAP.md) · In progress
+[Roadmap](../ROADMAP.md) · Ready for review
 
 *Then the color comes back. The clock said 10:43, but there was still a little peach in the sky behind the mountains.*
 
@@ -21,7 +21,7 @@
 - [ ] Review the drive in motion with the player. Tune where eyes adjust, what the headlights reach around bends and how early the water appears.
 - [x] Second detail pass on the lived-in highway. Try a weathered mailbox, utility lines and a secluded lit window. Keep the best few.
 - [x] Sample the forest with the live mirror at the larger review size. See the measurements below.
-- [ ] Check passing traffic in mist and transitions between camera angles over a sustained drive.
+- [x] Check passing traffic in mist and transitions between camera angles over a sustained drive.
 
 **Drive** — Begin facing the moon. Follow the yellow lines into the trees.
 Notice the water through a gap before the first pull-off. Park there, switch
@@ -44,31 +44,50 @@ line of moonlight on the water. **T** also takes you directly there.
 
 Continue to about 0.45 miles. A single porch lamp and a pair of windows
 come into view as the road emerges from the trees. The house is scenery.
-The gravel turnouts are the places to pull off.
+The gravel turnouts are the places to pull off. **Y** takes you straight to
+the second, where the ramp back onto the road leads toward the coffee stand.
+The two shortcuts also place the ferry in view. If you drive there yourself,
+it follows its own schedule.
 
 ![The house by the water](../shore-house.png)
 
 ## Tune one thing at a time
 
-Open **B** while parked. Use **[** and **]** to move between rows,
-**−** and **=** to change the value in 5% steps, **0** to restore all defaults
-and **B** to close. The values survive a restart of the mile and reset when
-the game closes. Warmth starts at its maximum of 145%. Mist and wet sheen
-start at 40%. Sky light, low beams and forest density start at 100%.
+Tap **Tab** for Blue Hour, Last Ferry and First Light. Press **B** to
+adjust the current look. Use the bracket keys to choose a row and **−**
+or **=** to change it in 5% steps. Close with **B**. The original warm
+Blue Hour starts at 145% warmth, 40% mist and 40% wet sheen.
+
+| Key in panel | Effect |
+| --- | --- |
+| U | Save the current six levels under this lighting name |
+| O | Recall the local save for this look |
+| 0 | Restore the six factory values without changing your save |
+
+Switching looks retains unsaved adjustments until you quit. Save after a reset
+to make that reset permanent. Godot stores the three slots in
+`user://blue-hour.cfg`. The camera and CRT settings are independent.
 
 ![Blue Hour panel](../tuning.png)
 
 - Lower **Sky light** to 75% at the turnout. Can you still separate the ridges?
 - Set **Mist** to 0%, then 140% in the trees. The mirror uses a cheaper distance haze and omits local fog volumes.
 - Try **Warmth** at 80% and 120%. The dash stays amber.
-- Compare **Low beams** and **Wet sheen** with the bumper camera. Look for detail between the bright paint and the shoulder.
+- Compare **Headlights** and **Wet sheen** with the bumper camera. Look for detail between the bright paint and the shoulder.
 - Try **Forest** at 70% and 130% from the same bend. This changes the tree count immediately. The road stays fixed.
 
 ## Checks and open questions
 
+The crossing check runs the full mile under each sky, rotating through the
+seven camera mounts. It checks an oncoming pass in mist and 14 pavement
+joints at each axle. Sound levels and the sensation of the dips still need
+a human drive. Try 25 mph on the repair near the start, then 45 mph. Listen
+for the shorter interval between the front and rear thumps.
+
+
 On the development M2 Max, a short maximized run at a reported window size
-of 6016 × 3164 averaged 59–65 fps across four 48-frame samples after a
-39 fps warmup sample. This covers a short moving forest segment, with
+of 6016 × 3164 averaged 58–60 fps across four 48-frame samples after a
+52 fps warmup sample. This covers a short moving forest segment, with
 cockpit and exterior cameras. It does not establish sustained performance
 over the whole route.
 
@@ -79,11 +98,13 @@ Check the sound and sight of traffic through the mirror at both turnouts.
 ### Reproduce the review
 
 Run from the project root with Godot on PATH. The capture check saves
-12 stills to /private/tmp/blue-*.png on macOS. The performance check runs
+12 stills to /private/tmp/blue-*.png on macOS. The three lighting studies and close-ups go to /private/tmp/camber-hour-*.png. The performance check runs
 separately because saving screenshots stalls rendering.
 
 ```sh
 godot --script tests/blue_hour.gd
+godot --script tests/hours.gd
+godot --headless --fixed-fps 24 --script tests/crossing.gd
 godot --maximized --script tests/performance.gd
 godot --headless --fixed-fps 120 --script tests/drive.gd
 godot --headless --fixed-fps 120 --script tests/controls.gd
@@ -91,7 +112,7 @@ godot --headless --fixed-fps 120 --script tests/controls.gd
 
 ## Forest Floor
 
-**0.2.1** · First pass • in review
+**0.2.1** · Playable
 
 *The headlights catch a fern. Behind it there’s a log, dark with rain, and a pale end where it broke.*
 
@@ -101,7 +122,7 @@ godot --headless --fixed-fps 120 --script tests/controls.gd
 - [x] Group sword ferns and salal around mossy rocks, fallen wood and exposed banks. Vary the scale and leave quiet patches.
 - [x] Add layers to the rock cuts and let only the soft parts of the plants move in the wind.
 - [x] Pause the drive, move the camera, adjust the field of view and save a clean frame.
-- [ ] Review both shoulders at road speed and from a low camera. Check for floating logs, repeated shapes and sudden changes in detail.
+- [x] Review both shoulders at road speed and from a low camera. Check for floating logs, repeated shapes and sudden changes in detail.
 
 ### Review drive
 
@@ -124,6 +145,7 @@ grain continue moving. Press **G** or **Esc** to return to your driving view.
 | Right drag | Look around |
 | Scroll or − / = | Adjust field of view between 15° and 100° |
 | H | Hide or show the guide |
+| Tab | Change lighting and keep the exact framing |
 | K | Save a PNG with the selected CRT treatment and no guide |
 
 The save confirmation shows the file path. Godot stores photos in
@@ -145,54 +167,76 @@ Append `-- --test-photo` to exercise the in-game save control as well.
 
 ## The Road Itself
 
-**0.2.2** · Planned
+**0.2.2** · Playable
 
 *I remember the little hitch in the steering when the old pavement met the new.*
 
 ### Work
 
-- [ ] Give bends a gentle cross slope. Keep the rendered surface and all four tire contacts on the same profile.
-- [ ] Break up the asphalt edges with gravel, crumbling patches, drainage ditches and a culvert. Let needles gather against the white line.
-- [ ] Vary the age of repairs. Compare tar seams with wider strips of darker resurfacing in the bumper camera.
-- [ ] Make reflectors brighten in the beam and fade behind it. Overlap guardrail sections and add bolts where the camera gets close.
-- [ ] Expose surface and bump information to the tire and audio systems for Contact Patch and Warm Idle.
+- [x] Give bends a gentle cross slope. Keep the rendered surface and all four tire contacts on the same profile.
+- [x] Break up the asphalt edges with gravel, crumbling patches, drainage ditches and a culvert. Let needles gather against the white line.
+- [x] Vary the age of repairs. Compare tar seams with wider strips of darker resurfacing in the bumper camera.
+- [x] Make reflectors brighten in the beam and fade behind it. Overlap guardrail sections and add bolts where the camera gets close.
+- [x] Expose surface and bump information to the tire and audio systems for Contact Patch and Warm Idle.
 
 ### Review drive
 
 Drive a curve in low beams, then run it again in the wheel camera. Check where the tire meets the banked road. A repair you can feel should be visible in the same place.
 
+The route is still fictional. In `scripts/road.gd`, the station tables
+place seven resurfaced stretches, the culverts, both driveway gaps and both
+pull-offs. Station is distance along the map’s forward axis. The odometer
+uses distance along the curved centerline. A half-metre profile carries the
+grade, banking and repair edges into the road mesh and suspension.
+
+![Overlap and bolts on the guardrail](../barrier.png)
+
 ## Evidence of People
 
-**0.2.3** · Planned
+**0.2.3** · Playable
 
 *The mailbox leaned a little. Someone had left the porch light on.*
 
 ### Work
 
-- [ ] Use the existing cedar house as the reference for scale and warmth. Leave long intervals with no buildings.
-- [ ] Try a group of mismatched mailboxes, a gravel drive between trees and a fence disappearing under blackberry canes.
-- [ ] Choose one larger detail for the mile. Compare a shuttered espresso shack, an old fruit stand and a pickup under a carport.
-- [ ] Try a distant ferry crossing the inlet. Check the scale, speed and broken window reflections from both turnouts.
-- [ ] Remove any detail that competes with the next bend or makes the highway feel busy.
+- [x] Use the existing cedar house as the reference for scale and warmth. Leave long intervals with no buildings.
+- [x] Try a group of mismatched mailboxes, a gravel drive between trees and a fence disappearing under blackberry canes.
+- [x] Choose one larger detail for the mile. The shuttered espresso stand adds a small pool of light after the second turnout. A fruit stand or a pickup under a carport can wait for another road.
+- [x] Try a distant ferry crossing the inlet. Check the scale, speed and broken window reflections from both turnouts.
+- [x] Remove any detail that competes with the next bend or makes the highway feel busy.
 
 ### Review drive
 
 Pass the house without slowing. At the second turnout, sit through a gap in traffic. Which details stayed with you?
 
+![The espresso stand after closing](../espresso.png)
+
 ## The Photographic Pass
 
-**0.2.4** · Planned
+**0.2.4** · Playable
 
 *I remember the same bend three ways. The shape of the shore stays put. The light changes.*
 
 ### Work
 
-- [ ] Keep Blue Hour as the reference. Compare the warmer sky, low mist and damp road against the current saved views.
-- [ ] Build Last Ferry around midnight, low beams and a few distant windows. Build First Light around pale apricot dawn, silver water and coastal fog.
-- [ ] Refine headlight falloff, wet reflections and bloom in Clean and Soft CRT. Preserve fine grain and faint scanlines.
-- [ ] Tie windshield reflections to actual cabin and exterior lights. Try restrained lens wear at the edges.
-- [ ] Add named presets and local save, recall and restore controls. Keep the current session controls until then.
+- [x] Keep Blue Hour as the reference. Compare the warmer sky, low mist and damp road against the current saved views.
+- [x] Build Last Ferry around midnight, low beams and a few distant windows. Build First Light around pale apricot dawn, silver water and coastal fog.
+- [x] Refine headlight falloff, wet reflections and bloom in Clean and Soft CRT. Preserve fine grain and faint scanlines.
+- [x] Tie windshield reflections to actual cabin and exterior lights. Try restrained lens wear at the edges.
+- [x] Add named presets and local save, recall and restore controls. Keep the current session controls until then.
 
 ### Review drive
 
 Photograph one bend and the first turnout at all three hours without moving the camera. Keep the road readable and the cabin welcoming in every frame.
+
+
+| Light | First wooded bend | First turnout |
+| --- | --- | --- |
+| Blue Hour · 10:43 pm | ![Blue Hour bend](../forest.png) | ![Blue Hour ferry](../turnout.png) |
+| Last Ferry · 11:53 pm | ![Last Ferry bend](../night-bend.png) | ![Last Ferry crossing](../last-ferry.png) |
+| First Light · 5:57 am | ![First Light bend](../morning-bend.png) | ![First Light crossing](../first-light.png) |
+
+The clock starts at the selected hour plus elapsed play time. These are
+three separate lighting studies. A continuous night into dawn belongs to
+Open Road. The windshield uses a drawn tachometer reflection, moving
+headlight glare and faint wiper scratches over the 3D view.

@@ -1,13 +1,53 @@
 extends RefCounted
 
-# Session controls. Forest density changes the visible instance counts, never
-# the random seed or the actual route. All scales are relative to the art pass.
-const NAMES = ["Sky light","Mist","Warmth","Low beams","Wet sheen","Forest"]
+const SAVE_PATH = "user://blue-hour.cfg"
+const NAMES = ["Sky light","Mist","Warmth","Headlights","Wet sheen","Forest"]
+const LOOKS = ["Blue Hour","Last Ferry","First Light"]
 const LIMITS = [[35,155],[0,200],[55,145],[25,200],[0,180],[20,140]]
 const DEFAULTS = [100,40,145,100,40,100]
-var values = DEFAULTS.duplicate()
+const FACTORY = [DEFAULTS,[67,52,126,106,61,100],[107,75,113,77,53,100]]
+const CLOCK = [643,713,357]
+var session = [DEFAULTS.duplicate(),FACTORY[1].duplicate(),FACTORY[2].duplicate()]
+var look = 0
+var values = session[0]
 var selected = 0
 var opened = false
+var message = ""
+var message_until = 0
+var path: String
+
+func _init(settings_path = SAVE_PATH):
+	path = settings_path
+	if not path.is_empty():
+		for i in LOOKS.size():
+			var saved = read_slot(i)
+			if saved: session[i].assign(saved)
+
+func read_slot(i):
+	var config = ConfigFile.new()
+	if path.is_empty() or config.load(path)!=OK: return []
+	var stored = config.get_value(LOOKS[i],"levels",[])
+	if not stored is Array or stored.size()!=NAMES.size(): return []
+	for j in NAMES.size():
+		if typeof(stored[j])!=TYPE_INT or stored[j]<LIMITS[j][0] or stored[j]>LIMITS[j][1]: return []
+	return stored
+
+func save_slot():
+	var config = ConfigFile.new()
+	if path.is_empty(): return false
+	if FileAccess.file_exists(path) and config.load(path)!=OK: return false
+	config.set_value(LOOKS[look],"levels",values.duplicate())
+	return config.save(path)==OK
+
+func notify_driver(text):
+	message = text
+	message_until = Time.get_ticks_msec()+2200
+
+func cycle(coast):
+	look = (look+1)%LOOKS.size()
+	values = session[look]
+	apply(coast)
+	notify_driver(LOOKS[look])
 
 func adjust(key, coast):
 	match key:
@@ -16,7 +56,15 @@ func adjust(key, coast):
 		KEY_MINUS,KEY_EQUAL:
 			var delta = 5 if key == KEY_EQUAL else -5
 			values[selected] = clampi(values[selected]+delta,LIMITS[selected][0],LIMITS[selected][1])
-		KEY_0: values = DEFAULTS.duplicate()
+		KEY_0:
+			values.assign(FACTORY[look])
+			notify_driver("Factory settings")
+		KEY_U:
+			notify_driver("Saved locally" if save_slot() else "Save failed")
+		KEY_O:
+			var saved = read_slot(look)
+			if saved: values.assign(saved)
+			notify_driver("Recalled" if saved else "No saved settings")
 		_: return false
 	apply(coast)
 	return true
@@ -29,14 +77,19 @@ func apply(coast):
 	for material in [coast.surf,coast.env.sky.sky_material,coast.ridges]:
 		material.set_shader_parameter("brightness",sky)
 		material.set_shader_parameter("warmth",warmth)
-	coast.env.ambient_light_energy = .34*sky
-	coast.env.fog_density = .00195*haze
-	coast.env.fog_light_energy = sky
-	if coast.reflection_env:
-		coast.reflection_env.fog_density = coast.env.fog_density
-		coast.reflection_env.fog_light_energy = sky
-		coast.reflection_env.ambient_light_energy = coast.env.ambient_light_energy
+		material.set_shader_parameter("hour",look)
+	coast.sun.light_energy = [.38,.105,.42][look]*sky
+	coast.sun.light_color = [Color("c8dbff"),Color("91b6ef"),Color("ffdab1")][look]
+	coast.sun.rotation_degrees = [Vector3(-29,155,0),Vector3(-45,130,0),Vector3(-14,206,0)][look]
+	coast.env.glow_intensity = [.68,.84,.55][look]
+	for environment in [coast.env,coast.reflection_env]:
+		environment.ambient_light_energy = [.34,.14,.51][look]*sky
+		environment.ambient_light_color = [Color("97aed9"),Color("7895d4"),Color("c6cde2")][look]
+		environment.fog_density = [.00195,.0017,.00193][look]*haze
+		environment.fog_light_energy = sky
+		environment.fog_light_color = [Color("485d82"),Color("1a2e52"),Color("798292")][look]
 	coast.mist.set_shader_parameter("density",haze)
+	coast.mist.set_shader_parameter("tint",[Vector3(.018,.031,.061),Vector3(.003,.008,.018),Vector3(.084,.076,.069)][look])
 	coast.ridges.set_shader_parameter("haze",haze)
 	coast.surf.set_shader_parameter("wetness",values[4]*.01)
 	coast.surf.set_shader_parameter("lamp_power",lamps)

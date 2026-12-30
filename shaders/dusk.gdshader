@@ -1,6 +1,7 @@
 shader_type sky;
 
 uniform sampler2D cloud_map : repeat_enable, filter_linear_mipmap;
+uniform int hour;
 uniform float brightness = 1.;
 uniform float warmth = 1.;
 
@@ -36,5 +37,21 @@ void sky() {
 	base += star*(1.-smoothstep(.0,.27,size))*smoothstep(.09,.33,h)*(1.-cover)*.91;
 	base += vec3(1.,.79,.57)*halo*(.11+.23*cover);
 	base += vec3(1.,.91,.72)*(1.-smoothstep(.016,.0175,r))*(2.5-1.6*cover);
+	if(hour==1){
+		// Sparse harbor light below a dark shelf of clouds.
+		base=mix(vec3(.012,.032,.075),vec3(.001,.003,.014),smoothstep(0.,.34,h));
+		base+=vec3(.089,.024,.009)*exp(-h*23.)*west*warmth;
+		base+=vec3(.26,.44,.82)*star*(1.-smoothstep(.0,.27,size))*smoothstep(.025,.23,h)*(1.-cover);
+		base=mix(base,vec3(.008,.016,.036),cover*.69);
+		base+=vec3(.36,.59,1.)*halo*.13;
+		base+=vec3(.8,.86,1.)*(1.-smoothstep(.011,.012,r))*(2.8-1.8*cover);
+	}else if(hour==2){
+		float east=distance(d,normalize(vec3(.55,.133,-1.)));
+		base=mix(vec3(.189,.217,.3),vec3(.038,.125,.24),smoothstep(.0,.48,h));
+		base+=vec3(.64,.216,.058)*warmth*exp(-h*8.6);
+		base=mix(base,vec3(.124,.133,.18)+vec3(.29,.112,.056)*exp(-h*6.),cover*.8);
+		base+=vec3(1.,.64,.27)*exp(-east*9.)*.48;
+		base+=vec3(2.5,1.7,1.1)*(1.-smoothstep(.019,.022,east));
+	}
 	COLOR = base * brightness;
 }

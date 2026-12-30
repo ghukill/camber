@@ -80,6 +80,10 @@ func _input(event):
 		if not active: return
 		match event.keycode:
 			KEY_ESCAPE: leave()
+			KEY_TAB:
+				game.mood.cycle(game.coast)
+				status = game.mood.LOOKS[game.mood.look]
+				expires = Time.get_ticks_msec()+1400
 			KEY_H: hints = not hints
 			KEY_K: photograph()
 			KEY_MINUS: fov = minf(100,fov+3.)
@@ -109,7 +113,7 @@ func _process(dt):
 	position += direction.limit_length(1.) * speed * dt
 	if Time.get_ticks_msec()>expires: status = ""
 	overlay.visible = not saving and (hints or not status.is_empty())
-	guide.text = status if status else "FREE CAMERA   ·   %d°    /    WASD move     Q E down/up     Right drag look     Scroll zoom     K save     H hide     G return"%roundi(fov)
+	guide.text = status if status else "FREE CAMERA   ·   %d°    /    WASD move     Q E down/up     Right drag look     Scroll zoom     Tab light     K save     H hide     G return"%roundi(fov)
 
 func photograph():
 	if saving: return

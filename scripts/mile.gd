@@ -14,6 +14,7 @@ var passing = false
 var last_turnout = -300.0
 var traffic = 245.0
 var headlights = true
+var high_beam = false
 var heat = 2
 var help = false
 var mirror = SubViewport.new()
@@ -23,7 +24,10 @@ var sound
 var elapsed = 0.0
 var glance = 0
 var display_mode = 1
-var mood = preload("res://scripts/blue_hour.gd").new()
+# Packaged play and the editor use the local save slots. Review scripts
+# instantiate the scene outside the main scene and keep their own settings.
+const Lighting = preload("res://scripts/blue_hour.gd")
+var mood = Lighting.new("" if Engine.get_main_loop().get_script() else Lighting.SAVE_PATH)
 
 func _enter_tree():
 	if DisplayServer.get_name() == "headless" or "--resolution" in OS.get_cmdline_args():
@@ -71,6 +75,7 @@ func _ready():
 	dash.setup(self)
 	sound = preload("res://scripts/audio.gd").new()
 	add_child(sound)
+	car.seam_crossed.connect(sound.hit_seam)
 	for x in [-.58,.58]:
 		var beam = SpotLight3D.new()
 		car.add_child(beam)
@@ -86,17 +91,20 @@ func _ready():
 	add_child(free_camera)
 	free_camera.setup(self)
 
-func pull_over():
-	car.reset(348,8.3)
+func pull_over(index=0):
+	var s = road.PULLOFFS[index]
+	car.reset(s,8.3)
+	coast.ferry.travel = 34. if index==0 else 715.
 	last_turnout = -300.0
 	passing = false
-	traffic = 700
+	traffic = s+350.
 
 func _input(event):
 	if not event is InputEventKey or not event.pressed: return
+	if event.echo and event.keycode not in [KEY_MINUS,KEY_EQUAL]: return
 	if mood.opened and mood.adjust(event.keycode,coast): return
-	if event.echo: return
 	match event.keycode:
+		KEY_TAB: mood.cycle(coast)
 		KEY_V:
 			display_mode = (display_mode+1)%3
 			$Display.visible = display_mode != 0
@@ -105,6 +113,7 @@ func _input(event):
 		KEY_C: mode = (mode+1)%7
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7: mode = event.keycode-KEY_1
 		KEY_T: pull_over()
+		KEY_Y: pull_over(1)
 		KEY_B:
 			mood.opened = not mood.opened
 			help = false
@@ -113,6 +122,9 @@ func _input(event):
 			mood.opened = false
 		KEY_F: heat = (heat+1)%4
 		KEY_L: headlights = not headlights
+		KEY_J:
+			high_beam = not high_beam
+			headlights = true
 		KEY_M: car.automatic = not car.automatic
 		KEY_E,KEY_Q:
 			car.automatic = false
@@ -123,14 +135,25 @@ func _input(event):
 		KEY_HOME,KEY_ENTER:
 			car.reset(0)
 			traffic = 245.0
+			coast.ferry.travel = 0.
 		KEY_BACKSPACE: car.reset(clampf(-car.position.z,0,road.finish-10))
 
 func _process(dt):
 	elapsed += dt
+	coast.ferry.update_route(dt)
 	dash.queue_redraw()
 	traffic -= dt*15.8
 	glance = int(Input.is_key_pressed(KEY_X))-int(Input.is_key_pressed(KEY_Z))
-	for beam in coast.lamps: beam.visible = headlights
+	for beam in coast.lamps:
+		beam.visible = headlights
+		beam.spot_range = 78 if high_beam else 40
+		beam.rotation.x = -.009 if high_beam else -.05
+	coast.surf.set_shader_parameter("high_beam",high_beam)
+	for finish in coast.reflectors.values():
+		finish.set_shader_parameter("car",car.position)
+		finish.set_shader_parameter("aim",-car.basis.z)
+		finish.set_shader_parameter("reach",102. if high_beam else 59.)
+		finish.set_shader_parameter("intensity",mood.values[3]*.01 if headlights else 0.)
 	sound.update(self,dt)
 	var s = -car.position.z
 	# Let eyes settle in the shade over a few seconds. The cabin instruments
@@ -171,6 +194,7 @@ func _process(dt):
 			camera.fov = 59
 			camera.translate_object_local(Vector3(-.36,.68,-.24))
 			if glance:
+				camera.position.y += .16
 				camera.rotate_object_local(Vector3.UP,-1.27*glance)
 				camera.rotate_object_local(Vector3.RIGHT,-.07)
 			else:

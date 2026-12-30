@@ -1,10 +1,10 @@
-# Camber • 0.2.1 Forest Floor
+# Camber • 0.2 Blue Hour
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[Milestones](docs/ROADMAP.md) · [Forest Floor](docs/milestones/02_BLUE_HOUR.md#forest-floor) · [Art direction](docs/DIRECTION.md) · [Blue Hour review](docs/milestones/02_BLUE_HOUR.md)
+[Milestones](docs/ROADMAP.md) · [Three lighting studies](docs/milestones/02_BLUE_HOUR.md#the-photographic-pass) · [Art direction](docs/DIRECTION.md) · [Blue Hour review](docs/milestones/02_BLUE_HOUR.md)
 
-An evening drive on a fictional mile of Washington's Olympic Peninsula. Open
+A drive on a fictional mile of Washington's Olympic Peninsula. Open
 `project.godot` in Godot 4.7 and press F5. From the project directory,
 launch in a centered 16:9 window that fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger view.
@@ -14,6 +14,14 @@ bin/run
 ```
 
 ![The Corolla at blue hour](docs/cockpit.png)
+
+## Start here
+
+Drive the first bend in Blue Hour. Tap **J** to try the high beams. To
+skip to the shore, press **T** and hold **X**. Watch the ferry move past
+the lights on the far shore. Tap **Tab** for Last Ferry and again for
+First Light. Try **Y** for the second turnout, then follow the road past
+the shuttered espresso stand.
 
 ## Take the Corolla out
 
@@ -32,13 +40,15 @@ behind you. Try turning the fan off for a moment.
 | M | Toggle automatic shifting |
 | N / R | Neutral / toggle reverse and first, even while moving |
 | P / Space | Toggle rear-wheel lock / lock rear wheels while held |
-| F / L | Cycle blower off through high / toggle low beams |
+| F / L / J | Cycle blower / toggle lights / switch low and high beams |
 | Z / X | Hold to look left / right in the cabin |
 | C | Cycle cameras |
 | 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
-| T | Park at the first turnout |
+| T / Y | Park at the first / second turnout with the ferry approaching |
 | Backspace / Enter | Recover on the road / restart the mile |
-| B | Blue Hour panel. Use [ and ] to select, − and = to adjust, 0 to reset |
+| Tab | Change lighting, including in free camera |
+| B | Open or close tuning. Use [ and ] to select, − and = to adjust |
+| U / O / 0 in the panel | Save this look / recall it / restore the factory settings |
 | V | Cycle Soft CRT (default), Heavy CRT and Clean |
 | H | Toggle controls |
 | G | Pause and enter the [free camera](docs/milestones/02_BLUE_HOUR.md#free-camera). Press G or Esc to return |
@@ -53,10 +63,15 @@ The assisted clutch models slip without drivetrain damage.
 
 ## Picture settings
 
-Open **B** to adjust the sky, mist, warmth, low beams, wet sheen and forest
-density for this session. The panel leaves the simulation running. The
-[review notes](docs/milestones/02_BLUE_HOUR.md) include suggestions for comparing settings.
+**Tab** cycles through Blue Hour, Last Ferry and First Light. Each holds
+its own six adjustments. Open **B** for sky light, mist, warmth, headlight
+power, wet sheen and forest density. The simulation keeps running.
 
+**U** saves the current look locally. **O** recalls its last save. **0**
+restores factory levels for this session. Press **U** after **0** to keep
+the factory levels. New drives start in Blue Hour with any saved adjustments.
+The [review notes](docs/milestones/02_BLUE_HOUR.md) show the same bend and
+turnout under each sky.
 
 Press V while parked to compare [Soft CRT](docs/cockpit.png),
 [Heavy CRT](docs/heavy.png) and [Clean](docs/clean.png). The guide shows
@@ -68,8 +83,8 @@ saturation separately from softness, halation, grain and scanlines.
 
 ## Prototype scope
 
-The route ends with an automatic stop at one mile. Time of day and the
-remaining droplets are fixed. The instrument panel and side-window trim are
+The route ends with an automatic stop at one mile. Lighting changes on demand.
+Droplets stay on the glass. The instrument panel and side-window trim are
 drawn in 2D over a 3D world. A second camera supplies the mirror image.
 The vehicle body is procedural, with synthesized sounds and approximate
 gear ratios. There are no external asset dependencies.
@@ -92,6 +107,8 @@ The following checks run from the project directory with Godot on PATH.
 ```sh
 godot --headless --fixed-fps 120 --script tests/drive.gd
 godot --headless --fixed-fps 120 --script tests/controls.gd
+godot --headless --fixed-fps 120 --script tests/forest.gd
+godot --headless --fixed-fps 24 --script tests/crossing.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

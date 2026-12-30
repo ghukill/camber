@@ -3,17 +3,20 @@ extends Node
 # A bank of seamless mono loops. Changing pitch preserves the engine orders.
 const RATE = 24000
 var tracks = {}
+var impacts = []
 var rng = RandomNumberGenerator.new()
 
 func _ready():
 	rng.seed = 198803
-	for kind in ["motor","intake","fan","bearing","road","pass"]:
+	make_impacts()
+	for kind in ["motor","intake","fan","bearing","road","pass","stones"]:
 		var samples = PackedByteArray()
 		var count = RATE*2
 		samples.resize(count*2)
 		var low = 0.0
 		var mid = 0.0
 		var rumble = 0.0
+		var grit = 0.0
 		var airflow = 0.0
 		for i in count:
 			var t = float(i)/RATE
@@ -34,6 +37,10 @@ func _ready():
 					airflow += .095*(low-airflow)
 					v = airflow*.85+.022*sin(182*a)+.006*sin(364*a)
 				"bearing": v = .19*sin(397*a+.12*cos(a*2))+.047*sin(794*a)
+				"stones":
+					if rng.randf()<.0011: grit = rng.randf_range(.18,.88)
+					grit *= .977
+					v = grit*(.55*sin(a*816)+.38*n+.24*cos(a*410))
 				"road": v = .99*rumble+.36*mid+.054*n
 				"pass": v = low+.32*mid+.13*sin(98*a)+.12*sin(147*a)+.09*cos(196*a)
 			var fade = min(1.,min(i,count-1-i)/120.0)
@@ -67,8 +74,14 @@ func update(game,dt):
 	mix_loop("intake",(.04+gas*.26)*(1.0 if cabin else 1.48),rpm,dt)
 	mix_loop("fan",fan*.23,.71+fan*.42,dt)
 	mix_loop("bearing",fan*(.012+.034*gas),.68+fan*.29+.02*rpm+.035*gas,dt)
-	var rough = abs(game.road.offset(car.position))>4
-	mix_loop("road",min(speed/29.,1.)*(.34 if cabin else .63)+(.22 if rough and speed>1 else 0.),.58+min(speed/45.,.95),dt)
+	var gravel = 0.
+	var patch = 0.
+	for i in 4:
+		gravel += car.wheel_gravel[i]*.25
+		patch += car.wheel_patch[i]*.25
+	var roll = minf(speed/29.,1.)*(.34 if cabin else .63)
+	mix_loop("road",roll*(1.-.36*patch+gravel*.64),(.58+minf(speed/45.,.95))*(1.-.18*patch),dt)
+	mix_loop("stones",gravel*minf(.43,speed*.051),.62+minf(.75,speed*.052),dt)
 	var source = game.other
 	if game.passing and car.position.distance_to(game.other.position)>car.position.distance_to(game.passer.position):
 		source = game.passer
@@ -79,3 +92,27 @@ func update(game,dt):
 
 func _exit_tree():
 	for player in tracks.values(): player.stop()
+
+func make_impacts():
+	# A short chassis resonance with a small tire slap at the leading edge.
+	var sample = AudioStreamWAV.new()
+	sample.mix_rate = RATE
+	sample.format = AudioStreamWAV.FORMAT_16_BITS
+	var data = PackedByteArray()
+	data.resize(RATE/2)
+	for i in range(RATE/4):
+		var t = float(i)/RATE
+		var v = .59*sin(TAU*t*(91.-65.*t))*exp(-24.*t)
+		v += .25*sin(TAU*t*174.)*exp(-40.*t)+.14*rng.randf_range(-1.,1.)*exp(-150.*t)
+		data.encode_s16(i*2,int(32767*v))
+	sample.data = data
+	for axle in 2:
+		var speaker = AudioStreamPlayer.new()
+		speaker.stream = sample
+		speaker.pitch_scale = 1. if axle==0 else .82
+		add_child(speaker)
+		impacts.append(speaker)
+
+func hit_seam(axle,speed):
+	impacts[axle].volume_linear = minf(speed*.008,.23)
+	if DisplayServer.get_name()!="headless": impacts[axle].play()

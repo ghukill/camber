@@ -46,6 +46,13 @@ func review():
 	check(traffic==game.traffic and game.car.position==spot and game.car.gear==1,"Hold traffic, car and gear")
 	tap(KEY_EQUAL)
 	check(cam.fov==49,"Adjust field of view")
+	var pose = cam.transform
+	tap(KEY_TAB)
+	await frames()
+	check(game.mood.look==1 and cam.transform==pose and game.traffic==traffic,"Compare lighting without changing framing")
+	tap(KEY_TAB)
+	tap(KEY_TAB)
+	cam.status = ""
 	if DisplayServer.get_name()!="headless":
 		tap(KEY_H)
 		for view in [[133,-3.,1.18,139,-7.,1.21],[136,-5.1,.48,140,-6.,.68],[121,2.,1.3,157,1.,5.8],[346,-4.,1.,350,-7.5,.75]]:

@@ -99,8 +99,24 @@ func windshield():
 		var x = 15 if game.glance>0 else 1425
 		poly([Vector2(x-100,0),Vector2(x+50,0),Vector2(x+173,655),Vector2(x,655)],"191820")
 		return
-	# Faint reflected instrument light.
-	draw_arc(Vector2(570,530),118,3.55,5.7,60,Color("ffac6a0c"),3,true)
+	# The reflected tach needle follows revs. The oncoming light slides over
+	# the old wiper scratches as the two cars approach one another.
+	var reflection = Vector2(482,556)
+	var amber = Color(1.,.56,.21,[.044,.074,.014][game.mood.look])
+	draw_arc(reflection,102,3.55,5.7,60,amber,2.4,true)
+	var angle = deg_to_rad(143.+254.*car.rpm/8000.)
+	draw_line(reflection,reflection+Vector2.from_angle(-angle)*77.,amber,3.,true)
+	var passing = game.other.position-game.camera.position
+	var d = passing.length()
+	if d<93. and -game.camera.basis.z.dot(passing.normalized())>.54:
+		var pixel = game.camera.unproject_position(game.other.position)
+		var screen = game.camera.get_viewport().get_visible_rect().size
+		var center = pixel*Vector2(1600,900)/screen
+		var flare = (1.-smoothstep(6.,93.,d))*.24
+		glow(center,135.,"ffd594",flare)
+		line(center.x-136.,center.y+6.,center.x+136.,center.y-6.,Color(1.,.78,.53,flare*.44),1.4)
+	for i in 4:
+		draw_arc(Vector2(621,677),502+i*2.7,3.39,3.92,52,Color("ffdfc507"),.85,true)
 	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],"502734")
 	line(268,613,740,602,"a77377",2)
 	line(740,602,1310,604,"936570",2)
@@ -147,7 +163,7 @@ func instruments():
 	label(588,798,gear,35,lamp,58)
 	label(588,823,"AUTO" if car.automatic else "MAN",13,honey,58)
 	if car.rear_locked: label(582,858,"BRAKE",15,Color("ff5440"),70)
-	if game.headlights: label(584,747,"LOW",19,Color("8ce6ab"),65)
+	if game.headlights: label(584,747,"HIGH" if game.high_beam else "LOW",18,Color("7fcaff" if game.high_beam else "8ce6ab"),65)
 	for x in [-76,1140,1370]:
 		panel(x,687,211,95,"413741",7)
 		panel(x+1,685,209,94,"07070c",7)
@@ -160,7 +176,7 @@ func instruments():
 	panel(1151,809,420,108,"231c21",5)
 	panel(1166,823,119,56,"0a090d",5)
 	glow(Vector2(1222,848),85,"ff8125",.14)
-	var minutes = 643+int(game.elapsed/60)
+	var minutes = game.mood.CLOCK[game.mood.look]+int(game.elapsed/60)
 	label(1167,862,"%d:%02d"%[1+(int(minutes/60)-1)%12,minutes%60],32,lamp,117)
 	label(1312,842,"FAN     0      1      2      3",16)
 	panel(1310,854,228,9,"060407",3)
@@ -183,10 +199,14 @@ func _draw():
 	if game.mode==0:
 		windshield()
 		if not game.glance: instruments()
+		if game.mood.look==2:
+			# Morning light on the upper trim, falling away in the footwell.
+			for i in 24:
+				panel(0,626+12*i,1600,12,Color(.94,.74,.58,.09*(1.-i/24.)))
 	if game.mood.opened:
 		var m = game.mood
-		panel(64,68,417,414,"0c0e17ed",18)
-		label(94,114,"CAMBER     /     BLUE HOUR",21)
+		panel(64,68,446,506,"0c0e17ed",18)
+		label(94,114,"CAMBER     /     "+m.LOOKS[m.look].to_upper(),21)
 		for i in m.NAMES.size():
 			var y = 161+i*41
 			var col = lamp if i==m.selected else Color("c7c7c9")
@@ -197,12 +217,17 @@ func _draw():
 			panel(235,y-10,120*pct,4,col)
 			label(372,y,str(m.values[i])+"%",17,col,74)
 		label(94,423,"[   ]   Select       −  /  =   Adjust",17)
-		label(94,455,"0   Reset all       B   Close",17)
+		label(94,455,"Tab   Change light       0   Factory settings",17)
+		label(94,487,"U   Save     O   Recall     B   Close",17)
+		label(94,542,m.message if Time.get_ticks_msec()<m.message_until else "Each light has its own save slot.",16,Color("d9cabe"))
 	elif game.help:
 		panel(99,132,578,593,"101018f5",21)
 		label(132,187,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L         Fan speed   /   headlights","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z   /   X        Look left or right    ·    T for turnout","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"G                  Pause and use free camera","B   /   H         Blue Hour controls   /   close guide"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Change view   /   select view","Backspace    Recover here     ·     Enter to restart","Z / X    Look left or right     ·    T / Y    Turnouts","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"G                  Pause and use free camera","Tab   /   B   /   H    Light   /   tune   /   close guide"]
 		for i in rows.size(): label(132,235+i*40,rows[i],19,Color("f5ddc3"))
+	elif Time.get_ticks_msec()<game.mood.message_until:
+		panel(103,78,275,58,"0c0b12d9",11)
+		label(106,115,game.mood.message,19,lamp,269)
 	elif car.finished:
 		panel(467,240,666,132,"0b0a10ec",14)
 		label(467,300,"ONE MILE    /    1.00 mi",28,lamp,666)

@@ -2,10 +2,13 @@ shader_type spatial;
 render_mode unshaded,cull_disabled;
 uniform vec3 car;
 uniform vec3 aim;
+uniform vec3 vessel;
 uniform vec3 other;
 uniform vec3 other_aim;
+uniform bool high_beam = false;
 uniform bool headlights = true;
 uniform float lamp_power = 1.;
+uniform int hour;
 uniform float brightness = 1.;
 uniform float warmth = 1.;
 uniform float wetness = 1.;
@@ -15,13 +18,14 @@ varying vec3 pos;
 void vertex(){
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
-float lamps(vec3 v, vec3 a){
+float lamps(vec3 v, vec3 a, bool high){
 	float f=dot(v.xz,a.xz);
 	float x=abs(dot(v.xz,vec2(a.z,-a.x)));
 	float center=1.-smoothstep(.45+.06*f,1.4+.16*f,abs(x-.62));
 	float spill=1.-smoothstep(.7+.13*f,2.1+.4*f,x);
-	float cutoff=1.-smoothstep(.5,2.4,abs(v.y-f*a.y));
-	return smoothstep(.4,2.,f)*(1.-smoothstep(15.,54.,f))*(.57*center+.68*spill)*(.27+1.64*exp(-.12*f))*cutoff;
+	float cutoff=1.-smoothstep(.5,high?4.8:2.4,abs(v.y-f*a.y));
+	float distance_gain = high ? 1.-smoothstep(31.,95.,f) : 1.-smoothstep(15.,54.,f);
+	return smoothstep(.4,2.,f)*distance_gain*((high?.98:.57)*center+.68*spill)*(.27+1.64*exp(-.12*f))*cutoff;
 }
 
 vec3 water(vec2 p, float n, vec3 eye) {
@@ -30,15 +34,25 @@ vec3 water(vec2 p, float n, vec3 eye) {
 	float wave = texture(grain,p*vec2(.024,.002)-vec2(.009,0.)*TIME).r;
 	float peak = ripple*.65+wave*.35;
 	float moon = abs(dot(dir,normalize(vec2(1.,.946))));
+	if(hour==2) moon=abs(dot(dir,normalize(vec2(1.,.55))));
 	float path = exp(-moon*20.);
 	vec3 c = mix(vec3(.005,.023,.046),vec3(.11,.132,.202),peak*peak)*(.6+.74*n);
 	c += vec3(.22,.09,.085)*warmth*pow(peak,4.);
 	c += vec3(1.,.71,.43)*path*(.044+1.75*smoothstep(.48,.71,peak));
+	if(hour==1) c=c*vec3(.06,.14,.29)+vec3(.09,.21,.48)*path*pow(peak,3.);
+	if(hour==2) c=vec3(.079,.117,.143)*(.4+peak)+vec3(.55,.29,.12)*path*(.04+peak);
 	// Project lights along the opposite shore back across the ripples.
 	float shore = eye.z + (228.-eye.x)*dir.y/max(.01,dir.x);
 	float lights = texture(town,vec2((200.-shore+7.*(peak-.5))/2048.,.5)).r;
 	float glint = smoothstep(83.,225.,p.x)*smoothstep(.43,.76,peak);
-	return c*brightness + vec3(1.6,.54,.12)*lights*glint;
+	float ship_z = eye.z + (vessel.x-eye.x)*dir.y/max(.01,dir.x) - vessel.y;
+	float streak = smoothstep(-.25,.48,cos(3.08*ship_z+peak*6.));
+	float range_x = vessel.x-p.x;
+	float broken = smoothstep(.42,.73,peak)*streak*(1.-smoothstep(14.,23.,abs(ship_z)));
+	float windows = broken*(1.-smoothstep(3.,63.,range_x))*step(0.,range_x);
+	float behind = (p.y-vessel.y)*vessel.z;
+	float wake = (1.-smoothstep(.32,2.4,abs(abs(range_x)-5.-.16*(behind-26.))))*smoothstep(25.,35.,behind)*(1.-smoothstep(35.,96.,behind));
+	return (c+vec3(.2,.22,.24)*wake*peak)*brightness + vec3(1.6,.54,.12)*(lights*glint+.92*windows);
 }
 void fragment(){
 	vec2 p=pos.xz;
@@ -47,14 +61,17 @@ void fragment(){
 	float q=texture(grain,p*.4).r;
 	float w=texture(grain,p*vec2(.1,.8)).r;
 	float dist=distance(pos,CAMERA_POSITION_WORLD);
-	float beam=lamps(pos-other,other_aim)*.8;
-	if(headlights) beam+=lamps(pos-car,aim)*lamp_power;
+	float beam=lamps(pos-other,other_aim,false)*.8;
+	if(headlights) beam+=lamps(pos-car,aim,high_beam)*lamp_power;
 	vec3 tungsten = vec3(1.,.68,.34)*vec3(warmth,1.,1.26-.26*warmth);
 	float open_sky=1.-.84*COLOR.r;
-	vec3 light=vec3(.114,.175,.32)*brightness*open_sky+tungsten*beam;
+	vec3 ambient = hour==1 ? vec3(.018,.034,.074) : (hour==2 ? vec3(.56,.57,.65) : vec3(.114,.175,.32));
+	vec3 light=ambient*brightness*open_sky+tungsten*beam;
 	vec3 c;
 	if(UV.y<.5){
-		float edge=abs(t)+.13*q;
+		float edge=abs(t)+.25*q+.095*n+.065*sin(p.y*2.7)+.06*sin(p.y*.49);
+		float fresh = smoothstep(.13,.81,UV2.x+.24*(q-.5));
+		float joint = smoothstep(.76,.96,UV2.y+.08*(q-.5));
 		float rut=abs(abs(abs(t)-1.87)-.73);
 		float tire_track=1.-smoothstep(.05,.36,rut);
 		float wet=smoothstep(.34,.64,n+.17*(w-.5)-.085*tire_track);
@@ -62,6 +79,8 @@ void fragment(){
 		float reflection=pow(1.-clamp(abs(VIEW.y),0.,1.),6.);
 		c=vec3(.046,.055,.074)*(.39+q)*light*(1.-.32*wet);
 		vec3 sky=mix(vec3(.036,.071,.14),vec3(.24*warmth,.136,.146),smoothstep(14.,88.,dist));
+		if(hour==1) sky*=vec3(.06,.14,.26);
+		if(hour==2) sky=vec3(.22,.21,.24);
 		c+=sky*brightness*open_sky*wetness*reflection*(.065+wet*.71+pool*.61)*(.45+w);
 		c+=tungsten*beam*wetness*pool*.052*w;
 		float aa=clamp(fwidth(t),.003,.12);
@@ -70,17 +89,24 @@ void fragment(){
 		float patch=abs(t-1.37-.21*sin(p.y*.87)-.24*n);
 		c*=1.-.56*(1.-smoothstep(.009,.04+aa,patch))*smoothstep(.4,.6,n);
 		c*=1.-.54*(1.-smoothstep(.001,.004+fwidth(p.y)*.056,crack))*(1.-smoothstep(7.,30.,dist));
+		float old = 1.-smoothstep(.025,.063+aa,abs(abs(t)-3.48));
+		c=mix(c,light*vec3(.29,.25,.16),old*.28*smoothstep(.37,.62,n));
+		c=mix(c,c*.52+light*.006,fresh);
+		c*=1.-joint*.63;
 		float stripe=min(abs(abs(t)-.098)-.049,abs(abs(t)-3.72)-.067);
 		vec3 paint=abs(t)<2.?vec3(1.,.52,.044):vec3(.9,.89,.78);
 		float wear=smoothstep(.12,.32,q+.12*(n-.5));
 		c=mix(c,paint*light*(.34+.87*q),wear*(1.-smoothstep(-aa,aa,stripe+.022*(q-.5))));
-		c=mix(c,vec3(.165,.116,.084)*(.18+q+n*.4)*light,smoothstep(4.12,4.26,edge));
+		c=mix(c,vec3(.155,.112,.081)*(.14+q*q*1.72+n*.42)*light,smoothstep(4.19,4.31,edge));
 		vec2 a=other_aim.xz;
 		vec2 dv=p-other.xz;
 		float spec=abs(abs(dot(dv,vec2(a.y,-a.x)))-.58);
 		c+=vec3(1.,.53,.2)*exp(-spec*4.)*smoothstep(0.,2.,dot(dv,a))*(1.-smoothstep(2.,19.,dot(dv,a)))*w*wetness;
 	}else if(UV.y<1.5){
 		c=mix(vec3(.055,.038,.022),vec3(.062,.105,.045),smoothstep(.24,.74,n))*light*(.14+n+q*.38);
+		float lane=min(abs(p.y+692.+(t-5.)*.37),abs(p.y+1236.+(t-5.)*.58));
+		float drive=(1.-smoothstep(2.2,2.8,lane+.38*(n-.5)))*(1.-smoothstep(15.,21.,t))*step(0.,t);
+		c=mix(c,vec3(.19,.136,.086)*(.16+q*1.17)*light,drive);
 	}else{
 		c=water(p,n,CAMERA_POSITION_WORLD);
 	}

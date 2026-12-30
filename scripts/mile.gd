@@ -1,0 +1,167 @@
+extends Node3D
+
+var road = preload("res://scripts/road.gd").new()
+var coast = preload("res://scripts/coast.gd").new()
+var car = preload("res://scripts/drive.gd").new()
+var body = preload("res://scripts/sedan.gd").new()
+var other = preload("res://scripts/sedan.gd").new()
+var camera = Camera3D.new()
+var mode = 0
+var passer = preload("res://scripts/sedan.gd").new()
+var passing_s = -100.0
+var passing = false
+var last_turnout = -300.0
+var traffic = 245.0
+var headlights = true
+var heat = 2
+var help = false
+var mirror = SubViewport.new()
+var rear = Camera3D.new()
+var dash
+var sound
+var elapsed = 0.0
+var glance = 0
+var display_mode = 1
+
+func _ready():
+	add_child(coast)
+	coast.build(road)
+	add_child(car)
+	car.setup(road)
+	car.transform = car.pending_pose
+	car.add_child(body)
+	body.build(car,"a13e34")
+	add_child(other)
+	other.build(null,"beb398")
+	add_child(passer)
+	passer.build(null,"345665")
+	passer.visible = false
+	add_child(camera)
+	camera.current = true
+	camera.near = .045
+	camera.far = 1250
+	mirror.size = Vector2i(432,104)
+	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(mirror)
+	mirror.add_child(rear)
+	rear.fov = 19
+	rear.far = 420
+	rear.current = true
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	dash = preload("res://scripts/cabin.gd").new()
+	layer.add_child(dash)
+	dash.setup(self)
+	sound = preload("res://scripts/audio.gd").new()
+	add_child(sound)
+	for x in [-.58,.58]:
+		var beam = SpotLight3D.new()
+		car.add_child(beam)
+		beam.position = Vector3(x,.13,-2.23)
+		beam.rotation.x = -.05
+		beam.spot_range = 40
+		beam.spot_angle = 28
+		beam.spot_attenuation = 1.6
+		beam.light_energy = 7
+		beam.light_color = Color("ffd097")
+		coast.lamps.append(beam)
+
+func pull_over():
+	car.reset(348,8.3)
+	last_turnout = -300.0
+	passing = false
+	traffic = 700
+
+func _input(event):
+	if not event is InputEventKey or not event.pressed or event.echo: return
+	match event.keycode:
+		KEY_V:
+			display_mode = (display_mode+1)%3
+			$Display.visible = display_mode != 0
+			$Display/Tube.material.set_shader_parameter("heavy_crt",display_mode == 2)
+			$Display/Tube.material.set_shader_parameter("strength",1.36 if display_mode == 2 else 1.0)
+		KEY_C: mode = (mode+1)%7
+		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7: mode = event.keycode-KEY_1
+		KEY_T: pull_over()
+		KEY_H: help = not help
+		KEY_F: heat = (heat+1)%4
+		KEY_L: headlights = not headlights
+		KEY_M: car.automatic = not car.automatic
+		KEY_E,KEY_Q:
+			car.automatic = false
+			car.shift(car.gear+(1 if event.keycode==KEY_E else -1))
+		KEY_N: car.shift(0)
+		KEY_R: car.shift(1 if car.gear < 0 else -1)
+		KEY_P: car.toggle_parking_brake()
+		KEY_HOME,KEY_ENTER:
+			car.reset(0)
+			traffic = 245.0
+		KEY_BACKSPACE: car.reset(clampf(-car.position.z,0,road.finish-10))
+
+func _process(dt):
+	elapsed += dt
+	dash.queue_redraw()
+	traffic -= dt*15.8
+	glance = int(Input.is_key_pressed(KEY_X))-int(Input.is_key_pressed(KEY_Z))
+	for beam in coast.lamps: beam.visible = headlights
+	sound.update(self,dt)
+	var s = -car.position.z
+	if s<2:
+		last_turnout = -300.0
+		passing = false
+	if not passing and road.offset(car.position)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90:
+		passing = true
+		last_turnout = s
+		passing_s = s-104
+	if passing:
+		passing_s += dt*16.8
+		passing = passing_s < s+140 and passing_s > s-180
+		passer.transform = Transform3D(road.frame(passing_s),road.point(passing_s,1.83,.51))
+	passer.visible = passing
+	if traffic < s-160 or traffic > s+900: traffic = s+randf_range(520,840)
+	other.transform = Transform3D(road.frame(traffic).rotated(Vector3.UP,PI),road.point(traffic,-1.83,.51))
+	coast.surf.set_shader_parameter("car",car.position)
+	coast.surf.set_shader_parameter("aim",-car.basis.z)
+	var nearest = other
+	if passing and car.position.distance_to(passer.position)<car.position.distance_to(other.position):
+		nearest = passer
+	coast.surf.set_shader_parameter("other",nearest.position)
+	coast.surf.set_shader_parameter("other_aim",-nearest.basis.z)
+	coast.surf.set_shader_parameter("headlights",headlights)
+	body.visible = mode != 0
+	body.animate()
+	for light in body.fronts: light.material_override = body.mat("ffe2ae",4.0 if headlights else 0.0)
+	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode == 0 else SubViewport.UPDATE_DISABLED
+	rear.global_transform = car.transform*Transform3D(Basis(Vector3.UP,PI),Vector3(0,.67,2.24))
+	camera.fov = 63
+	camera.transform = car.transform
+	match mode:
+		0:
+			camera.fov = 59
+			camera.translate_object_local(Vector3(-.36,.68,-.24))
+			if glance:
+				camera.rotate_object_local(Vector3.UP,-1.27*glance)
+				camera.rotate_object_local(Vector3.RIGHT,-.07)
+			else:
+				camera.rotate_object_local(Vector3.RIGHT,.045)
+		1:
+			camera.position = car.position+car.basis.z*6.85+Vector3.UP*2.15
+			camera.look_at(car.position-car.basis.z*4)
+		2:
+			camera.translate_object_local(Vector3(-1.35,.37,1.88))
+			camera.rotate_object_local(Vector3.UP,-.18)
+			camera.rotate_object_local(Vector3.RIGHT,-.24)
+		3:
+			camera.translate_object_local(Vector3(-1.19,-.16,-.43))
+			camera.rotate_object_local(Vector3.UP,-.39)
+			camera.rotate_object_local(Vector3.RIGHT,-.19)
+		4:
+			camera.translate_object_local(Vector3(0,-.24,-2.28))
+		5:
+			camera.position = car.position-car.basis.z*5.6-car.basis.x*2.3+Vector3.UP*.59
+			camera.look_at(car.position)
+		6:
+			var station = floor(s/65)*65+47
+			camera.position = road.point(station,4.73,1.32)
+			camera.look_at(car.position)
+			camera.fov = clampf(430/camera.position.distance_to(car.position),24,72)

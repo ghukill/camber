@@ -1,0 +1,104 @@
+extends SceneTree
+
+var game
+var car
+var failed = false
+
+func _initialize():
+	game = preload("res://mile.tscn").instantiate()
+	root.add_child(game)
+	car = game.car
+	run.call_deferred()
+
+func verify(condition,description):
+	print("PASS " if condition else "FAIL ", description)
+	if not condition: failed = true
+
+func press(key,down=true):
+	var event = InputEventKey.new()
+	event.keycode = key
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func tap(key):
+	press(key)
+	press(key,false)
+
+func ticks(count):
+	for i in count: await physics_frame
+
+func run():
+	await ticks(60)
+	verify(car.parked and abs(car.speed)<.01,"Starts parked")
+	for mode in [2,0,1]:
+		tap(KEY_V)
+		verify(game.display_mode==mode and game.get_node("Display").visible==(mode!=0),"Display mode %d"%mode)
+	tap(KEY_T)
+	await ticks(100)
+	var spot = car.position
+	verify(abs(game.road.offset(spot)-8.3)<.1 and game.passing and game.passing_s<348,"Turnout and approaching traffic")
+	await ticks(720)
+	verify(game.passing_s>348 and car.position.distance_to(spot)<.01,"Traffic passes stationary car")
+	tap(KEY_ENTER)
+	await ticks(20)
+	verify(abs(car.position.z)<.05,"Restart")
+	tap(KEY_R)
+	await ticks(52)
+	press(KEY_W)
+	await ticks(120)
+	verify(car.gear==-1 and car.speed < -1,"Reverse")
+	tap(KEY_N)
+	await ticks(86)
+	verify(car.gear==0 and car.speed<-.7 and car.rpm>5000,"Rev in neutral while rolling backward")
+	tap(KEY_E)
+	verify(car.gear==1 and car.speed<-.7,"Select first during rollback")
+	await ticks(148)
+	verify(car.speed>.5 and car.rpm<4000,"Clutch catches and pulls forward")
+	tap(KEY_E)
+	tap(KEY_E)
+	tap(KEY_Q)
+	verify(car.gear==2,"Interrupt an unfinished shift")
+	tap(KEY_R)
+	verify(car.gear==-1 and car.speed>.5,"Select reverse while moving forward")
+	press(KEY_W,false)
+	tap(KEY_M)
+	tap(KEY_ENTER)
+	await ticks(45)
+	tap(KEY_M)
+	press(KEY_W)
+	await ticks(240)
+	verify(car.speed>3 and car.gear==1 and not car.automatic,"Manual launch")
+	var angles = car.wheel_angles.duplicate()
+	tap(KEY_P)
+	await ticks(24)
+	verify(car.rear_locked and car.throttle>.9 and not car.braking,"Latched handbrake allows throttle")
+	verify(car.wheel_angles[2]==angles[2] and car.wheel_angles[3]==angles[3],"Both rear wheels locked")
+	verify(car.wheel_angles[0]!=angles[0] and car.wheel_angles[1]!=angles[1],"Front wheels still rolling")
+	tap(KEY_P)
+	await ticks(12)
+	verify(not car.rear_locked and car.wheel_angles[2]!=angles[2],"Release rear wheels")
+	press(KEY_W,false)
+	press(KEY_SPACE)
+	var entry_speed = car.speed
+	await ticks(72)
+	verify(car.rear_locked and car.speed<entry_speed-1,"Momentary rear lock slows the car")
+	press(KEY_SPACE,false)
+	press(KEY_W)
+	for g in range(2,7):
+		tap(KEY_E)
+		await ticks(46)
+		verify(car.gear==g,"Manual gear %d"%g)
+	press(KEY_W,false)
+	tap(KEY_Q)
+	await ticks(46)
+	verify(car.gear==5,"Downshift")
+	press(KEY_S)
+	await ticks(380)
+	verify(abs(car.speed)<.1,"Brake to stop")
+	press(KEY_S,false)
+	tap(KEY_F)
+	tap(KEY_L)
+	await ticks(40)
+	verify(game.heat==3 and not game.coast.lamps[0].visible,"Fan and headlights")
+	quit(1 if failed else 0)

@@ -1,4 +1,4 @@
-# Camber • 0.3.5 Backroads
+# Camber • 0.4 Contact Patch
 
 *The comfort of being inside a car when the world outside is cold.*
 
@@ -14,6 +14,18 @@ bin/run
 ```
 
 ![The Corolla at blue hour](docs/cockpit.png)
+
+## Feel the tires
+
+Try [Contact Patch](docs/milestones/04_CONTACT_PATCH.md) on either drive.
+Press **I** to see the tires take a load, spin or lock. On the same bend,
+compare lifting off in gear with shifting to neutral. Use **.** to change
+pavement grip. The wet sheen in the lighting panel stays independent.
+
+A gamepad uses the left stick for steering, right trigger for throttle,
+left trigger for braking and the shoulder buttons to shift. See
+[wheel and pedal setup](docs/milestones/04_CONTACT_PATCH.md#analog-controls)
+for alternate axes, clutch and shifter gates.
 
 ## Drive Backroads
 
@@ -122,7 +134,9 @@ behind you. Try turning the fan off for a moment.
 | U / O / 0 | In Ground with tuning closed, visit the climb entrance / snow line / lake |
 | K | In Ground, start just before the dirt turn. In photo mode, take a picture |
 | Shift + W | Feather the throttle in first or reverse in Ground |
-| I | Toggle tire and terrain readings in Ground |
+| I | Show tire slip, travel, load and clutch torque on either drive |
+| Period | Cycle pavement grip through damp, wet and dry |
+| Backslash | Start or stop a CSV in Godot’s user data directory |
 | T / Y | Original mile — first / second turnout. Ground — verge / meadow |
 | Backspace / Enter | Recover on the road / restart this drive |
 | Tab | Change lighting, including in free camera |
@@ -207,6 +221,9 @@ bin/run --headless --fixed-fps 120 --script tests/hillside.gd
 bin/run --headless --fixed-fps 24 --script tests/fork.gd
 bin/run --headless --fixed-fps 24 --script tests/hollow.gd
 bin/run --headless --fixed-fps 24 --script tests/climb.gd
+bin/run --headless --script tests/analog.gd
+bin/run --headless --fixed-fps 60 --script tests/patch.gd
+bin/run --headless --fixed-fps 24 --script tests/contact.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

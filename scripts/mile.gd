@@ -180,7 +180,14 @@ func _input(event):
 		KEY_K:
 			if ground_drive: visit(road.terrain.fork,road.terrain.hollow.junction-16.)
 		KEY_I:
-			if ground_drive: inspect_ground = not inspect_ground
+			inspect_ground = not inspect_ground
+		KEY_PERIOD:
+			car.unit.wetness = 1. if car.unit.wetness==.4 else (0. if car.unit.wetness==1. else .4)
+			mood.notify_driver("Pavement   /   "+car.unit.condition())
+		KEY_BACKSLASH:
+			var stopping = car.telemetry.file!=null
+			var recording = car.telemetry.toggle()
+			mood.notify_driver("Recording CSV" if recording else ("CSV saved" if stopping else "Recording failed"))
 		KEY_T: pull_over()
 		KEY_Y: pull_over(1)
 		KEY_B:

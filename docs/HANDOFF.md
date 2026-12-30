@@ -2,10 +2,10 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.3 Backroads](milestones/03_BACKROADS.md) is playable through
-[0.3.5 The Climb](milestones/03_BACKROADS.md#the-climb).
-**Next is a player review and a conversation about [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md).**
-The player wants time to drive and talk through the handling before 0.4.
+[0.4 Contact Patch](milestones/04_CONTACT_PATCH.md) is playable on the
+mile and throughout [Backroads](milestones/03_BACKROADS.md). Compare the
+handling with the player before the next milestone, [0.5 Warm Idle](milestones/05_WARM_IDLE.md).
+No physical controller was detected for the hardware check.
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
 reference drive and the default launch.
@@ -26,6 +26,36 @@ ends to head back to the meadow. **I** shows tire readings. **T** parks
 across the highway lip and **Y** in the meadow. **Backspace** recovers
 on the nearer road facing the direction of travel. **Enter** restarts.
 See [controls](../README.md#take-the-corolla-out).
+
+## Contact Patch checkpoint
+
+Press **I** to see the four contact readings. Try a coast, a downshift,
+lifting in a turn and a gravel stop. Period cycles pavement grip. The
+wet sheen in the lighting panel stays independent. Backslash toggles a
+120 Hz recording in Godot’s user data folder. The
+[measurement notes](milestones/04_CONTACT_PATCH.md#repeat-the-measurement)
+link both reference CSVs. The 0.3.5 baseline was captured at `8b7d546`
+before changing the dynamics. Keep that file for future comparisons.
+
+- `scripts/drive.gd` gathers contact velocity, load and surface forces,
+  then applies tire forces to the chassis once per 120 Hz tick. The
+  centre of mass sits 19 cm forward of the body origin. Front and rear
+  spring rates differ. Rebound damping exceeds compression damping.
+- `scripts/drivetrain.gd` runs eight substeps per tick. Flywheel and
+  wheel angular velocities use radians per second. Positive tire slip
+  means the tread runs faster than the local ground speed. Torque flows
+  through an assisted clutch with lash to an open front differential.
+  `parking_mask` selects locked wheels, in FL, FR, RL, RR bit order
+  starting at bit zero. Both rear cables are enabled for the Corolla.
+- `scripts/analog.gd` maps axes and buttons. There is a
+  [sample config](controls.example.cfg) for devices Godot exposes.
+  `tests/analog.gd` covers simulated controls. Rerun with the hardware
+  attached to check device names, axis ranges, gate transitions and
+  disconnect behavior. No force feedback or physical wheel test yet.
+- `scripts/telemetry.gd` writes live data. `tests/contact.gd` measures
+  the same eight cases on both versions by estimating slip from wheel
+  rotation. `tests/patch.gd` checks dry and wet braking, the clutch,
+  a single cable, flywheel coast and recording.
 
 ## The Climb checkpoint
 
@@ -163,17 +193,17 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
   the reflectors and the quiet, steady blower. **Tab** changes skies.
   Saved settings in `user://blue-hour.cfg` can change the review view.
 - The smoother highway came from smaller ripples and seams in
-  `scripts/road.gd`. The suspension stayed the same. At a target 45 mph,
+  `scripts/road.gd`. That pass kept the original suspension. At a target 45 mph,
   RMS vertical acceleration at the driver’s eye fell from 2.253 to
-  0.444 m/s². Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
+  0.444 m/s². Contact Patch measured 0.441 m/s² on the highway. Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
   available for comparison.
 
 ## Checks and player review
 
-All twelve [headless checks](../README.md#development) passed, including
+All fifteen [headless checks](../README.md#development) passed, including
 the original mile, both bodies on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
-The rendered wagon made the lake turn and returned under power. The
+In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.
 The hollow drive covered the wet rut, grass, needles, reverse and
 tire flex. The headless check also measures suspension movement during
@@ -183,7 +213,8 @@ Leave time for the player to judge the throttle at a crawl, the
 sound of each surface, readability of the upper road in motion and
 the downhill grip in the packed tracks. The parking areas and road
 grades are hand tuned. Sound levels still need an ear check.
-Review these impressions together before deciding how to approach 0.4.
+Check the 0.4 downshift, gravel stopping distance and the amount of
+wheelspin on loose ground. Keep the rollback and handbrake tests intact.
 
 At each section boundary update this handoff, the matching milestone and
 the [roadmap](ROADMAP.md). Record what passed, what needs review and the

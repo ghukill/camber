@@ -7,6 +7,12 @@ const GRASS_BREAKAWAY = 145.
 const RATIOS = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
 const HUBS = [Vector3(-0.71,0,-1.22), Vector3(0.71,0,-1.22), Vector3(-0.71,0,1.20), Vector3(0.71,0,1.20)]
 var road
+var controls = preload("res://scripts/analog.gd").new()
+var telemetry = preload("res://scripts/telemetry.gd").new()
+var unit = preload("res://scripts/drivetrain.gd").new()
+var force_points = [null,null,null,null]
+var normals = [null,null,null,null]
+var headings = [null,null,null,null]
 signal seam_crossed(axle: int, speed_mps: float)
 var wheel_gravel = [0.,0.,0.,0.]
 var wheel_grass = [0.,0.,0.,0.]
@@ -41,6 +47,8 @@ var test_brake = 0.0
 func setup(track):
 	road = track
 	mass = 1030
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0.,0.,-.19)
 	# Tire contact is sampled directly against the road at each hub.
 	inertia = Vector3(1270,1550,480)
 	can_sleep = false
@@ -85,6 +93,7 @@ func reset(s,lane=1.85):
 	place(Transform3D(road.frame(s),road.point(s,lane,0.51)))
 
 func place(pose):
+	unit.reset()
 	pending_pose = pose
 	if road.terrain:
 		road.terrain.tracks.last.fill(null)
@@ -133,7 +142,7 @@ func can_rest(state):
 		support += contacts[i].normal*wheel_load[i]
 		var capacity = tire_grip(i)*wheel_load[i]
 		grip += capacity
-		if i>=2: rear_grip += capacity
+		if unit.locked(i,true): rear_grip += capacity
 		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i]+contacts[i].drag())
 	var normal = support.normalized()
 	var downhill = state.total_gravity.slide(normal)*mass
@@ -152,7 +161,8 @@ func wheel_steer(i):
 	return atan2(2.42*tan(steer),2.42-signf(HUBS[i].x)*.775*tan(steer))
 
 func tire_grip(i):
-	var base = lerpf(lerpf(.92,.58,wheel_gravel[i]),GRASS_GRIP,wheel_grass[i])
+	var pavement = 1.00-.20*unit.wetness
+	var base = lerpf(lerpf(pavement,.58,wheel_gravel[i]),GRASS_GRIP,wheel_grass[i])
 	return contacts[i].grip(base) if contacts[i] else base
 
 func _integrate_forces(state):
@@ -181,6 +191,7 @@ func toggle_parking_brake():
 func shift(g):
 	if g < -1 or g > 6 or g == gear: return
 	# A new selection interrupts the clutch, even during a previous shift.
+	unit.shift()
 	gear = g
 	shift_time = 0.0 if g == 0 else (0.33 if automatic else 0.12)
 
@@ -216,6 +227,12 @@ func _physics_process(dt):
 		gas = test_gas
 		brake = test_brake
 		turn = test_steer
+	else:
+		controls.poll(self)
+		gas = maxf(gas,controls.accelerator)
+		brake = maxf(brake,controls.brake)
+		if not turn: turn = controls.steering
+		unit.clutch_input = controls.clutch
 	# Feather the clutch in first or reverse. Never add power on release.
 	if road.terrain and abs(gear)==1 and (test_creep if test_driver else Input.is_key_pressed(KEY_SHIFT)):
 		gas *= clampf(.34+.42*(1.45-speed*sign(gear)),0.,.66)
@@ -225,35 +242,17 @@ func _physics_process(dt):
 	elif launch_hold and gas > 0 and gear != 0:
 		launch_hold = false
 		parked = false
-	rear_locked = parked or Input.is_key_pressed(KEY_SPACE)
+	rear_locked = parked or (not test_driver and (controls.handbrake or Input.is_key_pressed(KEY_SPACE)))
 	braking = brake > 0
-	throttle = move_toward(throttle,gas,dt*3.6)
+	throttle = move_toward(throttle,gas,dt*(3.6 if gas>throttle else 10.))
 	var limit = 0.53/(1+0.014*speed*speed)
-	steer = move_toward(steer,turn*limit,dt*limit*(3.2 if turn else 5.0))
+	steer = move_toward(steer,turn*limit,dt*limit*(3.2 if turn else 3.65+1.6*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)
 	var coupled = speed*ratio(gear)*133*sign(gear)
 	if automatic and gear > 0 and shift_time <= 0:
 		if coupled > 2550+1450*throttle: shift(gear+1)
 		elif coupled < 1570 and gear > 1: shift(gear-1)
-		coupled = speed*ratio(gear)*133*sign(gear)
-	var duration = 0.33 if automatic else 0.12
-	var clutch = 0.0 if gear == 0 else 1.0-smoothstep(0.0,duration,shift_time)
-	clutch *= min(1.0,abs(coupled)/1300+1.0/max(1,gear))
-	# The clutch absorbs the speed mismatch. A revved engine can pull the
-	# car forward even if the driver lifts while dropping it into first.
-	var free_rpm = 850+throttle*5600
-	var target = clampf(coupled,850+throttle*790,6800)
-	if gear == 0: target = free_rpm
-	elif automatic and shift_time > .12: target = 900
-	elif not automatic: target = lerpf(free_rpm,target,clutch)
-	rpm = move_toward(rpm,target,dt*(8800 if gear != 0 and not automatic else 5500))
-	var torque = 134-0.000005*pow(rpm-3900,2)
-	var combustion = torque*throttle if rpm < 6550 else 0.0
-	var mismatch = max(1650.0,rpm) - max(1650.0,coupled)
-	var impulse_torque = clampf(mismatch*.041,-105,135)
-	if coupled < 0: impulse_torque += min(100.0,-coupled*.075)
-	var drive = (combustion+impulse_torque)*ratio(gear)*12.1*sign(gear)*clutch
-	var drag = (0.42*speed*speed + 130 + (1-throttle)*ratio(gear)*118*clutch)*clampf(speed,-1,1)
+	var drag = (.42*speed*speed+130.)*clampf(speed,-1.,1.)
 	apply_central_force(-forward*drag)
 	for i in 4:
 		var arm = basis*HUBS[i]
@@ -282,9 +281,12 @@ func _physics_process(dt):
 			length = hub.y-ground-.29
 			wheel_gravel[i] = road.gravel(road.offset(hub))
 			wheel_patch[i] = road.repair_at(-hub.z).x
-		var v = linear_velocity+angular_velocity.cross(arm-basis.y*0.48)
+		var v = linear_velocity+angular_velocity.cross(arm-basis*center_of_mass-basis.y*0.48)
 		travel[i] = clampf(length,0.08,0.36)
-		var load_n = clampf((0.355-travel[i])*18800 - 1970*v.dot(normal),0,8500)
+		var rate = v.dot(normal)
+		var spring = 21650. if i<2 else 15950.
+		var damping = (1810. if rate<0. else 2240.)*(1.09 if i<2 else .91)
+		var load_n = clampf((.355-travel[i])*spring-damping*rate,0.,8500.)
 		if road.terrain:
 			if length>.36: load_n = 0.
 			elif length<.08: load_n += minf(25000.,(.08-length)*82000.)
@@ -309,17 +311,19 @@ func _physics_process(dt):
 		var fade = .12 if gear!=0 and throttle==0. else 1.
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
 		if road.terrain: resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
-		var longitudinal = (drive*0.5 if i<2 else 0) - resistance - clampf(speed_at_tire*2000,-1950,1950)*brake
-		var lateral = -v.dot(right)*min(3900,20600/max(1,abs(speed)))
-		var tire = (fwd*longitudinal + right*lateral).limit_length(grip*load_n)
-		if rear_locked and i >= 2:
-			# A locked contact patch scrubs against its full ground velocity.
-			# As it slides, less lateral grip is available to resist yaw.
-			var slip = v.slide(normal)
-			tire = (-slip*5200).limit_length(grip*load_n*.82)
-		else:
-			wheel_angles[i] = fmod(wheel_angles[i]+v.dot(fwd)*dt/.29,TAU)
-		apply_force(normal*load_n+tire,arm-basis.y*0.45)
+		headings[i] = fwd
+		normals[i] = normal
+		force_points[i] = arm-basis.y*.45
+		unit.rolling[i] = speed_at_tire
+		unit.cross_speed[i] = v.dot(right)
+		unit.capacity[i] = grip*load_n
+		unit.resistance[i] = minf(1.,load_n/500.)*resistance
+	unit.step(self,dt,brake)
+	for i in 4:
+		var right = headings[i].cross(normals[i])
+		var tire = headings[i]*unit.longitudinal[i]+right*unit.lateral[i]
+		apply_force(normals[i]*wheel_load[i]+tire,force_points[i])
+	if telemetry.file: telemetry.sample(self,dt,brake)
 	if brake and linear_velocity.length() < 0.12:
 		linear_velocity = Vector3.ZERO
 		angular_velocity *= 0.92

@@ -1,0 +1,168 @@
+# 0.3 • Backroads
+
+[Roadmap](../ROADMAP.md) · Next
+
+*I’d driven past that gap in the trees a dozen times. One evening I slowed
+down enough to see the gravel turn left.*
+
+## A place to drive around
+
+Keep the Corolla at the center of the frame. Give the driver a reason to
+wonder where a road goes, the freedom to leave it and the pleasure of
+finding familiar pavement again. A loop should work in either direction.
+Leave the choice of when to turn around entirely to the driver.
+
+Start with the existing mile for [Look Around](#look-around). Build a small
+piece of [Ground](#ground) beside a bend, then [The Fork](#the-fork).
+Prove we can drive from the highway into the trees and back before extending
+the landscape for [Off the Pavement](#off-the-pavement) and
+[The Climb](#the-climb).
+
+### A first sketch of the land
+
+The Olympic Peninsula suggests how water, forest and mountains fit together.
+Shape the land and choose the sightlines by hand. Use procedural detail for
+the texture between them. Leave long stretches with no buildings.
+
+These figures are a sketch. Let the time behind the wheel set the scale.
+
+| Feature | Starting point |
+| --- | --- |
+| Land | Roughly 4 × 4 km, with a compressed rise from the shore to about 600 m |
+| Highway | 5–7 km of smooth two-lane pavement that loops back on itself |
+| Smaller roads | 2–3 km paved, 4–6 km graded gravel and 3–5 km of dirt and logging tracks |
+| Open ground | Two or three grassy meadows, clearings in dense forest, a creek and a lake above the coast |
+
+### The Corolla throughout 0.3
+
+Let each new camera angle and surface tell us what the car needs next.
+Use the wheel and suspension state we already have. Save the deeper tire
+and drivetrain work for [Contact Patch](04_CONTACT_PATCH.md).
+
+- [ ] Check the sedan’s proportions from a low orbit. Refine the period wheels,
+  glass, rubber seals, trim, panel gaps, lamps, badges and small imperfections.
+- [ ] Watch each wheel steer and travel independently in its arch. Show the
+  loaded tire flattening against the ground, body roll in a turn, dive
+  under braking and squat under power. Check the steering angles in a tight turn.
+- [ ] Watch cold exhaust drift away at idle and tall grass brush the underside.
+
+## Look Around
+
+**0.3.1** · First playable goal
+
+*I could see the front tire rising and falling inside the fender. The rest
+of the car seemed almost perfectly still.*
+
+- [ ] Let the mouse move the view while the car keeps driving. Start outside
+  with a smooth orbit, adjustable distance and optional recentering.
+- [ ] Preserve all seven mounts and the cabin glances. Keep the paused
+  [free camera](02_BLUE_HOUR.md#free-camera) independent. Return to the
+  driving view without a jump or a stray steering input.
+- [ ] Let the listener move with the view. Bring out the engine at the nose,
+  exhaust at the tail and tire noise close to the ground. Let passing cars
+  and the surrounding woods stay in place as the camera turns.
+- [ ] Keep the quiet cabin mix. Save the full sound pass for
+  [Warm Idle](05_WARM_IDLE.md) and the modeled interior for
+  [Driver’s Seat](06_DRIVERS_SEAT.md).
+
+**Drive** — Approach the first turnout in chase view. Roll onto the gravel
+in first, swing low beside the front wheel and watch it work. Ease around
+to the tailpipe and listen. Return to the cabin and pull back into the lane.
+
+## Ground
+
+**0.3.2** · Planned
+
+*The right wheels dropped into the grass. I felt the seat tilt a little
+before the left ones followed.*
+
+- [ ] Keep the original mile playable for comparison. In the new landscape,
+  sculpt continuous terrain and grade a short stretch of road into it.
+- [ ] Sample height, normal and surface at each wheel in world coordinates.
+  Draw the ground from the same data. Check the transition with two wheels
+  on the pavement and two in the grass.
+- [ ] Let the driver leave the shoulder, turn around and keep driving
+  beyond a road’s end. Use the terrain to define natural boundaries.
+  Keep a deliberate recovery control for a stuck or overturned car.
+
+**Drive** — Cross the shoulder diagonally at walking pace. Stop halfway,
+reverse up the lip, then drive a circle on the hillside and rejoin the
+road facing the other way. Check all four contact points from outside.
+
+## The Fork
+
+**0.3.3** · Planned
+
+*The headlights swept across the trunks. For a second I could still see
+the yellow lines in the mirror.*
+
+- [ ] Give a familiar stretch of highway a left turn onto gravel that
+  disappears into the trees. Let the opening be visible in low beams.
+- [ ] Lay out editable curves with grades, shoulders and joined surfaces.
+  Use the same tools for intersections, forks and driveways.
+- [ ] Bring the gravel road back to the highway somewhere recognizable.
+  Keep both directions inviting without markers or a destination.
+
+**Drive** — Pass the turn once. Come back for it, follow the gravel until
+the pavement reappears and see if you know where you are.
+
+## Off the Pavement
+
+**0.3.4** · Planned
+
+*I remember how quiet it got. The grass brushed the underside of the car.
+Under the trees, the tires barely made a sound on the needles.*
+
+- [ ] Start with a short, connected drive from a paved shoulder onto gravel,
+  packed dirt, a grassy meadow and a bed of pine needles. Let the driver
+  leave the lane and find the way back without an automatic reset.
+- [ ] Sample the ground under each tire. Separate the shape of the ground
+  from its grip, rolling resistance, softness and sound. A smooth dirt track
+  and a rutted dirt track should feel different in the same car.
+- [ ] Tune first gear for creeping at walking pace. Let grass bend beneath
+  the tires and brush the floorpan. Let twigs and needles soften the sound.
+- [ ] Give trunks, rocks, guardrails, fences and buildings solid edges.
+  Small plants should yield. Try soft mud once the dry surfaces work.
+- [ ] Preserve the quiet. Use occasional ticks of gravel and the rustle of
+  grass between long stretches of engine and blower.
+
+**Drive** — Leave the highway at dusk. Cross a meadow in first gear, ease
+between two big firs and stop. Reverse along the tire tracks, then feel
+the car settle as all four wheels return to pavement.
+
+### Ride reference
+
+The original Blue Hour undulations and repair heights are preserved in
+`Road.Ride.BACK_ROAD`. They give us a reference for a rough approach road.
+The meadow and needle bed still need their own ground and sound models.
+`Road.Ride.HIGHWAY` keeps the long grades, banking and gravel texture with
+much smaller pavement ripples. Both profiles use the same suspension.
+
+Run `bin/run --headless --fixed-fps 120 --script tests/ride.gd` to compare
+vertical acceleration at the driver's eye and body pitch rate over the
+same stretch at target speeds of 30, 45 and 55 mph. The check omits launch
+and the automatic stop.
+
+## The Climb
+
+**0.3.5** · Planned
+
+*There was a little snow under the trees on the uphill side. A few bends
+later we were following two dark tracks through white.*
+
+- [ ] Wind a road up through switchbacks to a small alpine lake. Leave
+  a few places to pull over and a long descent back to the damp highway.
+- [ ] Let the first patches of snow linger in shade, then reach the shoulders
+  and finally the lane. Give the driver time to notice the change
+  before the tires reach it.
+- [ ] Layer snow over pavement, gravel and grass. Sample depth, slush and
+  compaction at each wheel. Keep the smooth highway profile under the snow.
+- [ ] Let tire tracks compress the surface. Listen for wet spray giving way
+  to a soft crunch and then the quiet of fresh snow.
+- [ ] Check reflected headlight glare, road edges and the amber instruments
+  in all three lighting studies.
+
+**Drive** — Climb through the snow line in low gear. Pull into fresh snow,
+stop and hear the blower again. Turn around and follow your tracks back
+down to wet pavement. Carry the transition into [Hurricane Ridge](07_COUNTY_LINE.md#hurricane-ridge)
+if we build the real route.

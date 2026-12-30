@@ -1,4 +1,4 @@
-# 0.7 • Open Road
+# 0.8 • Open Road
 
 [Roadmap](../ROADMAP.md) · Planned
 

@@ -99,18 +99,22 @@ distance respond to driving. Fuel and temperature are illustrative.
 
 ## Development
 
+See the [development handoff](docs/HANDOFF.md) for the current build and
+the next drive in [Backroads](docs/milestones/03_BACKROADS.md).
+
 The main scene assembles its contents at runtime. Start at
 `scripts/mile.gd`. The route and its arc length are in `scripts/road.gd`,
 vehicle dynamics in `scripts/drive.gd`, and scenery in `scripts/coast.gd`.
-The following checks run from the project directory with Godot on PATH.
+The following checks run from the project directory using the launcher.
 
 ```sh
-godot --headless --fixed-fps 120 --script tests/drive.gd
-godot --headless --fixed-fps 120 --script tests/controls.gd
-godot --headless --fixed-fps 120 --script tests/forest.gd
-godot --headless --fixed-fps 24 --script tests/crossing.gd
+bin/run --headless --fixed-fps 120 --script tests/drive.gd
+bin/run --headless --fixed-fps 120 --script tests/controls.gd
+bin/run --headless --fixed-fps 120 --script tests/forest.gd
+bin/run --headless --fixed-fps 120 --script tests/ride.gd
+bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events
-through the game. Run `godot --script tests/views.gd` on macOS to capture
+through the game. Run `bin/run --script tests/views.gd` on macOS to capture
 the camera views in `/private/tmp/camber0.png` through `camber11.png`.

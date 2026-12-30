@@ -6,6 +6,10 @@
 
 ## Work
 
+Use the [Backroads ride comparison](03_BACKROADS.md#ride-reference) to
+separate changes to the suspension from changes to the ground. Repeat
+each maneuver on the original mile and on the new terrain.
+
 - [ ] Record speed, engine speed, wheel slip and suspension travel. Save a baseline for the Corolla before changing the model.
 - [ ] Add flywheel inertia, clutch torque, driveline lash, wheel inertia and progressive tire slip. Preserve the rollback maneuver.
 - [ ] Tune compression and rebound, front/rear balance, steering return and wet braking. Allow vehicle-specific handbrake layouts.

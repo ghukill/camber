@@ -1,6 +1,6 @@
 # 0.2 • Blue Hour
 
-[Roadmap](../ROADMAP.md) · Ready for review
+[Roadmap](../ROADMAP.md) · Reviewed
 
 *Then the color comes back. The clock said 10:43, but there was still a little peach in the sky behind the mountains.*
 
@@ -18,7 +18,7 @@
 - [x] Create a shaded approach and a clear reveal at the first turnout. Vary roadside vegetation and soften the forest floor.
 - [x] Put mist in low pockets. Let headlight beams find wet paint, small reflectors and repairs in the asphalt.
 - [x] Allow live tuning of sky, fog, warmth, lamps, forest and wetness without restarting.
-- [ ] Review the drive in motion with the player. Tune where eyes adjust, what the headlights reach around bends and how early the water appears.
+- [x] Review the drive in motion with the player. Soften the highway ride and keep the small reflectors bright in the beams.
 - [x] Second detail pass on the lived-in highway. Try a weathered mailbox, utility lines and a secluded lit window. Keep the best few.
 - [x] Sample the forest with the live mirror at the larger review size. See the measurements below.
 - [x] Check passing traffic in mist and transitions between camera angles over a sustained drive.
@@ -80,10 +80,9 @@ to make that reset permanent. Godot stores the three slots in
 
 The crossing check runs the full mile under each sky, rotating through the
 seven camera mounts. It checks an oncoming pass in mist and 14 pavement
-joints at each axle. Sound levels and the sensation of the dips still need
-a human drive. Try 25 mph on the repair near the start, then 45 mph. Listen
-for the shorter interval between the front and rear thumps.
-
+joints at each axle. The revised highway ride passed the driving review.
+Try 25 mph on the repair near the start, then 45 mph. Listen for the
+shorter interval between the front and rear thumps.
 
 On the development M2 Max, a short maximized run at a reported window size
 of 6016 × 3164 averaged 58–60 fps across four 48-frame samples after a
@@ -91,8 +90,10 @@ of 6016 × 3164 averaged 58–60 fps across four 48-frame samples after a
 cockpit and exterior cameras. It does not establish sustained performance
 over the whole route.
 
-For the next pass, record any bend where the trees feel repetitive, the
-fog conceals the road markings or the headlight reflections look too bright.
+On future drives, check how eyes adjust in shade, how far the beams reach
+around bends and when the water first appears. Record any bend where the
+trees feel repetitive, the fog conceals the road markings or the headlight
+reflections look too bright.
 Check the sound and sight of traffic through the mirror at both turnouts.
 
 ### Reproduce the review
@@ -188,6 +189,10 @@ place seven resurfaced stretches, the culverts, both driveway gaps and both
 pull-offs. Station is distance along the map’s forward axis. The odometer
 uses distance along the curved centerline. A half-metre profile carries the
 grade, banking and repair edges into the road mesh and suspension.
+
+The paved highway now uses a gentler surface profile. The original rough
+ride is saved for [Off the Pavement](03_BACKROADS.md#off-the-pavement).
+The Corolla keeps its original springs and damping.
 
 ![Overlap and bolts on the guardrail](../barrier.png)
 

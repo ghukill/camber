@@ -1,6 +1,8 @@
 extends "res://scripts/art.gd"
 
 var wheels = []
+var tires = []
+var vapor
 var tails = []
 var fronts = []
 var driver
@@ -71,6 +73,23 @@ func build(car,paint):
 		wheels.append(wheel)
 		wheel.position = hub+Vector3(sign(hub.x)*.065,-.22,0)
 		build_wheel(wheel,signf(hub.x))
+	if driver:
+		vapor = CPUParticles3D.new()
+		vapor.position = Vector3(-.51,-.29,2.195)
+		vapor.amount = 27
+		vapor.lifetime = 1.82
+		vapor.local_coords = false
+		vapor.direction = Vector3(.23,.17,1.)
+		vapor.spread = 16.
+		vapor.gravity = Vector3(.12,.27,0.)
+		vapor.initial_velocity_min = .47
+		vapor.initial_velocity_max = .88
+		vapor.color_ramp = Gradient.new()
+		vapor.color_ramp.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
+		vapor.mesh = QuadMesh.new()
+		vapor.material_override = ShaderMaterial.new()
+		vapor.material_override.shader = preload("res://shaders/vapor.gdshader")
+		add_child(vapor)
 	# A rolled lip and a dark bore at the exhaust sound source.
 	for spec in [[.033,.48,1.92,"706860"],[.026,.008,2.161,"09090e"]]:
 		var pipe = CylinderMesh.new()
@@ -86,7 +105,15 @@ func build_greenhouse(paint,glass,rubber):
 	for side in [-1,1]:
 		for pair in [[-.89,-.22],[.36,.36],[1.56,.96]]:
 			rod(Vector3(side*.786,.327,pair[0]),Vector3(side*.64,.829,pair[1]),.065 if pair[0]<1 else .132,paint if pair[0]!=.36 else rubber)
+		rod(Vector3(side*.643,.817,-.22),Vector3(side*.642,.817,.96),.023,rubber)
 		rod(Vector3(side*.79,.33,-.88),Vector3(side*.79,.376,1.5),.042,rubber)
+
+		box(self,Vector3(.832*side,.12,-1.8),Vector3(.026,.046,.12),"ef983a",.27)
+		rod(Vector3(side*.812,-.245,-.865),Vector3(side*.812,-.245,.84),.019,"66636a")
+		rod(Vector3(side*.641,.829,.97),Vector3(side*.779,.356,1.525),.032,rubber)
+	for j in 7:
+		var u = (j+1)/8.
+		box(self,Vector3(0,.829-.479*u,.96+.63*u+.008),Vector3(1.17+.17*u,.003,.003),"6d5555")
 
 func build_rear(rubber):
 	for side in [-1,1]:
@@ -123,7 +150,12 @@ func build_wheel(wheel,side):
 			var u = profile[j-1]
 			var v = profile[j]
 			quad(tire,axis*u[0]+a*u[1],axis*u[0]+b*u[1],axis*v[0]+b*v[1],axis*v[0]+a*v[1])
-	mesh_node(wheel,finish_mesh(tire),mat("202028"))
+	var rubber = mat("202028")
+	if driver:
+		rubber = ShaderMaterial.new()
+		rubber.shader = preload("res://shaders/tire.gdshader")
+		tires.append(rubber)
+	mesh_node(wheel,finish_mesh(tire),rubber)
 	# Recessed wheel cover with a thin bright rim and twelve slots.
 	for spec in [[.186,.204,"55565e"],[.18,.211,"b3b5b6"],[.168,.214,"787982"],
 			[.157,.217,"242731"],[.113,.223,"9297a1"],[.087,.23,"adb1b3"],
@@ -142,7 +174,13 @@ func build_wheel(wheel,side):
 	box(wheel,Vector3(.12*side,0,0),Vector3(.004,.009,.049),"b7bbbd")
 
 func animate():
+	vapor.emitting = visible and absf(driver.speed)<4.
 	for i in 4:
 		wheels[i].position.y = -driver.travel[i]
-		wheels[i].basis = Basis(Vector3.UP,-driver.steer if i<2 else 0)*Basis(Vector3.RIGHT,-driver.wheel_angles[i])
+		var angle = driver.wheel_steer(i)
+		wheels[i].basis = Basis(Vector3.UP,-angle)*Basis(Vector3.RIGHT,-driver.wheel_angles[i])
+		var up = driver.contacts[i].normal if driver.contacts[i] else driver.basis.y
+		var flex = clampf(driver.wheel_load[i]*.000005,0.,.026)
+		tires[i].set_shader_parameter("up",wheels[i].global_basis.inverse()*up)
+		tires[i].set_shader_parameter("compression",flex)
 	for tail in tails: tail.material_override = mat("fa2517",5.0 if driver.braking else 1.5)

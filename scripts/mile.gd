@@ -129,6 +129,11 @@ func pull_over(index=0):
 	passing = false
 	traffic = s+(190. if ground_drive else 350.)
 
+func visit(route,d):
+	look.reset()
+	car.place(Transform3D(route.frame(d),route.point(d)))
+	passing = false
+
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_EXIT_TREE]:
 		look.release()
@@ -156,6 +161,8 @@ func _input(event):
 			ground_drive = not ground_drive
 			load_drive()
 			mood.notify_driver("Ground   /   The Fork" if ground_drive else "Blue Hour   /   Mile")
+		KEY_K:
+			if ground_drive: visit(road.terrain.fork,road.terrain.hollow.junction-16.)
 		KEY_I:
 			if ground_drive: inspect_ground = not inspect_ground
 		KEY_T: pull_over()
@@ -213,6 +220,7 @@ func _process(dt):
 	var exposure = 1.0 + .14*cover
 	coast.env.tonemap_exposure = lerpf(coast.env.tonemap_exposure,exposure,1.-exp(-dt*.72))
 	if ground_drive:
+		road.terrain.tracks.flush()
 		coast.stems.set_shader_parameter("car",car.position)
 		coast.stems.set_shader_parameter("aim",-car.basis.z)
 	if not ground_drive and s<2:
@@ -277,9 +285,10 @@ func _process(dt):
 			var station = floor(s/65)*65+47
 			camera.position = road.point(station,4.73,1.32)
 			if ground_drive:
-				var fork = road.terrain.fork
-				var d = fork.nearby(car.position,road.offset(car.position))
-				if d>=0.:
+				var route = road.terrain.nearest(car.position,road.offset(car.position))
+				if route:
+					var fork = route[0]
+					var d = route[1]
 					var spot = minf(floor(d/46.)*46.+29.,fork.length-8.)
 					camera.position = fork.point(spot,fork.half_width(spot,1.)+.42)
 					camera.position.y = road.height(camera.position)+1.32

@@ -8,7 +8,8 @@ var curve = Curve3D.new()
 var length: float
 var widths = Curve.new()
 
-func _init(road,entry,exit,knots):
+func _init(road=null,entry=0.,exit=0.,knots=[]):
+	if not road: return
 	var nodes = [road.center(entry)]
 	for knot in knots: nodes.append(Vector3(knot.x,knot.y,-knot.z))
 	nodes.append(road.center(exit))
@@ -82,39 +83,34 @@ func bake(land,road):
 	for i in touched:
 		var d = stations[i]
 		var p = land.vertices[i]
-		var t = -land.offsets[i].x
-		if t<2.5: continue
 		var center = point(d)
 		var lateral = sqrt(nearest[i])
 		var offset = lateral*signf((p-center).dot(frame(d).x))
 		var width = half_width(d,offset)
 		var edge = lateral-width-.12*sin(d*.83)-.16*cos(d*.43)
-		var influence = 1.-smoothstep(-.18,.62,edge)
-		var layer = land.layers[i]
-		# Alpha interrupts the west edge paint and locates the wheel tracks
-		# in the shader. Signed lateral distance interpolates across the crown.
-		layer.a = 1.-influence
-		land.offsets[i].y = .01*offset
-		if t>4.:
-			var blend = 1.-smoothstep(.3,REACH-width-.4,edge)
-			var grade = bed(road,p,center,d,offset)
-			# Carry the lane height across the drainage lip at each mouth.
-			if t<13.:
-				var s = -p.z
-				var join = road.elevation(s,-4.,road.profile(s),road.repair_at(s))
-				grade = lerpf(join,grade,smoothstep(4.,13.,t))
-			p.y = lerpf(p.y,grade,blend)
-			land.vertices[i] = p
-			var material = surface(d,offset)
-			layer.g = lerpf(layer.g,material.x,influence)
-			layer.b = lerpf(layer.b,material.y,influence*smoothstep(4.,4.5,t))
-			layer.r = lerpf(layer.r,shade(d),blend*smoothstep(4.,15.,t))
-		land.layers[i] = layer
+		stamp(land,road,i,p,center,d,offset,width,edge)
 
-# Recovery and the roadside camera share the nearest road. Prefer the
-# highway anywhere on the pavement, including the intersection itself.
-func nearby(p,highway_offset):
-	if highway_offset>=-5.: return -1.
-	var d = curve.get_closest_offset(p)
-	if point(d).distance_to(p)>absf(highway_offset): return -1.
-	return clampf(d,8.,length-8.)
+func stamp(land,road,i,p,center,d,offset,width,edge):
+	var t = -land.offsets[i].x
+	if t<2.5: return
+	var influence = 1.-smoothstep(-.18,.62,edge)
+	var layer = land.layers[i]
+	# Alpha interrupts the west edge paint and locates the wheel tracks
+	# in the shader. Signed lateral distance interpolates across the crown.
+	layer.a = 1.-influence
+	land.offsets[i].y = .01*offset
+	if t>4.:
+		var blend = 1.-smoothstep(.3,REACH-width-.4,edge)
+		var grade = bed(road,p,center,d,offset)
+		# Carry the lane height across the drainage lip at each mouth.
+		if t<13.:
+			var s = -p.z
+			var join = road.elevation(s,-4.,road.profile(s),road.repair_at(s))
+			grade = lerpf(join,grade,smoothstep(4.,13.,t))
+		p.y = lerpf(p.y,grade,blend)
+		land.vertices[i] = p
+		var material = surface(d,offset)
+		layer.g = lerpf(layer.g,material.x,influence)
+		layer.b = lerpf(layer.b,material.y,influence*smoothstep(4.,4.5,t))
+		layer.r = lerpf(layer.r,shade(d),blend*smoothstep(4.,15.,t))
+	land.layers[i] = layer

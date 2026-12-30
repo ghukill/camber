@@ -15,12 +15,17 @@ func build(track):
 	for i in 3: firs.append(pine(i))
 	var tuft = blades()
 	var land = road.terrain
+	land.tracks.bind(surf)
+	land.tracks.bind(stems)
 	for j in range(0,land.ROWS-1,land.CHUNK_ROWS):
 		mesh_node(self,land.mesh(j),surf)
 		var start = land.SOUTH+j*land.STEP
 		grove(start)
 		field(start,tuft)
 	fork_woods(tuft)
+	var details = preload("res://scripts/backroads.gd").new()
+	add_child(details)
+	details.build(self,tuft)
 	build_water()
 	horizon()
 	add_child(ferry)
@@ -54,7 +59,7 @@ func grove(start):
 		point.y = road.height(point)-.24
 		var size = woods.randf_range(.67,1.5)
 		var basis = Basis(Vector3.UP,woods.randf()*TAU).scaled(Vector3(size,size*woods.randf_range(.86,1.31),size))
-		if t<0 and (opening(point) or road.terrain.sample(point).grass<.99): continue
+		if t<0 and (road.terrain.cleared(point) or opening(point) or road.terrain.sample(point).grass<.99): continue
 		trees[i%3].append(Transform3D(basis,point))
 	for i in 3:
 		var needles = mat(["132824","1b3830","172827"][i])
@@ -138,7 +143,7 @@ func fork_woods(tuft):
 		var trees = []
 		for i in 272:
 			var p = Vector3(inland.randf_range(-369.,-148.),0.,-row-inland.randf()*100.)
-			if opening(p) or road.terrain.sample(p).grass<.99: continue
+			if road.terrain.cleared(p) or opening(p) or road.terrain.sample(p).grass<.99: continue
 			p.y = road.height(p)-.32
 			var scale_factor = inland.randf_range(.77,1.58)
 			trees.append(Transform3D(Basis(Vector3.UP,inland.randf()*TAU).scaled(Vector3.ONE*scale_factor),p))
@@ -157,13 +162,13 @@ func fork_woods(tuft):
 			if i<107: offset = edge+inland.randf_range(1.35,23.)
 			elif i<432: offset = edge*inland.randf_range(.51,1.15)
 			var p = fork.point(d,side*offset)
-			if road.offset(p)>-4.1: continue
+			if road.offset(p)>-4.1 or road.terrain.cleared(p): continue
 			p.y = road.height(p)
 			var basis = Basis(Vector3.UP,inland.randf()*TAU)
 			var size = inland.randf_range(.58,1.35)
 			if i<107:
 				var fill = inland.randf()
-				if opening(p) or road.offset(p)>-8. or (d>47. and fill>.16+fork.shade(d)): continue
+				if road.terrain.cleared(p) or opening(p) or road.offset(p)>-8. or (d>47. and fill>.16+fork.shade(d)): continue
 				if road.terrain.sample(p).grass<.99: continue
 				var arch = i%5==0 and offset<7.
 				var shape = Vector3(1.87,1.43,1.87) if arch else Vector3.ONE*size

@@ -2,8 +2,8 @@
 
 *The comfort of being inside a car when the world outside is cold.*
 
-[0.3.3 The Fork](milestones/03_BACKROADS.md#the-fork) is playable.
-**Next up is [0.3.4 Off the Pavement](milestones/03_BACKROADS.md#off-the-pavement)**.
+[0.3.4 Off the Pavement](milestones/03_BACKROADS.md#off-the-pavement) is playable.
+**Next up is [0.3.5 The Climb](milestones/03_BACKROADS.md#the-climb)**.
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
 reference drive and the default launch.
@@ -24,6 +24,24 @@ across the highway lip and **Y** in the meadow. **Backspace** recovers
 on the nearer road facing the direction of travel. **Enter** restarts.
 See [controls](../README.md#take-the-corolla-out).
 
+## Off the Pavement checkpoint
+
+**K** brings you to the dirt turn on the right at 317 m along The Fork.
+Try **Shift + W** in first or reverse on soft ground. In photo mode **K**
+still takes a picture.
+
+- `scripts/spur.gd` attaches a new curve to its parent. `scripts/hollow.gd`
+  shapes the dirt, rut, mud and needles. Custom mesh channel 0 carries
+  dirt, needles and mud, with the fourth component free for snow. Contact
+  samples drive grip, sink, drag, the inspector and spatial sound.
+- `scripts/tracks.gd` stores 64 m tiles at 8 pixels per metre. Each loaded
+  tire writes pressure. `shaders/tracks.gdshaderinc` reads the same tiles.
+  Changing drive rebuilds them. Recovery and shortcuts keep the marks.
+- `scripts/backroads.gd` builds grass, litter, the pump house, fencing,
+  boulders and the overlook rail. Collision uses simple boxes. Ground’s
+  steering differentiates the inside wheel. The tire shader and idle
+  vapor are shared by the sedan and wagon.
+
 ## The Fork checkpoint
 
 - `scripts/fork.gd` owns the route between highway stations 124 and 374.
@@ -34,14 +52,14 @@ See [controls](../README.md#take-the-corolla-out).
   highway with a Curve3D. It finds the nearest segment within 14 m
   of each affected vertex, then grades that vertex once. Its hooks set
   width, shade, height and grass/gravel weights. It currently supports
-  a single branch. Crossing paths and networks still need design.
+  a highway loop with spurs. Crossing paths still need design.
 - The junctions preserve the lanes through 4 m from the highway centre.
   The west paint fades through vertex alpha. Signed branch offset in
   UV.y, scaled by 0.01, locates the wheel tracks in `shaders/surface.gdshader`.
   Use the surface weights for grip and sound. Keep the larger
   `back_road_ripple()` on gravel and the reference ride.
 - `scripts/meadow.gd` adds collision trunks, ferns, loose stones and
-  mossy rocks. Only the trunks are solid. Camera **7** and recovery
+  mossy rocks. The scattered small stones are decorative. Camera **7** and recovery
   share the branch proximity check. Camera clearance still covers
   ground only. The narrow shoulders drop away quickly at the crest.
 
@@ -120,23 +138,21 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
   0.444 m/s². Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
   available for comparison.
 
-## Start Off the Pavement here
+## Start The Climb here
 
-Take a short spur off the gravel. Connect packed dirt to a grassy opening
-and a bed of needles under the firs. Begin with the tire samples. Ground
-currently infers asphalt from the weight left after grass and gravel.
-Give dirt and needles their own weights before tuning slip, rolling drag
-and sound. Keep surface texture separate from grade and suspension.
-Check a walking-pace stop, a reverse and the return to gravel. Preserve
-the meadow slide, gentle hillside hold and quiet blower.
+Add a second spur off The Fork. Keep the turn to the hollow open.
+Give snow a depth independent of the material underneath it. Use the
+track tiles for compaction and check the descent on the same route.
+Keep the original mile and gentle hillside hold in the checks.
 
 ## Checks
 
-All ten [headless checks](../README.md#development) passed, including
+All eleven [headless checks](../README.md#development) passed, including
 the original mile, the meadow in both bodies and both directions of
 [The Fork](milestones/03_BACKROADS.md#check-the-fork). The rendered
 review ran both loops in the wagon, captured the three skies and
 verified the pullout under load.
+The hollow drive covered the wet rut, grass, needles, reverse and wheel flex.
 The player should judge the first turn in low beams, the gravel ride
 at 15–20 mph, the view from the high bend and the mix on the descent.
 

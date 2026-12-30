@@ -11,7 +11,7 @@ var rng = RandomNumberGenerator.new()
 func _ready():
 	rng.seed = 198803
 	make_impacts()
-	for kind in ["motor","intake","fan","bearing","road","pass","stones","exhaust","grove"]:
+	for kind in ["motor","intake","fan","bearing","road","pass","stones","exhaust","grove","brush"]:
 		var samples = PackedByteArray()
 		var count = RATE*(8 if kind=="grove" else 2)
 		samples.resize(count*2)
@@ -51,6 +51,10 @@ func _ready():
 					if rng.randf()<.0011: grit = rng.randf_range(.18,.88)
 					grit *= .977
 					v = grit*(.55*sin(a*816)+.38*n+.24*cos(a*410))
+				"brush":
+					if rng.randf()<.00046: grit = rng.randf_range(.18,.78)
+					grit *= .9975
+					v = (.31*low+.13*mid)*(.5+grit*5.)*(.64+.23*cos(3.*a)+.13*sin(7.*a))
 				"road": v = .99*rumble+.36*mid+.054*n
 				"pass": v = low+.32*mid+.13*sin(98*a)+.12*sin(147*a)+.09*cos(196*a)
 			var fade = min(1.,min(i,count-1-i)/120.0)
@@ -112,6 +116,8 @@ func update(game,dt):
 	var grass = 0.
 	var gravel = 0.
 	var patch = 0.
+	var damp = 0.
+	var brush = 0.
 	var total = 0.
 	var nearest = INF
 	var tire_center = Vector3.ZERO
@@ -126,9 +132,14 @@ func update(game,dt):
 		grass += car.wheel_grass[i]*weight
 		gravel += car.wheel_gravel[i]*weight
 		patch += car.wheel_patch[i]*weight
+		var soil = car.contacts[i]
+		if soil and car.wheel_load[i]>0.:
+			damp += weight*(.31*soil.dirt+.89*soil.needles+.72*soil.mud)
+			brush += weight*(soil.grass+.42*soil.needles+.26*soil.mud)
 		total += weight
 	place(tracks.road,tire_center/total,cabin)
 	place(tracks.stones,gravel_center/gravel if gravel>.0001 else tire_center/total,cabin)
+	place(tracks.brush,tire_center/total,cabin)
 	patch /= total
 	grass /= total
 	gravel /= total
@@ -137,7 +148,8 @@ func update(game,dt):
 		place(impacts[axle],center,cabin)
 	var tire_gain = presence(nearest,3.8)
 	var roll = minf(speed/29.,1.)*(.34 if cabin else .84*tire_gain)
-	mix_loop("road",roll*(1.-.36*patch+gravel*.64-.66*grass),(.58+minf(speed/45.,.95))*(1.-.18*patch-.25*grass),dt)
+	mix_loop("brush",brush/total*minf(.16,speed*.048)*(.36 if cabin else tire_gain),.72+minf(.58,speed*.073),dt)
+	mix_loop("road",roll*(1.-.36*patch+gravel*.64-.66*grass-damp/total),(.58+minf(speed/45.,.95))*(1.-.18*patch-.25*grass),dt)
 	mix_loop("stones",gravel*minf(.43,speed*.051)*(1. if cabin else 1.5*tire_gain),.62+minf(.75,speed*.052),dt)
 	# The uphill tree line stays on the bank as the listener circles the car.
 	var station = -listener.z

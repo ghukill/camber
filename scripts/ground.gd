@@ -16,6 +16,11 @@ const INLAND = 360
 const WIDTH = INLAND+OUTER+33
 const CHUNK_ROWS = 100
 var fork
+var hollow
+var routes = []
+var tracks = preload("res://scripts/tracks.gd").new()
+# Custom vertex channel. Keep secondary surfaces separate from lane markings.
+var extra = PackedFloat32Array()
 var vertices := PackedVector3Array()
 var layers := PackedColorArray()
 var offsets := PackedVector2Array()
@@ -23,6 +28,7 @@ var repairs := PackedVector2Array()
 
 func _init(road):
 	var size = WIDTH*ROWS
+	extra.resize(size*4)
 	vertices.resize(size)
 	layers.resize(size)
 	offsets.resize(size)
@@ -73,6 +79,29 @@ func _init(road):
 
 	fork = preload("res://scripts/fork.gd").new(road)
 	fork.bake(self,road)
+	hollow = preload("res://scripts/hollow.gd").new(fork)
+	hollow.bake(self,road)
+	routes = [fork,hollow]
+
+func set_soil(i,dirt,needles):
+	extra[i*4] = dirt
+	extra[i*4+1] = needles
+
+func nearest(p,offset):
+	if offset>=-5.: return null
+	var best = absf(offset)
+	var result = null
+	for route in routes:
+		var d = route.curve.get_closest_offset(p)
+		var distance = route.point(d).distance_to(p)
+		if distance<best:
+			best = distance
+			result = [route,clampf(d,8.,route.length-5.)]
+	return result
+
+func cleared(p):
+	return hollow.clearing(p)
+
 
 # First vertex at or to the left of x in a nonuniform row.
 func column(row,x):
@@ -95,6 +124,7 @@ func mesh(first):
 	var data = []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = vertices.slice(from,to)
+	data[Mesh.ARRAY_CUSTOM0] = extra.slice(from*4,to*4)
 	data[Mesh.ARRAY_COLOR] = layers.slice(from,to)
 	data[Mesh.ARRAY_TEX_UV] = offsets.slice(from,to)
 	data[Mesh.ARRAY_TEX_UV2] = repairs.slice(from,to)
@@ -113,7 +143,7 @@ func mesh(first):
 			n += 6
 	data[Mesh.ARRAY_INDEX] = indices
 	var result = ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return result
 
 class Contact:
@@ -123,11 +153,32 @@ class Contact:
 	var grass: float
 	var gravel: float
 	var patch: float
+	var dirt: float
+	var needles: float
+	var mud: float
+	var pressed: float
+
+	func loose():
+		return dirt+needles+mud
+	func sink():
+		return (.012*needles+.048*mud)*(1.-.62*pressed)
+	func grip(base):
+		return base*(1.-loose())+.65*dirt+.48*needles+.32*mud
+	func drag():
+		return 87.*dirt+105.*needles+265.*mud
+
 	func surface_name():
-		var asphalt = 1.-grass-gravel
+		var asphalt = 1.-grass-gravel-loose()
+		var best = maxf(asphalt,maxf(grass,gravel))
+		if maxf(dirt,maxf(needles,mud))>best:
+			if mud>=maxf(needles,dirt): return "Mud"
+			return "Needles" if needles>dirt else "Dirt"
 		if grass>maxf(asphalt,gravel): return "Grass"
 		if gravel>asphalt: return "Gravel"
 		return "Asphalt"
+
+func channel(a,b,c,u,v,w,k):
+	return extra[a*4+k]*u+extra[b*4+k]*v+extra[c*4+k]*w
 
 func sample(p):
 	var row = clampf((-p.z-SOUTH)/STEP,0.,ROWS-1.)
@@ -156,6 +207,9 @@ func sample(p):
 	contact.grass = clampf(layer.g,0.,1.)
 	contact.gravel = clampf(layer.b,0.,1.)
 	contact.patch = repairs[left].x*(1.-v-w)+repairs[right+WIDTH].x*v+repairs[third].x*w
+	contact.dirt = channel(left,right+WIDTH,third,1.-v-w,v,w,0)
+	contact.needles = channel(left,right+WIDTH,third,1.-v-w,v,w,1)
+	contact.mud = channel(left,right+WIDTH,third,1.-v-w,v,w,2)
 	return contact
 
 # Deep shoreline soil and the steep perimeter progressively oppose outward

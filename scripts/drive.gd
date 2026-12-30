@@ -34,7 +34,8 @@ var pending_pose
 var parked_pose
 var test_driver = false
 var test_steer = 0.0
-var test_gas = 0.0
+var test_gas = 0.
+var test_creep = false
 var test_brake = 0.0
 
 func setup(track):
@@ -67,9 +68,10 @@ func recover():
 	if not road.terrain:
 		reset(clampf(station,0,road.finish-10))
 		return
-	var fork = road.terrain.fork
-	var d = fork.nearby(position,road.offset(position))
-	if d>=0.:
+	var route = road.terrain.nearest(position,road.offset(position))
+	if route:
+		var fork = route[0]
+		var d = route[1]
 		var facing = fork.frame(d)
 		if facing.z.dot(basis.z)<0.: facing = facing*Basis(Vector3.UP,PI)
 		place(Transform3D(facing,fork.point(d)))
@@ -85,6 +87,7 @@ func reset(s,lane=1.85):
 func place(pose):
 	pending_pose = pose
 	if road.terrain:
+		road.terrain.tracks.last.fill(null)
 		# A parked shortcut should already rest on the slope when the
 		# handbrake catches. Fit the body to the four contact heights.
 		var corners = []
@@ -131,7 +134,7 @@ func can_rest(state):
 		var capacity = tire_grip(i)*wheel_load[i]
 		grip += capacity
 		if i>=2: rear_grip += capacity
-		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i])
+		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i]+contacts[i].drag())
 	var normal = support.normalized()
 	var downhill = state.total_gravity.slide(normal)*mass
 	if downhill.length()>grip: return false
@@ -142,8 +145,15 @@ func can_rest(state):
 	var forward = (-state.transform.basis.z).slide(normal).normalized()
 	return absf(downhill.dot(forward)) <= rolling + (rear_grip if rear_locked else 0.)
 
+func wheel_steer(i):
+	if i>=2: return 0.
+	if not road.terrain: return steer
+	# Inner front tire follows the smaller circle at parking speeds.
+	return atan2(2.42*tan(steer),2.42-signf(HUBS[i].x)*.775*tan(steer))
+
 func tire_grip(i):
-	return lerpf(lerpf(.92,.58,wheel_gravel[i]),GRASS_GRIP,wheel_grass[i])
+	var base = lerpf(lerpf(.92,.58,wheel_gravel[i]),GRASS_GRIP,wheel_grass[i])
+	return contacts[i].grip(base) if contacts[i] else base
 
 func _integrate_forces(state):
 	if pending_pose != null:
@@ -206,6 +216,9 @@ func _physics_process(dt):
 		gas = test_gas
 		brake = test_brake
 		turn = test_steer
+	# Feather the clutch in first or reverse. Never add power on release.
+	if road.terrain and abs(gear)==1 and (test_creep if test_driver else Input.is_key_pressed(KEY_SHIFT)):
+		gas *= clampf(.34+.42*(1.45-speed*sign(gear)),0.,.66)
 	if finished:
 		parked = true
 		gas = 0.0
@@ -257,7 +270,8 @@ func _physics_process(dt):
 			var contact = road.terrain.sample(foot)
 			contacts[i] = contact
 			normal = contact.normal
-			foot.y = contact.height
+			contact.pressed = road.terrain.tracks.read(foot)
+			foot.y = contact.height-contact.sink()
 			length = ((hub-foot).dot(normal)-.29)/maxf(.4,basis.y.dot(normal))
 			wheel_grass[i] = contact.grass
 			wheel_gravel[i] = contact.gravel
@@ -275,10 +289,14 @@ func _physics_process(dt):
 			if length>.36: load_n = 0.
 			elif length<.08: load_n += minf(25000.,(.08-length)*82000.)
 		wheel_load[i] = load_n
-		var fwd = forward.rotated(basis.y,-steer if i<2 else 0).slide(normal).normalized()
+		if road.terrain and load_n>0. and linear_velocity.length()>.06:
+			var soil = contacts[i]
+			if soil.grass+soil.loose()>.15:
+				road.terrain.tracks.roll(i,position+arm-basis.y*(travel[i]+.29),load_n)
+		var fwd = forward.rotated(basis.y,-wheel_steer(i)).slide(normal).normalized()
 		var right = fwd.cross(normal)
 		# One impact per axle even if a wheel skips over a seam between ticks.
-		if i%2==0 and abs(speed)>1. and wheel_gravel[i]+wheel_grass[i]<.5:
+		if i%2==0 and abs(speed)>1. and wheel_gravel[i]+wheel_grass[i]<.5 and (not contacts[i] or contacts[i].loose()<.5):
 			for repair in road.RESURFACED:
 				for joint in [repair.x,repair.y]:
 					if (previous_station[i]<joint)!=(-hub.z<joint):
@@ -290,6 +308,7 @@ func _physics_process(dt):
 		# Let grass slow the last few centimetres per second in gear.
 		var fade = .12 if gear!=0 and throttle==0. else 1.
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
+		if road.terrain: resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
 		var longitudinal = (drive*0.5 if i<2 else 0) - resistance - clampf(speed_at_tire*2000,-1950,1950)*brake
 		var lateral = -v.dot(right)*min(3900,20600/max(1,abs(speed)))
 		var tire = (fwd*longitudinal + right*lateral).limit_length(grip*load_n)

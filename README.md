@@ -1,4 +1,4 @@
-# Camber • 0.3.3 The Fork
+# Camber • 0.3.4 Off the Pavement
 
 *The comfort of being inside a car when the world outside is cold.*
 
@@ -14,6 +14,16 @@ bin/run
 ```
 
 ![The Corolla at blue hour](docs/cockpit.png)
+
+## Off the Pavement
+
+In Ground, take The Fork and look for a dirt turn on your right after
+about 320 m of gravel. **K** parks just before the turn. In first gear
+or reverse, hold **Shift + W** for a light foot on the throttle.
+Follow the two ruts through mud, then cross the grass toward the firs.
+**I** shows what each tire is touching. [Drive notes](docs/milestones/03_BACKROADS.md#off-the-pavement)
+
+![The meadow at the end of the dirt road](docs/hollow.png)
 
 ## Try The Fork
 
@@ -89,6 +99,8 @@ behind you. Try turning the fan off for a moment.
 | Esc / middle click | Ease back to the selected driving camera |
 | 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
 | 9 | Switch drives and start a new trip |
+| K | In Ground, start just before the dirt turn. In photo mode, take a picture |
+| Shift + W | Feather the throttle in first or reverse in Ground |
 | I | Toggle tire and terrain readings in Ground |
 | T / Y | Original mile — first / second turnout. Ground — verge / meadow |
 | Backspace / Enter | Recover on the road / restart this drive |
@@ -98,7 +110,6 @@ behind you. Try turning the fan off for a moment.
 | V | Cycle Soft CRT (default), Heavy CRT and Clean |
 | H | Toggle controls |
 | G | Pause and enter the [free camera](docs/milestones/02_BLUE_HOUR.md#free-camera). Press G or Esc to return |
-| K | Save the view while using the free camera |
 
 To try a quick reversal, tap R and hold W for a moment to back up.
 Keep W down, press N and let the revs climb while rolling backward.
@@ -168,6 +179,7 @@ bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 bin/run --headless --fixed-fps 24 --script tests/ground.gd
 bin/run --headless --fixed-fps 120 --script tests/hillside.gd
 bin/run --headless --fixed-fps 24 --script tests/fork.gd
+bin/run --headless --fixed-fps 24 --script tests/hollow.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

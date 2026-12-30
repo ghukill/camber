@@ -15,8 +15,11 @@ uniform float warmth = 1.;
 uniform float wetness = 1.;
 uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
 uniform sampler2D town : repeat_disable,filter_linear;
+#include "tracks.gdshaderinc"
+varying vec4 soil;
 varying vec3 pos;
 void vertex(){
+	soil=CUSTOM0;
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 float lamps(vec3 v, vec3 a, bool high){
@@ -128,7 +131,15 @@ void fragment(){
 			turf=mix(turf,vec3(.13,.106,.081)*(.42+q),1.-smoothstep(.5,4.,pos.y));
 			float verge=clamp(COLOR.g+.52*(q-.5)*COLOR.g*(1.-COLOR.g),0.,1.);
 			verge=max(verge,branch*(1.-smoothstep(.06,.34,across))*smoothstep(.5,.74,field)*smoothstep(9.,23.,-t)*.82);
+			float press=print_at(p);
 			c=mix(c,turf*(ambient*(open_sky*brightness+.085)+tungsten*beam*.62),verge);
+			float loose=soil.x+soil.y+soil.z;
+			vec3 earth=mix(vec3(.092,.052,.031),vec3(.27,.148,.071),q)*(.52+.51*n+.48*fleck);
+			vec3 litter=mix(vec3(.084,.037,.013),vec3(.39,.174,.042),fleck*fleck+.34*n);
+			vec3 mud=earth*.38*light+sky*wetness*(.035+.45*reflection)*pool;
+			vec3 trail=(soil.x*earth+soil.y*litter)*light+soil.z*mud;
+			c=c*(1.-loose)+trail;
+			c*=1.-press*(.38*verge+.33*loose);
 		}
 		vec2 a=other_aim.xz;
 		vec2 dv=p-other.xz;

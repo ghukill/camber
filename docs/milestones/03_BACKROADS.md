@@ -39,12 +39,12 @@ Let each new camera angle and surface tell us what the car needs next.
 Use the wheel and suspension state we already have. Save the deeper tire
 and drivetrain work for [Contact Patch](04_CONTACT_PATCH.md).
 
-- [ ] Check the sedan’s proportions from a low orbit. Refine the period wheels,
+- [x] Check the sedan’s proportions from a low orbit. Refine the period wheels,
   glass, rubber seals, trim, panel gaps, lamps, badges and small imperfections.
-- [ ] Watch each wheel steer and travel independently in its arch. Show the
+- [x] Watch each wheel steer and travel independently in its arch. Show the
   loaded tire flattening against the ground, body roll in a turn, dive
   under braking and squat under power. Check the steering angles in a tight turn.
-- [ ] Watch cold exhaust drift away at idle and tall grass brush the underside.
+- [x] Watch cold exhaust drift away at idle and tall grass brush the underside.
 
 ## Look Around
 
@@ -79,7 +79,7 @@ Selecting a camera directly gives you its original view immediately.
 For the view below, press **4** and drag a little to the right. Watch
 the space above the tread change as you roll. The tire now has rain
 grooves, a rounded shoulder and a recessed wheel cover. The soft shadow
-follows the road. Tire deformation under load is still ahead.
+follows the road. In 0.3.4 the contact patch flattens with tire load.
 
 ![The left front tire crossing the gravel at walking pace](../front-wheel.png)
 
@@ -270,33 +270,66 @@ is on the descent, and by feel whether the ripples suit the wagon.
 
 ## Off the Pavement
 
-**0.3.4** · Next
+**0.3.4** · Playable
 
 *I remember how quiet it got. The grass brushed the underside of the car.
 Under the trees, the tires barely made a sound on the needles.*
 
-- [ ] Start with a short, connected drive from a paved shoulder onto gravel,
+- [x] Start with a short, connected drive from a paved shoulder onto gravel,
   packed dirt, a grassy meadow and a bed of pine needles. Let the driver
   leave the lane and find the way back without an automatic reset.
-- [ ] Sample the ground under each tire. Separate the shape of the ground
+- [x] Sample the ground under each tire. Separate the shape of the ground
   from its grip, rolling resistance, softness and sound. A smooth dirt track
   and a rutted dirt track should feel different in the same car.
-- [ ] Tune first gear for creeping at walking pace. Let grass bend beneath
+- [x] Tune first gear for creeping at walking pace. Let grass bend beneath
   the tires and brush the floorpan. Let twigs and needles soften the sound.
-- [ ] Give trunks, rocks, guardrails, fences and buildings solid edges.
+- [x] Give trunks, rocks, guardrails, fences and buildings solid edges.
   Small plants should yield. Try soft mud once the dry surfaces work.
-- [ ] Preserve the quiet. Use occasional ticks of gravel and the rustle of
+- [x] Preserve the quiet. Use occasional ticks of gravel and the rustle of
   grass between long stretches of engine and blower.
 
 **Drive** — Leave the highway at dusk. Cross a meadow in first gear, ease
 between two big firs and stop. Reverse along the tire tracks, then feel
 the car settle as all four wheels return to pavement.
 
+### A track through the hollow
+
+Start on [The Fork](#the-fork). About 320 m along the gravel, look
+right where the road curls north. **K** sets the car down just before
+the turn. Follow the dirt for about 150 m. Press **I** to watch the
+front wheels find the mud before the rears. The grass opens up beside
+a fence. Park between the two big firs beyond it.
+
+![The wagon brushing through tall grass](../hollow.png)
+
+Hold **Shift** with the accelerator in first or reverse to feather the
+throttle. Ease off or brake on a descent. Try backing out over your own
+tracks. Soft ground compresses with each loaded wheel. Marks last until
+you change landscapes or close the game. Grass bends beneath the car
+and stays lower in the tracks.
+
+Watch the tread flatten at a stop, then turn the steering from lock to
+lock. In Ground the inner front wheel turns a little farther. Use **8**
+to check the sedan’s rear glass, seals and sill. Look for the exhaust
+in the headlight spill of a passing car. Trunks, large boulders, the
+fence, the pump house and the short rail below the high bend are solid.
+Small stones, ferns and grass yield. These are simple collision shapes.
+
+```sh
+bin/run --headless --fixed-fps 24 --script tests/hollow.gd
+bin/run --fixed-fps 24 --script tests/hollow.gd -- --wagon
+```
+
+The test turns off the gravel under power, follows both ruts, checks
+tire contact and compaction, reverses on needles and inspects tire
+flex and steering. The rendered version saves the drive and low
+sedan views under `/private/tmp/camber-fork-*.png`.
+
 ### Ride reference
 
 The original Blue Hour undulations and repair heights are preserved in
 `Road.Ride.BACK_ROAD`. They give us a reference for a rough approach road.
-The meadow and needle bed still need their own ground and sound models.
+The hollow adds softer tire noise on needles and a quiet grass rustle.
 `Road.Ride.HIGHWAY` keeps the long grades, banking and gravel texture with
 much smaller pavement ripples. Both profiles use the same suspension.
 
@@ -307,7 +340,7 @@ and the automatic stop.
 
 ## The Climb
 
-**0.3.5** · Planned
+**0.3.5** · Next
 
 *There was a little snow under the trees on the uphill side. A few bends
 later we were following two dark tracks through white.*

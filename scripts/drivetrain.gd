@@ -101,13 +101,13 @@ func step(car,dt,brake):
 		for i in 4:
 			var hold = locked(i,car.rear_locked)
 			var speed = rolling[i]
-			var grip = capacity[i]
 			if hold: omega[i] = 0.
 			var force: Vector2
 			if hold:
 				# A cable holds until the tire breaks away, then it slides.
-				force = -Vector2(speed,cross_speed[i])*5200.
-				var limit = grip*lerpf(1.,ground[i][Tire.SLIDE]/ground[i][Tire.PEAK],smoothstep(.4,1.8,Vector2(speed,cross_speed[i]).length()))
+				var slide = Vector2(speed,cross_speed[i])
+				force = -slide*9000.
+				var limit = loads[i]*Tire.skid(ground[i],slide.length())
 				var magnitude = force.length()
 				if magnitude>limit*.78 and magnitude>0.:
 					var excess = (magnitude-.78*limit)/maxf(.01,.22*limit)

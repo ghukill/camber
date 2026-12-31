@@ -145,6 +145,7 @@ the throttle, never the game.
 - [x] A flat test pad with one Corolla per surface, and a hill.
 - [x] Part-throttle torque. The key is the whole pedal and answers quickly.
 - [x] Tires with their own curve for every surface.
+- [x] Weight. Tires bite at a crawl and skim at speed, and the body settles.
 - [ ] Body. Anti-roll bars, weight transfer and suspension.
 - [ ] One specification file per car.
 
@@ -167,28 +168,51 @@ is gone.
 
 | Six seconds from rest | 0.4, W held | Now, W held | Now, fluttered |
 | --- | ---: | ---: | ---: |
-| Gravel, 12% grade | 11 mph | 21 mph | 19 mph |
-| Snow, 12% grade | 7 mph | 15 mph | 19 mph |
-| Gravel, 18% grade | 4 mph | 9 mph | 13 mph |
-| Grass, 18% grade | 3 mph | 3 mph | 10 mph |
-| Snow, 18% grade | 1 mph | 4 mph | 13 mph |
+| Gravel, 12% grade | 11 mph | 20 mph | 19 mph |
+| Snow, 12% grade | 7 mph | 14 mph | 19 mph |
+| Gravel, 18% grade | 4 mph | 10 mph | 13 mph |
+| Grass, 18% grade | 3 mph | 5 mph | 10 mph |
+| Snow, 18% grade | 1 mph | 6 mph | 13 mph |
 
 Fluttered means W down for 0.2 s and up for 0.1 s, repeated without
-looking at the wheels. A driver who reacts can do better on gravel.
-On the real roads, W held for four seconds on the lower gravel went from
-10–12 mph to 15–16 mph, and on the upper snow from 5–6 mph to 10–11 mph.
+looking at the wheels.
 
-| Full braking from 40 km/h | 0.4 | Now | Measured cars, wheels sliding |
-| --- | ---: | ---: | ---: |
-| Gravel and dirt road | 0.50–0.55 g | 0.41 g | 0.35 g |
-| Dry grass | 0.46 g | 0.43 g | 0.36–0.38 g |
-| Snow | 0.38 g | 0.26 g | 0.20–0.25 g |
+### Weight
+
+The player described the car as a mathematical box sliding on plastic.
+Three things were behind it.
+
+- **One sliding grip at every speed.** A locked tire now bites hard at a
+  crawl, where the weight presses it into the ground, and skims as speed
+  builds. Half the bite is gone by 6 m/s. HOLD and SLIDE are the two ends.
+- **The car froze when it stopped.** The hold used to lock the body in the
+  middle of its dive. The tires now stay planted while the body swings over
+  them. From 20 mph the nose dips 2.2 degrees, rocks back 0.3 and rests.
+- **Perfectly smooth ground.** BUMP adds clumps and stones up to about 2 cm
+  that only the suspension feels. The visible mesh is unchanged.
+
+| Every brake on, 10 mph down a 30% grade | Before | Now |
+| --- | ---: | ---: |
+| Gravel | 12.2 m | 2.3 m |
+| Grass | 10.6 m | 2.2 m |
+| Snow | Did not stop in 6 s | 3.4 m |
+
+A quarter of the open grass and snow is steeper than 31%. On fourteen real
+slopes from 8% to 47%, the car stops from 10 mph within 4 m and holds.
+
+| Wheels locked at speed | Now, first second from 60 mph | Measured cars, whole stop from 40 km/h |
+| --- | ---: | ---: |
+| Gravel and dirt road | 0.43–0.45 g | 0.35 g |
+| Dry grass | 0.44 g | 0.36–0.38 g |
+| Snow | 0.30 g | 0.20–0.25 g |
 
 The measured values are from [Cenek, Jamieson and McLarin](https://saferroadsconference.com/wp-content/uploads/2016/05/Peter-Cenek-Frictional-Characteristics-Roadside-Grass-Types.pdf),
-who also reproduce Noon’s 1994 table. Those sliding values guided the
-SLIDE column. The grip under power and the digging are tuned for the
-drive and have no measured source. Snow assumes winter tires. The model leaves out the
-lag as a tire builds side force and the self-centring torque.
+who also reproduce Noon’s 1994 table. Their cars did grip better at walking
+pace, 0.42 g against 0.36 g on long dry grass. Ours goes much further, up to
+about 0.86 g, because it feels right on these hills. The grip under power,
+the digging and the bumps are tuned for the drive too. Snow assumes winter
+tires. The model leaves out the lag as a tire builds side force and the
+self-centring torque.
 
 ### Engine
 

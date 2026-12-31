@@ -41,6 +41,7 @@ var parked = true
 var finished = false
 var pending_pose
 var parked_pose
+var still = 0
 var test_driver = false
 var test_steer = 0.0
 var test_gas = 0.
@@ -115,6 +116,7 @@ func place(pose):
 		pending_pose.origin.y = center+.511/pending_pose.basis.y.y
 	for i in 4: previous_station[i] = -(pending_pose*HUBS[i]).z
 	parked_pose = null
+	still = 0
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	gear = 1
@@ -131,9 +133,10 @@ func place(pose):
 
 func can_rest(state):
 	if gear!=0 and throttle>0.: return false
-	if state.angular_velocity.length()>=.05: return false
+	# The body may still be rocking on its springs after a stop.
+	if state.angular_velocity.length()>=.6: return false
 	var velocity = state.linear_velocity.length()
-	if not road.terrain: return rear_locked and velocity<.09
+	if not road.terrain: return (rear_locked or braking) and velocity<.18
 	if velocity>=(.18 if braking or rear_locked else .085): return false
 	# No automatic hill hold for a free-rolling car in neutral.
 	if not braking and not rear_locked and (gear==0 or shift_time>0.): return false
@@ -168,7 +171,7 @@ func tire(i):
 	return Tire.surface(contacts[i],wheel_gravel[i],wheel_grass[i],unit.wetness)
 
 func tire_grip(i):
-	return tire(i)[Tire.PEAK]
+	return Tire.best(tire(i),0.)
 
 func _integrate_forces(state):
 	if pending_pose != null:
@@ -176,15 +179,20 @@ func _integrate_forces(state):
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO
 		pending_pose = null
-	# Static hold after the tires settle. Never pin a powered or sliding car.
+	# Static hold. The tires stay planted while the body swings over them and
+	# settles on its springs. Then rest. Never pin a powered or sliding car.
 	elif can_rest(state):
-		if parked_pose == null:
+		if still<18:
+			var heave = state.linear_velocity.dot(state.transform.basis.y)
+			still = still+1 if absf(heave)<.012 and state.angular_velocity.length()<.02 else 0
 			parked_pose = state.transform
-		state.transform = parked_pose
-		state.linear_velocity = Vector3.ZERO
-		state.angular_velocity = Vector3.ZERO
+		else:
+			state.transform = parked_pose
+			state.linear_velocity = Vector3.ZERO
+			state.angular_velocity = Vector3.ZERO
 	else:
 		parked_pose = null
+		still = 0
 
 func ratio(g):
 	return 3.32 if g == -1 else RATIOS[g]
@@ -276,10 +284,11 @@ func _physics_process(dt):
 			contacts[i] = contact
 			normal = contact.normal
 			contact.pressed = road.terrain.tracks.read(foot)
-			foot.y = contact.height-contact.sink()
-			length = ((hub-foot).dot(normal)-.29)/maxf(.4,basis.y.dot(normal))
 			wheel_grass[i] = contact.grass
 			wheel_gravel[i] = contact.gravel
+			unit.ground[i] = tire(i)
+			foot.y = contact.height-contact.sink()+Tire.bump(unit.ground[i],foot)
+			length = ((hub-foot).dot(normal)-.29)/maxf(.4,basis.y.dot(normal))
 			wheel_patch[i] = contact.patch
 		else:
 			var ground = road.height(hub)
@@ -287,6 +296,7 @@ func _physics_process(dt):
 			length = hub.y-ground-.29
 			wheel_gravel[i] = road.gravel(road.offset(hub))
 			wheel_patch[i] = road.repair_at(-hub.z).x
+			unit.ground[i] = tire(i)
 		var v = linear_velocity+angular_velocity.cross(arm-basis*center_of_mass-basis.y*0.48)
 		travel[i] = clampf(length,0.08,0.36)
 		var rate = v.dot(normal)
@@ -310,7 +320,6 @@ func _physics_process(dt):
 					if (previous_station[i]<joint)!=(-hub.z<joint):
 						seam_crossed.emit(i >> 1,abs(speed))
 		previous_station[i] = -hub.z
-		unit.ground[i] = tire(i)
 		unit.loads[i] = load_n
 		var speed_at_tire = v.dot(fwd)
 		var resistance = wheel_gravel[i]*55.*clampf(speed_at_tire,-1.,1.)
@@ -331,6 +340,3 @@ func _physics_process(dt):
 		var tire = headings[i]*unit.longitudinal[i]+right*unit.lateral[i]
 		apply_force(normals[i]*wheel_load[i]+tire,force_points[i])
 	if telemetry.file: telemetry.sample(self,dt,brake)
-	if brake and linear_velocity.length() < 0.12:
-		linear_velocity = Vector3.ZERO
-		angular_velocity *= 0.92

@@ -23,7 +23,8 @@ func review():
 	# stationary car should stay put in first when the grass can hold it.
 	for s in [125.,145.,165.,185.,205.]:
 		car.reset(s,31.)
-		await ticks(30)
+		# Let the body settle on its springs first.
+		await ticks(150)
 		var start = car.position
 		car.toggle_parking_brake()
 		await ticks(600)

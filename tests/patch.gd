@@ -48,8 +48,9 @@ func stop():
 
 func review():
 	if rendered: root.size = Vector2i(1440,810)
-	await ticks(36)
-	check(car.unit.omega.all(func(w): return absf(w)<.02),"Assisted clutch releases at idle")
+	# The wheels roll a hair while the body settles. They should then be still.
+	await ticks(120)
+	check(car.unit.clutch_nm==0. and car.unit.omega.all(func(w): return absf(w)<.002),"Assisted clutch releases at idle")
 	key(KEY_PERIOD)
 	var wet = await stop()
 	key(KEY_PERIOD)

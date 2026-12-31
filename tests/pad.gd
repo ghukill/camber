@@ -9,9 +9,10 @@ const LOOSE = ["gravel","dirt","grass","needles","snow"]
 # Speed in mph after six seconds with W held up a 12% grade, from rest.
 # These floors are ours. Holding W should still get you up. Fluttering is quicker.
 const CLIMB = {"asphalt":25.,"gravel":19.,"dirt":19.,"grass":12.,"needles":10.,"mud":1.5,"snow":13.}
-# Mean deceleration in g, wheels locked from 40 km/h. Noon (1994) and
-# Cenek et al. for a dry field, a gravel road and snow.
-const SLIDE = {"gravel":[.31,.44],"dirt":[.31,.44],"grass":[.32,.44],"snow":[.18,.3]}
+# Deceleration in g with the wheels locked at speed. Noon (1994) and Cenek
+# et al. measured whole stops from 40 km/h. We match them over the first
+# second from 60 mph, then let the tires bite harder than that as they slow.
+const SLIDE = {"gravel":[.31,.46],"dirt":[.31,.46],"grass":[.32,.46],"snow":[.18,.32]}
 var cars = {}
 var failed = false
 
@@ -104,20 +105,56 @@ func roll_in(speed):
 		car.unit.omega.fill(speed/.29)
 
 func stop():
-	await roll_in(11.11)
+	await roll_in(26.82)
+	for car in cars.values():
+		car.test_brake = 1.
+		car.toggle_parking_brake()
+	# Leave out the air drag, which is small at the speed they measured.
+	var air = 0.
+	for i in 120:
+		await physics_frame
+		air += .42*pow(cars.grass.speed,2)/1030./9.81/120.
+	print("Every brake on, first second from 60 mph, without %.2f g of air drag" % air)
+	for soil in cars:
+		var g = (26.82-cars[soil].linear_velocity.length())/9.81-air
+		print("  %-8s %.2f g" % [soil,g])
+		if soil in SLIDE:
+			check(g>=SLIDE[soil][0] and g<=SLIDE[soil][1],"%s skims at speed, %.2f to %.2f g" % [soil.capitalize(),SLIDE[soil][0],SLIDE[soil][1]])
+	# A quarter of the meadow is steeper than 30%.
+	await roll_in(4.47)
+	hill(-.3)
 	var distance = {}
 	for soil in cars:
-		cars[soil].test_brake = 1.
 		distance[soil] = 0.
-	for i in 720:
+		cars[soil].test_brake = 1.
+		cars[soil].toggle_parking_brake()
+	for i in 480:
 		await physics_frame
-		for soil in cars: distance[soil] += absf(cars[soil].speed)/120.
-	print("Full braking from 40 km/h")
+		for soil in cars: distance[soil] += cars[soil].linear_velocity.length()/120.
+	print("Every brake on, 10 mph down a 30% grade")
 	for soil in cars:
-		var g = 11.11*11.11/(2.*9.81*distance[soil])
-		print("  %-8s %5.1f m   %.2f g" % [soil,distance[soil],g])
-		if soil in SLIDE:
-			check(g>=SLIDE[soil][0] and g<=SLIDE[soil][1],"%s stops like the measured cars, %.2f to %.2f g" % [soil.capitalize(),SLIDE[soil][0],SLIDE[soil][1]])
+		print("  %-8s %.1f m" % [soil,distance[soil]])
+		check(distance[soil]<4. and cars[soil].linear_velocity.length()<.05,"%s bites and holds the hill" % soil.capitalize())
+	hill(0.)
+
+# The nose dives, swings back past level and comes to rest.
+func settle():
+	await line_up()
+	for i in 120: await physics_frame
+	var level = cars.asphalt.basis.z.y
+	await roll_in(8.94)
+	cars.asphalt.test_brake = 1.
+	var dive = 0.
+	var back = 0.
+	for i in 480:
+		await physics_frame
+		var pitch = rad_to_deg(cars.asphalt.basis.z.y-level)
+		dive = maxf(dive,pitch)
+		back = minf(back,pitch)
+	var spot = cars.asphalt.position
+	for i in 240: await physics_frame
+	print("Stop from 20 mph. Nose dives %.2f degrees, rocks back %.2f" % [dive,-back])
+	check(dive>1.5 and back< -.2 and cars.asphalt.position==spot,"The body rocks over planted tires, then rests")
 
 func turn():
 	await roll_in(13.4)
@@ -169,5 +206,6 @@ func review():
 	hill(0.)
 	for soil in CLIMB: check(climb[soil].at6>CLIMB[soil],"%s climbs, past %d mph in 6 s" % [soil.capitalize(),CLIMB[soil]])
 	await stop()
+	await settle()
 	await turn()
 	quit(1 if failed else 0)

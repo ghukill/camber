@@ -4,22 +4,26 @@ extends RefCounted
 # climbs to a peak, then settles to a sliding value. Pavement peaks early
 # and lets go. Loose ground builds slowly. A spinning tire bites at first,
 # then polishes the hole it dug. Lift, roll onto fresh ground and it bites again.
-enum {PEAK,SLIDE,SPIN,AT,SHAPE}
+enum {PEAK,SLIDE,SPIN,AT,SHAPE,HOLD,BUMP}
 # Best grip, grip when locked or sideways, grip once it has spun a while,
-# slip at the peak, and how sharply it builds (2 is the softest).
-const DRY = [1.,.8,.82,.13,2.2]
-const WET = [.8,.62,.64,.12,2.2]
-const GRAVEL = [.66,.35,.51,.27,3.4]
-const DIRT = [.69,.34,.53,.25,3.4]
-const GRASS = [.63,.35,.47,.25,3.2]
-const NEEDLES = [.6,.34,.45,.27,3.2]
-const MUD = [.56,.3,.44,.36,3.]
+# slip at the peak, and how sharply it builds (2 is the softest). Then the
+# grip of a locked tire at a crawl, with the weight of the car pressing it
+# into the ground, and the height in metres of bumps too small for the mesh.
+const DRY = [1.,.8,.82,.13,2.2,1.02,0.]
+const WET = [.8,.62,.64,.12,2.2,.84,0.]
+const GRAVEL = [.66,.35,.525,.27,3.4,.84,.006]
+const DIRT = [.69,.34,.545,.25,3.4,.88,.009]
+const GRASS = [.63,.35,.505,.25,3.2,.86,.014]
+const NEEDLES = [.6,.34,.475,.27,3.2,.82,.01]
+const MUD = [.56,.3,.46,.36,3.,.78,.009]
 # A Peninsula wagon wears winter tires.
-const SNOW = [.6,.22,.43,.3,3.2]
-const SLUSH = [.5,.2,.37,.32,3.]
+const SNOW = [.6,.22,.455,.3,3.2,.7,.006]
+const SLUSH = [.5,.2,.39,.32,3.,.6,.006]
 # Load on a tire of the parked car. Grip per newton fades a little above it.
 const LOAD = 2500.
 const SIDEWAYS = 1.15
+# Ground speed in m/s where a sliding tire has lost half its low-speed bite.
+const SKIM = 6.
 
 static func toward(a,b,weight):
 	for i in a.size(): a[i] = lerpf(a[i],b[i],weight)
@@ -33,8 +37,8 @@ static func surface(contact,gravel,grass,wetness):
 	if contact:
 		var loose = contact.loose()
 		if loose>.001:
-			var soil = [0.,0.,0.,0.,0.]
-			for i in 5: soil[i] = (DIRT[i]*contact.dirt+NEEDLES[i]*contact.needles+MUD[i]*contact.mud)/loose
+			var soil = DIRT.duplicate()
+			for i in soil.size(): soil[i] = (DIRT[i]*contact.dirt+NEEDLES[i]*contact.needles+MUD[i]*contact.mud)/loose
 			toward(mix,soil,minf(loose,1.))
 		var cover = contact.cover_fraction()
 		if cover>0.:
@@ -44,30 +48,52 @@ static func surface(contact,gravel,grass,wetness):
 			for i in [PEAK,SLIDE,SPIN]: mix[i] *= 1.-.13*cover*contact.pressed
 	return mix
 
+# How firmly the car sits on the ground, from 1 at rest toward 0 at speed.
+# Slow tires press in and key to it. Fast ones skim over the top.
+static func settled(speed):
+	return 1./(1.+speed*speed/(SKIM*SKIM))
+
+# Grip of a locked tire at this speed, and the most it can reach first.
+static func skid(on,speed):
+	return lerpf(on[SLIDE],on[HOLD],settled(speed))
+
+static func best(on,speed):
+	return lerpf(on[PEAK],maxf(on[PEAK],on[HOLD]*1.04),settled(speed))
+
+# Clumps, stones and washboard under one wheel. Fixed in the world, so the
+# front and rear tires meet the same bump.
+static func bump(on,p):
+	if on[BUMP]<=0.: return 0.
+	var lumps = sin(p.x*4.1+1.9*sin(p.z*.83))*sin(p.z*3.7+1.6*sin(p.x*1.07))
+	return on[BUMP]*(lumps+.6*sin(p.x*1.63-p.z*1.21)*cos(p.z*1.93+p.x*.47))
+
 # Force along and across the tread, in newtons. Speeds are at the contact
 # patch, with along positive forward and tread the speed of the rubber.
 # Dug runs from 0 on fresh ground to 1 in a polished hole.
 static func force(on,load_n,along,across,tread,dug):
 	if load_n<=0.: return Vector2.ZERO
-	var peak = load_n*on[PEAK]*clampf(1.-.07*(load_n/LOAD-1.),.78,1.07)
+	var weight = load_n*clampf(1.-.07*(load_n/LOAD-1.),.78,1.07)
 	# The floor keeps the last walking pace steady, and a hard landing stable.
-	var pace = maxf(maxf(absf(along),absf(tread)),maxf(2.8,peak*.00086))
+	var pace = maxf(maxf(absf(along),absf(tread)),maxf(2.8,weight*on[PEAK]*.00086))
 	var slip = Vector2(tread-along,-across/SIDEWAYS)/(pace*on[AT])
 	var amount = slip.length()
 	if amount<.00001: return Vector2.ZERO
 	var direction = slip/amount
-	var pull
+	var speed = Vector2(along,across).length()
+	# Power along the tread tears at the surface, so it gets less of the bite
+	# that weight gives a rolling, braking or sideways tire.
+	var driven = smoothstep(0.,.16,(absf(tread)-absf(along))/pace)*direction.x*direction.x
+	var sit = settled(speed)
+	var firm = lerpf(on[PEAK],maxf(on[PEAK],on[HOLD]*1.04),sit)
+	var fresh = lerpf(on[PEAK],firm,.1)
+	var peak = weight*lerpf(firm,fresh,driven)
 	if amount<1.:
-		pull = peak*on[SHAPE]*amount/(1.+amount*(amount+on[SHAPE]-2.))
-	else:
-		# Only power along the tread bites. Sliding sideways never does.
-		var driven = smoothstep(0.,.5,(absf(tread)-absf(along))/pace)*direction.x*direction.x
-		var settled = lerpf(on[SLIDE],lerpf(on[PEAK],on[SPIN],dug),driven)/on[PEAK]
-		pull = peak*lerpf(1.,settled,smoothstep(1.,minf(4.5,.95/on[AT]),amount))
-	return direction*pull
+		return direction*peak*on[SHAPE]*amount/(1.+amount*(amount+on[SHAPE]-2.))
+	var after = weight*lerpf(lerpf(on[SLIDE],on[HOLD],sit),lerpf(fresh,on[SPIN],dug),driven)
+	return direction*lerpf(peak,after,smoothstep(1.,minf(4.5,.95/on[AT]),amount))
 
 # How the ground under one tire changes over dt. Spinning polishes it, and
 # rolling forward finds fresh ground, even while the tire still spins.
 static func wear(dug,along,tread,dt):
 	var spin = smoothstep(.8,4.,absf(tread-along))
-	return clampf(dug+dt*(3.2*spin-.11*absf(along)-(1.-spin)*(2.5+absf(along))),0.,1.)
+	return clampf(dug+dt*(3.8*spin-.11*absf(along)-(1.-spin)*(2.5+absf(along))),0.,1.)

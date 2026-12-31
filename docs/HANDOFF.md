@@ -40,8 +40,11 @@ pass is merged. Its levels were measured and nobody has judged it by ear
 yet. Get the player’s impressions before building key off. Keep the fan low
 and steady.
 
-Next, the player wants to build a second car. Start from
-[Cars and the map](#cars-and-the-map).
+The second car is in, a [1983 AMC Eagle wagon](EAGLE.md). The game is
+becoming a catalog of cars the player has owned, so model the real car from
+their photos. The Corolla is now their white wagon and the red sedan is
+gone. Next, get the player’s impressions of how the Eagle drives and sounds.
+See [Cars and the map](#cars-and-the-map).
 
 ## First drive in a fresh session
 
@@ -69,11 +72,34 @@ See [controls](../README.md#take-the-corolla-out).
   sounds and how much the cabin muffles. The spec names it in `voice`.
   `scripts/scrub.gd` makes the tire warnings for every car. It skips the
   cabin muffling on purpose, so you can hear grip going.
-- The dash in `scripts/cabin.gd`, the winter tires on snow and the key that
-  swaps bodies are still the Corolla’s. Choosing a car has no key yet.
+- `garage` in `scripts/mile.gd` lists the cars. **8** steps through them and
+  keeps the place, heading and trip. The spec names its `body`, `dash` and
+  `voice`. `scripts/cabin.gd` has the windshield, mirror and guides that
+  every dash extends. `corolla_dash.gd` follows a photo of the real one.
+- `scripts/body.gd` has the shared tools for drawing a body from outline
+  tables. `scripts/sedan.gd` is only the passing traffic now.
+- The Eagle’s 4WD is an open center differential with a viscous coupling, in
+  `scripts/drivetrain.gd`. It is hardware, not traction control. **Y** calls
+  `select_drive()`, which only answers when stopped.
+- `burden` in `scripts/drive.gd` scales drag and thumps for heavier cars. It
+  is 1 for the Corolla, whose drive is unchanged from `4b25fa8` until you
+  touch the brake.
 - `scripts/map.gd` paints the sheet from terrain heights, ground cover and
   the trees that were planted, so it follows any change to the land. It
   paints on a worker thread. Add place names in `places`.
+
+## Brakes
+
+After driving both cars the player asked for harder, slightly less slidy
+stops, with the handbrake and lockups still whipping the tail around.
+
+- `PLOW` and `GRAB` in `scripts/tire.gd` give a wheel under the foot brake
+  more bite at town speeds. It fades out toward highway speed. `REAR_BITE`
+  in `scripts/drivetrain.gd` gives the back tires less, so they skate.
+- The handbrake has its own path and gets none of it.
+- From 20 mph the Corolla stops in .79 s on asphalt, .83 on gravel and .97
+  on snow. Those were .93, 1.21 and 1.54.
+- `slam()` in `tests/pad.gd` checks the stops and the lockup.
 
 ## Contact Patch checkpoint
 
@@ -143,7 +169,7 @@ in first or reverse on soft ground.
 - `scripts/backroads.gd` builds grass, litter, the pump house, fencing,
   boulders and the overlook rail. Collision uses simple boxes. Ground’s
   steering differentiates the inside wheel. The tire shader and idle
-  vapor are shared by the sedan and wagon.
+  vapor are shared by both cars.
 
 ## The Fork checkpoint
 
@@ -191,15 +217,9 @@ moving slide. The exact spot from the player’s screenshot is unknown.
 
 ## Long Roof checkpoint
 
-**8** toggles the ivory wagon and red sedan without changing the driving
-state or camera. The choice lasts for the session. `bin/run -- --wagon`
-starts in the wagon. Plain `bin/run` retains the sedan for comparison.
-
-`scripts/wagon.gd` extends `scripts/sedan.gd` with its own roof, glass,
-rack, hatch and rear lamps. `shaders/ivory.gdshader` adds road spray.
-Both bodies are children of the same car. Animate the active `game.body`
-when changing the wheel or surface model. The rear wiper is decorative.
-Both bodies use the same 0.4 weight distribution and spring rates.
+The first white wagon was an invented one with a roof rack, swapped with a
+red sedan. Both are gone. `scripts/cars/corolla_body.gd` replaced them. The
+old wagon is in the history as `scripts/wagon.gd`.
 
 ## Where Look Around left off
 
@@ -208,7 +228,7 @@ Both bodies use the same 0.4 weight distribution and spring rates.
   Right-drag orbits from exterior mounts. Scroll adjusts distance and
   **Esc** or middle click recenters. Terrain height keeps
   the lens clear.
-- `scripts/sedan.gd` draws the new tires, wheel covers and exhaust tip.
+- `scripts/body.gd` draws the tires, wheel covers and exhaust tip.
   `shaders/surface.gdshader` shades the road beneath the car and wheels.
   The visual contact patch flattens under load. Highway grades are unchanged.
 - The exterior uses spatial sources for the engine, intake, exhaust,
@@ -241,8 +261,8 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All eighteen [headless checks](../README.md#development) passed, including
-the parked idle, a second car from its own numbers, both bodies on the meadow, the gentle slope hold,
+All nineteen [headless checks](../README.md#development) passed, including
+the parked idle, a second car from its own numbers, both cars on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.

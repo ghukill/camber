@@ -4,7 +4,7 @@ extends RefCounted
 # and names it in its specification.
 # scripts/audio.gd keeps the road, trees and traffic, which every car shares.
 const ENGINE = Vector3(0,.08,-1.48)
-const PIPE = Vector3(-.51,-.29,2.16)
+const PIPE = Vector3(.5,-.29,2.13)
 # Loops are drawn at this engine speed, then pitched to follow the crank.
 const LOOP_RPM = 1200.
 const LOOPS = ["motor","intake","valves","exhaust","fan","bearing"]

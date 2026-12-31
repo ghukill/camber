@@ -63,7 +63,7 @@ func handle(event,game):
 func pivot(game):
 	# Wheel view follows the axle as the body rises and falls around it.
 	if game.mode == 3:
-		return game.car.to_global(Vector3(0,-.215,-1.22))
+		return game.car.to_global(Vector3(0,-.215,game.car.spec.hubs[0].z))
 	return game.car.to_global(Vector3(0,.04,0))
 
 func begin(game):

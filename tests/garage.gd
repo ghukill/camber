@@ -1,0 +1,129 @@
+extends SceneTree
+
+var game
+var failed = false
+var rendered = DisplayServer.get_name()!="headless"
+
+func _initialize():
+	game = preload("res://mile.tscn").instantiate()
+	root.add_child(game)
+	review.call_deferred()
+
+func tap(code):
+	for down in [true,false]:
+		var e = InputEventKey.new()
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+
+func park(s,side):
+	game.car.reset(s,side)
+	game.last_turnout = -300.
+	game.passing = false
+	game.traffic = s+190.
+
+func frames(count=5):
+	for i in count: await process_frame
+
+func check(ok,what):
+	print("PASS " if ok else "FAIL ",what)
+	if not ok: failed = true
+
+func view(label,yaw,pitch,distance):
+	var look = game.look
+	look.active = true
+	look.desired_yaw = yaw
+	look.desired_pitch = pitch
+	look.desired_distance = distance
+	await frames(36)
+	if rendered:
+		await RenderingServer.frame_post_draw
+		var path = "/private/tmp/camber-garage-"+label+".png"
+		check(root.get_texture().get_image().save_png(path)==OK,path)
+
+func review():
+	if rendered: root.size = Vector2i(1440,810)
+	await frames()
+	var corolla = game.bodies[0]
+	var eagle = game.bodies[1]
+	check(game.car.spec.name==("Eagle" if "--eagle" in OS.get_cmdline_user_args() else "Corolla"),"Launch car")
+	if game.chosen==1: tap(KEY_8)
+	await frames()
+	check(not corolla.visible and not eagle.visible,"Cabin hides both exteriors")
+	check(game.dashes[0].visible and not game.dashes[1].visible,"Corolla dash")
+	park(148.,4.69)
+	tap(KEY_2)
+	game.mood.message_until = 0
+	await frames()
+	check(corolla.visible and not eagle.visible and corolla.tails.size()==2 and corolla.fronts.size()==2,"Only the Corolla is out")
+	for n in 2:
+		var title = game.car.spec.name.to_lower()
+		await view(title+"-quarter",-1.03,.16,4.73)
+		await view(title+"-side",-PI/2,.033,4.68)
+		await view(title+"-hatch",-.13,.118,3.83)
+		game.mood.cycle(game.coast)
+		game.mood.message_until = 0
+		await view(title+"-night",-.69,.12,4.9)
+		for i in 2: game.mood.cycle(game.coast)
+		game.mood.message_until = 0
+		if n: break
+		var spot = game.car.position
+		var facing = -game.car.basis.z
+		tap(KEY_8)
+		await frames(20)
+		var car = game.car
+		check(game.chosen==1 and eagle.visible and not corolla.visible,"8 brings out the Eagle")
+		check(Vector2(car.position.x-spot.x,car.position.z-spot.z).length()<.2 and facing.dot(-car.basis.z)>.995,"Same spot, same way round")
+		check(car.mass==1556. and car.parked and car.unit.four,"With its own numbers, parked, in 4WD")
+		check(game.sound.voice.get_script().resource_path==car.spec.voice,"And its own voice")
+		check(eagle.tails.size()==2 and eagle.fronts.size()==4,"Four headlights")
+	var car = game.car
+	# The switch wants a standstill.
+	tap(KEY_Y)
+	check(not car.unit.four and car.unit.driven==[2,3],"Y selects 2WD")
+	car.test_driver = true
+	car.test_gas = .6
+	await frames(90)
+	tap(KEY_Y)
+	check(car.speed>1. and not car.unit.four,"Not on the move")
+	car.test_gas = 0.
+	car.test_brake = 1.
+	tap(KEY_L)
+	await frames(4)
+	check(eagle.tails[0].material_override.emission_energy_multiplier==5. and not eagle.fronts[0].material_override.emission_enabled,"Brake and headlight states follow the car")
+	# process_frame fires before the camera and wheel animation. Sample
+	# after that pass and before the next pair of 120 Hz physics ticks.
+	await physics_frame
+	check(is_equal_approx(eagle.wheels[0].position.y,-car.travel[0]),"Suspension travel reaches the wheels")
+	for i in 240:
+		await physics_frame
+		if absf(car.speed)<.1: break
+	tap(KEY_Y)
+	check(car.unit.four,"Back to 4WD once stopped")
+	tap(KEY_ENTER)
+	await frames()
+	check(game.chosen==1 and game.body==eagle,"Restart keeps the car")
+	tap(KEY_1)
+	await frames()
+	check(game.dashes[1].visible and not game.dashes[0].visible,"Eagle dash")
+	tap(KEY_G)
+	await frames()
+	check(game.free_camera.active and eagle.visible and not corolla.visible,"Photo camera uses the current body")
+	tap(KEY_G)
+	await frames()
+	check(not eagle.visible and not corolla.visible,"Cabin restored")
+	tap(KEY_8)
+	await frames()
+	check(game.car.mass==1030. and game.car.unit.driven==[0,1] and not game.car.unit.four,"The Corolla comes back as it was")
+	tap(KEY_Y)
+	check(not game.car.unit.four,"It has no switch")
+	# Trading cars upside down puts the next one back on its wheels.
+	game.car.place(Transform3D(game.car.basis,game.car.position))
+	await frames()
+	game.car.pending_pose = null
+	game.car.transform = Transform3D(game.car.basis.rotated(game.car.basis.z,PI),game.car.position+Vector3.UP)
+	tap(KEY_8)
+	await frames(20)
+	check(game.car.basis.y.y>.9,"Never hands you a car on its roof")
+	quit(1 if failed else 0)

@@ -67,7 +67,7 @@ static func levels(car):
 		var soil = car.contacts[i]
 		var loose = clampf(car.wheel_gravel[i]+car.wheel_grass[i],0.,1.)
 		if soil: loose = clampf(loose+soil.loose()+soil.cover_fraction(),0.,1.)
-		var weight = clampf(load_n/4500.,.2,1.)*moving
+		var weight = clampf(load_n/(4500.*car.burden),.2,1.)*moving
 		out.x += weight*(1.-loose)*smoothstep(.6,.95,used)
 		out.y += weight*(1.-loose)*smoothstep(1.4,5.,slide)
 		out.z += weight*loose*maxf(smoothstep(.7,5.,slide),.3*smoothstep(.7,1.,used))
@@ -91,6 +91,7 @@ func update(game,dt):
 	for axle in 2:
 		landed[axle] = maxf(0.,landed[axle]-dt)
 		var hit = maxf(car.wheel_load[axle*2],car.wheel_load[axle*2+1])
+		hit /= car.burden
 		if hit>6300. and landed[axle]==0. and absf(car.speed)>1.5:
 			game.sound.hit_seam(axle,clampf((hit-4800.)*.006,0.,29.))
 			landed[axle] = .25

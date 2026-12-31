@@ -21,7 +21,7 @@ lift and a gravel stop. Each should feel distinct through the chassis.
 
 ## One stretch, four ways
 
-Start with `bin/run -- --wagon`. Leave shift assist on for a first drive.
+Start with `bin/run`. Leave shift assist on for a first drive.
 Use **I** on either landscape to open the contact panel. On Ground the
 panel also shows snow depth, height and slope.
 
@@ -97,7 +97,7 @@ The panel shows REC while the recorder is running.
 
 ```sh
 bin/run --headless --fixed-fps 24 --script tests/contact.gd
-bin/run --fixed-fps 60 --script tests/patch.gd -- --wagon
+bin/run --fixed-fps 60 --script tests/patch.gd
 bin/run --script tests/analog.gd
 bin/run --headless --fixed-fps 120 --script tests/ride.gd
 ```

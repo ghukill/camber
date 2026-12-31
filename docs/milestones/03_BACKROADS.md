@@ -114,6 +114,10 @@ and speakers. The camera can still pass through roadside props.
 
 ![An ivory Corolla wagon at the first turnout](../long-roof.png)
 
+*This wagon and the red sedan have since given way to the player’s own
+Corolla. **8** now changes cars, and `tests/garage.gd` replaced the check
+below. The rest describes the original study.*
+
 Press **8** to compare the wagon and sedan in the same light. The long
 roof carries a slim rack. The rear glass has heater wires and a parked
 wiper. The ivory paint picks up a little road spray below the door strips.
@@ -152,7 +156,7 @@ road facing the other way. Check all four contact points from outside.
 
 ### Take the turn
 
-Start with `bin/run -- --ground --wagon` or press **9** on the original
+Start with `bin/run` or press **9** on the original
 mile. The highway bends left. Look for the grass opening up to the right.
 Ease across the white line and listen for the gravel to fall quiet.
 The grass moves in the wind and gives way under the car. The visible
@@ -195,7 +199,7 @@ Steeper slopes can still overcome the available resistance.
 ```sh
 bin/run --headless --fixed-fps 24 --script tests/ground.gd
 bin/run --headless --fixed-fps 120 --script tests/hillside.gd
-bin/run --fixed-fps 24 --script tests/ground.gd -- --wagon --drive
+bin/run --fixed-fps 24 --script tests/ground.gd -- --drive
 ```
 
 The headless drive compares tire samples with rendered triangles, brakes
@@ -224,7 +228,7 @@ the pavement reappears and see if you know where you are.
 
 ### The long way back
 
-Start with `bin/run -- --ground --wagon`. Keep the low beams on.
+Start with `bin/run`. Keep the low beams on.
 About 70 metres in, the white line breaks across the road to your left.
 Ease off and look for the two faint tire tracks climbing away from you.
 Watch for an oncoming car before you cross the yellow lines.
@@ -256,7 +260,7 @@ recovers there if you get stuck.
 
 ```sh
 bin/run --headless --fixed-fps 24 --script tests/fork.gd
-bin/run --fixed-fps 24 --script tests/fork.gd -- --wagon --drive
+bin/run --fixed-fps 24 --script tests/fork.gd -- --drive
 ```
 
 The survey checks pavement heights, gravel coverage under both tire
@@ -321,7 +325,7 @@ Small stones, ferns and grass yield. These are simple collision shapes.
 
 ```sh
 bin/run --headless --fixed-fps 24 --script tests/hollow.gd
-bin/run --fixed-fps 24 --script tests/hollow.gd -- --wagon
+bin/run --fixed-fps 24 --script tests/hollow.gd
 ```
 
 The test turns off the gravel under power, follows both ruts, checks
@@ -369,7 +373,7 @@ if we build the real route.
 
 ### The first snow
 
-Run `bin/run -- --ground --wagon`. Take the first left. Pass the dirt
+Run `bin/run`. Take the first left. Pass the dirt
 turn on the right and keep going for another 150 m. At about 468 m
 along The Fork, take the narrow left. The loose gravel packs down to
 dark pavement. This is a fictional climb, with the change in climate
@@ -412,8 +416,8 @@ first. **K** takes a photo when the free camera is active.
 
 ```sh
 bin/run --headless --fixed-fps 24 --script tests/climb.gd
-bin/run --fixed-fps 24 --script tests/climb.gd -- --wagon --drive
-bin/run --script tests/performance.gd -- --ground --wagon
+bin/run --fixed-fps 24 --script tests/climb.gd -- --drive
+bin/run --script tests/performance.gd
 ```
 
 The first two checks survey snow over pavement, gravel and grass, test

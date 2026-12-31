@@ -52,8 +52,8 @@ turnout on the original mile, blower on 2, with no traffic passing.
 It names its loops, draws them, places the engine and exhaust, sets the
 balance and says how much the cabin muffles. `scripts/audio.gd` keeps the
 road, trees and traffic. For a new car, copy the voice, change it and
-name it in that car’s specification. `sound.tune()` swaps voices. The sedan
-and wagon share one.
+name it in that car’s specification. `sound.tune()` swaps voices.
+`scripts/cars/eagle_voice.gd` is the second one, a slow inline six.
 
 ## Next
 

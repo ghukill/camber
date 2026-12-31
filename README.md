@@ -79,11 +79,25 @@ Stop with two wheels on the grass. **I** shows each tire’s surface,
 suspension travel and load.
 Try looking back toward the highway while a car goes by.
 
-## Sedan or wagon
+## Two cars
 
-Press **8** to swap the red sedan for the [ivory wagon](docs/milestones/03_BACKROADS.md#long-roof)
-and back again. Both use the same Corolla physics. To launch directly in the
-wagon, run `bin/run -- --wagon`.
+Press **8** to change cars where you are. The next one is parked in the
+same spot, facing the same way.
+
+- **Corolla.** The white wagon with black bumpers, on mesh wheels, with
+  mudflaps. Front-wheel drive and a custom six-speed.
+- **Eagle.** A 1983 AMC Eagle wagon, cream over copper brown. A slow-turning
+  six, a five-speed and a switch for two or four driven wheels. It is
+  heavier, leans more and lets go of the pavement sooner.
+
+The Eagle starts in 4WD. Stop and press **Y** for 2WD, which drives only the
+back wheels, or to go back. Try the climb in the snow both ways. To launch
+directly in it, run `bin/run -- --eagle`. The factory figures are in the
+[Eagle notes](docs/EAGLE.md).
+
+![The Eagle on the shoulder](docs/eagle.png)
+
+![The Corolla in the same spot](docs/corolla.png)
 
 Try [Look Around](docs/milestones/03_BACKROADS.md#look-around) with **2** for
 chase. Right-drag around the car, scroll closer and release to hold the view.
@@ -109,7 +123,8 @@ Try turning the fan off for a moment.
 | F / L / J | Cycle blower / toggle lights / switch low and high beams |
 | Z / X | Hold to look left / right in the cabin |
 | C | Cycle cameras |
-| 8 | Swap wagon and sedan without interrupting the drive |
+| 8 | Change cars in place, parked and with the trip kept |
+| Y | In the Eagle, switch between 2WD and 4WD while stopped |
 | Right drag | Orbit in exterior views, or glance left or right in the cabin |
 | Scroll outside | Move closer or farther away |
 | Esc / middle click | Ease back to the selected driving camera |
@@ -181,14 +196,13 @@ handling checks. [Warm Idle](docs/milestones/05_WARM_IDLE.md) is in progress.
 The main scene assembles its contents at runtime. Start at
 `scripts/mile.gd`. The highway is in `scripts/road.gd`, vehicle dynamics
 in `scripts/drive.gd`, grip for each surface in `scripts/tire.gd`, and
-scenery in `scripts/coast.gd` and `scripts/meadow.gd`. The Corolla’s own
-numbers are in `scripts/cars/corolla.gd`. To start another car, copy that
-file. The map is in `scripts/map.gd`. The highway junctions are in
+scenery in `scripts/coast.gd` and `scripts/meadow.gd`. Each car has a
+specification, a body and a voice in `scripts/cars/`. To start another car,
+copy its specification and add it to `garage` in `scripts/mile.gd`. The map is in `scripts/map.gd`. The highway junctions are in
 `scripts/branch.gd`, the gravel curve in `scripts/fork.gd` and the shared
 terrain in `scripts/ground.gd`.
 The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.
-Shared sound is in `scripts/audio.gd` and the Corolla’s own in
-`scripts/cars/corolla_voice.gd`.
+Shared sound is in `scripts/audio.gd`.
 The following checks run from the project directory using the launcher.
 
 ```sh
@@ -196,7 +210,8 @@ bin/run --headless --fixed-fps 24 --script tests/drive.gd
 bin/run --headless --fixed-fps 120 --script tests/controls.gd
 bin/run --headless --fixed-fps 120 --script tests/forest.gd
 bin/run --headless --fixed-fps 60 --script tests/look_around.gd
-bin/run --headless --fixed-fps 60 --script tests/long_roof.gd
+bin/run --headless --fixed-fps 60 --script tests/garage.gd
+bin/run --headless --fixed-fps 24 --script tests/eagle.gd
 bin/run --headless --fixed-fps 24 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 bin/run --headless --fixed-fps 24 --script tests/ground.gd

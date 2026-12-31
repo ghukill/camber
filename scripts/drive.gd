@@ -6,6 +6,8 @@ const GRASS_RESISTANCE = 120.
 const GRASS_BREAKAWAY = 145.
 # The numbers for this car. See scripts/cars.
 var spec = preload("res://scripts/cars/corolla.gd").new()
+# A heavier car sinks in and drags more. The Corolla is 1.
+var burden = 1.
 var road
 var controls = preload("res://scripts/analog.gd").new()
 var telemetry = preload("res://scripts/telemetry.gd").new()
@@ -51,6 +53,7 @@ func setup(track,car_spec=null):
 	road = track
 	if car_spec: spec = car_spec
 	unit.setup(spec)
+	burden = spec.tire_load/Tire.LOAD
 	mass = spec.mass
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = spec.center_of_mass
@@ -109,7 +112,7 @@ func place(pose):
 	var forward = (corners[0]+corners[1]-corners[2]-corners[3]).normalized()
 	var side = (corners[1]+corners[3]-corners[0]-corners[2]).normalized()
 	pending_pose.basis = Basis.looking_at(forward,side.cross(forward).normalized())
-	pending_pose.origin.y = center+.511/pending_pose.basis.y.y
+	pending_pose.origin.y = center+spec.stance/pending_pose.basis.y.y
 	for i in 4: previous_station[i] = -(pending_pose*spec.hubs[i]).z
 	parked_pose = null
 	still = 0
@@ -144,7 +147,7 @@ func can_rest(state):
 		var capacity = tire_grip(i)*wheel_load[i]
 		grip += capacity
 		if unit.locked(i,true): rear_grip += capacity
-		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i]+contacts[i].drag()+settling(i,0.))
+		rolling += minf(capacity,(GRASS_BREAKAWAY*wheel_grass[i]+contacts[i].drag())*burden+settling(i,0.))
 	var normal = support.normalized()
 	var downhill = state.total_gravity.slide(normal)*mass
 	if downhill.length()>grip: return false
@@ -169,7 +172,15 @@ func wheel_steer(i):
 	return atan2(spec.wheelbase*tan(steer),spec.wheelbase-signf(spec.hubs[i].x)*spec.half_track*tan(steer))
 
 func tire(i):
-	return Tire.surface(contacts[i],wheel_gravel[i],wheel_grass[i],unit.wetness)
+	var on = Tire.surface(contacts[i],wheel_gravel[i],wheel_grass[i],unit.wetness)
+	# How well this car's own tires hold pavement. Loose ground is the limit
+	# everywhere else.
+	if spec.paved_grip!=1.:
+		var loose = wheel_gravel[i]+wheel_grass[i]
+		if contacts[i]: loose += contacts[i].loose()+contacts[i].cover_fraction()
+		var hold = lerpf(spec.paved_grip,1.,clampf(loose,0.,1.))
+		for k in [Tire.PEAK,Tire.SLIDE,Tire.SPIN,Tire.HOLD]: on[k] *= hold
+	return on
 
 func tire_grip(i):
 	return Tire.best(tire(i),0.)
@@ -202,6 +213,12 @@ func toggle_parking_brake():
 	launch_hold = false
 	parked = not parked
 
+# The front axle joins or drops out only at a standstill.
+func select_drive():
+	if not spec.four_wheel or absf(speed)>.5: return false
+	unit.select(not unit.four)
+	return true
+
 func shift(g):
 	if g < -1 or g >= spec.ratios.size() or g == gear: return
 	# A new selection interrupts the clutch, even during a previous shift.
@@ -216,15 +233,15 @@ func _physics_process(dt):
 	var s = -position.z
 	var side = road.offset(position)
 	trip_metres += absf(speed)*dt
-	apply_central_force(road.terrain.edge_force(position,linear_velocity))
+	apply_central_force(road.terrain.edge_force(position,linear_velocity)*burden)
 	# Rest on the roof after a roll. Recovery is explicitly requested.
 	if basis.y.y<.35:
 		var clearance = position.y-road.height(position)
 		wheel_load.fill(0.)
 		if clearance<1.:
-			apply_central_force(Vector3.UP*maxf(0.,(.93-clearance)*90000.-linear_velocity.y*11500.))
-			apply_central_force(-Vector3(linear_velocity.x,0,linear_velocity.z)*3300.)
-			apply_torque(-angular_velocity*3100.)
+			apply_central_force(Vector3.UP*maxf(0.,(.93-clearance)*90000.-linear_velocity.y*11500.)*burden)
+			apply_central_force(-Vector3(linear_velocity.x,0,linear_velocity.z)*3300.*burden)
+			apply_torque(-angular_velocity*3100.*burden)
 		return
 	var gas = float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var brake = float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
@@ -298,8 +315,8 @@ func _physics_process(dt):
 		var spring = spec.springs[i]
 		var damping = (spec.bump_damping if rate<0. else spec.rebound_damping)*spec.damping[i]
 		var lean = .5*(travel[i^1]-travel[i])
-		var squash = spec.spring_length-travel[i]-spec.lean*lean-spec.dive*(pitch if i<2 else -pitch)
-		var load_n = clampf(squash*spring-damping*rate,0.,8500.)
+		var squash = spec.spring_length-travel[i]-spec.lean[i>>1]*lean-spec.dive*(pitch if i<2 else -pitch)
+		var load_n = clampf(squash*spring-damping*rate,0.,spec.load_limit)
 		if length>spec.travel_limits[1]: load_n = 0.
 		elif length<spec.travel_limits[0]: load_n += minf(25000.,(spec.travel_limits[0]-length)*spec.bump_stop)
 		wheel_load[i] = load_n
@@ -323,9 +340,10 @@ func _physics_process(dt):
 		var fade = .12 if gear!=0 and throttle==0. else 1.
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
 		resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
+		resistance *= burden
 		resistance += settling(i,speed_at_tire)*clampf(speed_at_tire/.06,-1.,1.)
 		headings[i] = fwd
-		force_points[i] = arm-basis.y*.5
+		force_points[i] = arm-basis.y*spec.pull_height
 		unit.rolling[i] = speed_at_tire
 		unit.cross_speed[i] = v.dot(right)
 		unit.capacity[i] = unit.ground[i][Tire.PEAK]*load_n

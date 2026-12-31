@@ -5,10 +5,16 @@ extends RefCounted
 # Resolve the small rotating masses faster than the 120 Hz chassis.
 const RAD_PER_RPM = TAU/60.
 const STEPS = 8
+# The back goes light under braking, so its tires dig in less than the front
+# pair. Lock them mid-turn and they skate wide.
+const REAR_BITE = .6
 const Tire = preload("res://scripts/tire.gd")
 var spec
 # Engine rpm for each metre per second in a 1:1 gear.
 var revs = 0.
+# Which wheels the engine turns now, and whether all four are selected.
+var driven = []
+var four = false
 var powered = [false,false,false,false]
 var omega = [0.,0.,0.,0.]
 var rolling = [0.,0.,0.,0.]
@@ -34,7 +40,13 @@ func setup(car_spec):
 	spec = car_spec
 	revs = roundf(spec.final_drive/(spec.tire_radius*RAD_PER_RPM))
 	parking_mask = spec.parking_mask
-	for i in 4: powered[i] = i in spec.driven
+	select(spec.four_wheel)
+
+# Join or release the front axle of a car that has the choice.
+func select(all):
+	four = all
+	driven = [0,1,2,3] if four else spec.driven
+	for i in 4: powered[i] = i in driven
 
 func condition():
 	return "Damp" if wetness==.4 else ("Wet" if wetness>0. else "Dry")
@@ -56,7 +68,7 @@ func shift():
 # revs the engine needs little air, so a small opening nearly fills it.
 # Higher up the same opening starves it.
 func breathing(gas,rpm):
-	var supply = 2.4*pow(gas,1.5)*6000./maxf(rpm,700.)
+	var supply = 2.4*pow(gas,1.5)*spec.breath/maxf(rpm,700.)
 	return supply/pow(1.+supply*supply*supply,1./3.)*lerpf(1.,1.024,gas)
 
 func motor(h,ratio,gas,engagement):
@@ -67,15 +79,15 @@ func motor(h,ratio,gas,engagement):
 	# A closed throttle makes the engine pull against its own vacuum. Lifting
 	# drags the revs down and tips the car onto its nose.
 	var filled = breathing(gas,rpm)
-	friction += spec.vacuum*(1.-minf(filled,1.))*smoothstep(1300.,4200.,rpm)
+	friction += spec.vacuum*(1.-minf(filled,1.))*smoothstep(spec.vacuum_range[0],spec.vacuum_range[1],rpm)
 	var combustion = (output+friction)*filled*(1.-smoothstep(spec.limiter[0],spec.limiter[1],rpm))
 	engine += (idle+combustion-friction)*h/spec.flywheel
 	if ratio==0. or engagement<=0.:
 		clutch_nm = 0.
 		return 0.
 	var turning = 0.
-	for i in spec.driven: turning += omega[i]
-	var share = spec.driven.size()
+	for i in driven: turning += omega[i]
+	var share = driven.size()
 	var mismatch = engine-ratio*turning/share
 	# Take up the gap between the two faces of the teeth on torque reversal.
 	var next = clampf(lash+mismatch*h,-spec.play,spec.play)
@@ -86,11 +98,21 @@ func motor(h,ratio,gas,engagement):
 	# Gear losses oppose power flow on both drive and overrun.
 	var transfer = spec.efficiency if contact_speed>=0. else 1./spec.efficiency
 	var inverse = 1./spec.flywheel+transfer*ratio*ratio/(share*spec.wheel_inertia)
-	var assist = smoothstep(865.,1060.+gas*425.,rpm) if mismatch>0. else 1.
+	var assist = smoothstep(spec.bite[0],spec.bite[1]+gas*spec.bite[2],rpm) if mismatch>0. else 1.
 	var limit = spec.clutch*engagement*assist
 	clutch_nm = clampf(contact_speed/(h*inverse),-limit,limit)
 	engine -= clutch_nm*h/spec.flywheel
 	return ratio*clutch_nm*transfer/share
+
+# A drum of thick fluid between the front and rear driveshafts. It drags the
+# faster pair of wheels back and the slower pair along. Left and right stay
+# open, so a wheel can still spin. Returns the torque added to each front wheel.
+func fluid(h):
+	var apart = .5*(omega[2]+omega[3]-omega[0]-omega[1])
+	var drag = spec.coupling*apart/sqrt(1.+absf(apart)/spec.coupling_fade)
+	# Never more than would bring the two shafts together this step.
+	var most = .5*absf(apart)*spec.wheel_inertia/h
+	return clampf(drag,-most,most)
 
 func step(car,dt,brake):
 	var ratio = car.ratio(car.gear)*signf(car.gear)*spec.final_drive
@@ -101,6 +123,9 @@ func step(car,dt,brake):
 	# Depress the assisted clutch during a hard stop before the flywheel
 	# can drag a locked tire. A light pedal retains engine braking.
 	engagement *= 1.-smoothstep(.61,.97,brake)
+	# The driver clutches in when the lever holds the wheels that drive.
+	for i in driven:
+		if locked(i,car.rear_locked): engagement = 0.
 	var gas = car.throttle
 	# Soften the take-up in reverse and unload the flywheel during a shift.
 	if ratio<0.: gas *= .72
@@ -112,6 +137,7 @@ func step(car,dt,brake):
 	lateral.fill(0.)
 	for j in STEPS:
 		var axle = motor(h,ratio,gas,engagement)
+		var shared = fluid(h) if four else 0.
 		for i in 4:
 			var hold = locked(i,car.rear_locked)
 			var speed = rolling[i]
@@ -127,7 +153,7 @@ func step(car,dt,brake):
 					var excess = (magnitude-.78*limit)/maxf(.01,.22*limit)
 					force *= limit*(.78+.22*excess/sqrt(1.+excess*excess))/magnitude
 			else:
-				force = Tire.force(ground[i],loads[i],speed,cross_speed[i],omega[i]*radius,dug[i],spec.tire_load)
+				force = Tire.force(ground[i],loads[i],speed,cross_speed[i],omega[i]*radius,dug[i],spec.tire_load,brake if i<2 else brake*REAR_BITE)
 				# Rolling drag comes from the ground, not from the axle.
 				force.x -= resistance[i]
 			longitudinal[i] += force.x/STEPS
@@ -135,6 +161,7 @@ func step(car,dt,brake):
 			if not hold:
 				var reaction = (force.x+resistance[i])*radius
 				omega[i] += h*((axle if powered[i] else 0.)-reaction)/spin
+				if four: omega[i] += h*(shared if i<2 else -shared)/spin
 				var brake_nm = brake*spec.brakes[i]
 				omega[i] = move_toward(omega[i],0.,brake_nm*h/spin)
 				car.wheel_angles[i] = fmod(car.wheel_angles[i]+omega[i]*h,TAU)

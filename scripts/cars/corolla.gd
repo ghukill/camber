@@ -19,9 +19,14 @@ var wheelbase = 2.42
 var half_track = .775
 # How far below the origin the body meets the road, for contact speeds.
 var ride_height = .48
+# Height of the origin above the road at rest, and how far below it the tires
+# pull on the body.
+var stance = .511
+var pull_height = .5
 
 # Springs and dampers. Lean and dive take out a share of the roll and pitch
-# stiffness, so the body moves more while the ride height stays put.
+# stiffness, so the body moves more while the ride height stays put. Lean is
+# front, then rear. A sway bar makes it negative.
 var springs = [21650.,21650.,15950.,15950.]
 var bump_damping = 1810.
 var rebound_damping = 2240.
@@ -29,14 +34,18 @@ var damping = [.96,.96,.8,.8]
 var spring_length = .355
 var travel_limits = [.08,.36]
 var bump_stop = 82000.
-var lean = .06
+# The most one spring and damper can push, in newtons.
+var load_limit = 8500.
+var lean = [.06,.06]
 var dive = .24
 
 # Tires and brakes. Grip per newton fades a little above the parked load.
 var tire_radius = .29
 var tire_load = 2500.
+# Grip on pavement beside the Corolla’s.
+var paved_grip = 1.
 var wheel_inertia = .9
-var brakes = [1010.,1010.,590.,590.]
+var brakes = [1270.,1270.,660.,660.]
 # Which wheels the parking brake locks, one bit each in the list order.
 var parking_mask = 0b1100
 # Off the gas below about 10 mph the weight of the car settles into the
@@ -62,6 +71,9 @@ var torque_rpm = 3900.
 var torque_fall = .0000042
 var eager = 1.14
 var vacuum = 44.
+var vacuum_range = [1300.,4200.]
+# The engine speed the carburetor is sized for.
+var breath = 6000.
 var friction = 10.4
 var friction_per_rpm = .0035
 var flywheel = .115
@@ -73,13 +85,18 @@ var idle_torque = 76.
 var limiter = [6320.,6690.]
 
 # Gearbox. Driven wheels share the torque equally through open differentials.
+# A car with four_wheel can also join the other axle. See eagle.gd.
 var driven = [0,1]
+var four_wheel = false
 var ratios = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
 var reverse_ratio = 3.32
 var final_drive = 4.04
 var efficiency = .87
 var play = .041
 var clutch = 215.
+# Engine speeds where the assisted clutch starts to bite and is home, and how
+# much later that comes with the gas down.
+var bite = [865.,1060.,425.]
 # Seconds per shift, with shift assist and by hand.
 var shift_time = [.26,.12]
 # Shift assist changes up at the first speed on a light foot, adds the second
@@ -89,10 +106,16 @@ var shift_points = [2550.,2650.,1570.]
 # How it sounds.
 var voice = "res://scripts/cars/corolla_voice.gd"
 
-# The driver’s eye, and the bodies to choose from. Hood colors are the
-# panel and its left and right edges as seen over the dash.
+# How it looks, inside and out. The driver’s eye, the body and its paint, and
+# the hood over the dash as a panel with its left and right edges.
 var seat = Vector3(-.36,.68,-.24)
-var bodies = [
-	{"name":"Sedan","model":"res://scripts/sedan.gd","paint":"a13e34","hood":["502734","a77377","936570"]},
-	{"name":"Wagon","model":"res://scripts/wagon.gd","paint":"ded9cd","hood":["8e8990","e4cbb1","cec5c1"]},
-]
+var body = "res://scripts/cars/corolla_body.gd"
+var dash = "res://scripts/cars/corolla_dash.gd"
+var paint = "e9e9e4"
+var hood = ["8e9095","dcd8d0","cecbc6"]
+# Headlights on the right, and where the mirror and the low cameras look from.
+var lamp = Vector3(.58,.13,-2.23)
+var mirror = Vector3(0,.67,2.24)
+var wheel_view = Vector3(-1.19,-.16,-.43)
+var nose_view = Vector3(0,-.24,-2.28)
+var tailpipe = Vector3(.5,-.29,2.13)

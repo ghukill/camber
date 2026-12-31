@@ -24,6 +24,12 @@ const LOAD = 2500.
 const SIDEWAYS = 1.15
 # Ground speed in m/s where a sliding tire has lost half its low-speed bite.
 const SKIM = 6.
+# The same for a wheel held back by the foot brake. It plows straight ahead
+# and piles the ground up in front of it, so it bites from higher speeds.
+# The parking brake gets none of this. Its tires skate, and the tail comes out.
+const PLOW = 14.
+# How much more it can hold than a rolling tire, at a crawl.
+const GRAB = .32
 
 static func toward(a,b,weight):
 	for i in a.size(): a[i] = lerpf(a[i],b[i],weight)
@@ -69,8 +75,9 @@ static func bump(on,p):
 
 # Force along and across the tread, in newtons. Speeds are at the contact
 # patch, with along positive forward and tread the speed of the rubber.
-# Dug runs from 0 on fresh ground to 1 in a polished hole.
-static func force(on,load_n,along,across,tread,dug,rated=LOAD):
+# Dug runs from 0 on fresh ground to 1 in a polished hole. Pedal is the foot
+# brake, from 0 to 1.
+static func force(on,load_n,along,across,tread,dug,rated=LOAD,pedal=0.):
 	if load_n<=0.: return Vector2.ZERO
 	var weight = load_n*clampf(1.-.07*(load_n/rated-1.),.78,1.07)
 	# The floor keeps the last walking pace steady, and a hard landing stable.
@@ -87,9 +94,16 @@ static func force(on,load_n,along,across,tread,dug,rated=LOAD):
 	var firm = lerpf(on[PEAK],maxf(on[PEAK],on[HOLD]*1.04),sit)
 	var fresh = lerpf(on[PEAK],firm,.1)
 	var peak = weight*lerpf(firm,fresh,driven)
+	var plow = 0.
+	var dig = 0.
+	if pedal>0.:
+		plow = pedal*smoothstep(0.,.16,(absf(along)-absf(tread))/pace)*direction.x*direction.x
+		dig = 1./(1.+pow(speed/PLOW,4))
+		peak = lerpf(peak,(1.+GRAB*dig)*weight*lerpf(on[PEAK],maxf(on[PEAK],on[HOLD]*1.04),dig),plow)
 	if amount<1.:
 		return direction*peak*on[SHAPE]*amount/(1.+amount*(amount+on[SHAPE]-2.))
 	var after = weight*lerpf(lerpf(on[SLIDE],on[HOLD],sit),lerpf(fresh,on[SPIN],dug),driven)
+	if plow>0.: after = lerpf(after,(1.+GRAB*dig)*weight*lerpf(on[SLIDE],on[HOLD],dig),plow)
 	return direction*lerpf(peak,after,smoothstep(1.,minf(4.5,.95/on[AT]),amount))
 
 # How the ground under one tire changes over dt. Spinning polishes it, and

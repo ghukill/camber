@@ -6,9 +6,12 @@ const Ground = preload("res://scripts/ground.gd")
 var coast
 var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
-var sedan = preload("res://scripts/sedan.gd").new()
-var wagon = preload("res://scripts/wagon.gd").new()
-var body = sedan
+# The cars you can drive, each with a body and a dash of its own.
+var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new()]
+var bodies = []
+var dashes = []
+var chosen = 0
+var body
 var other = preload("res://scripts/sedan.gd").new()
 var camera = Camera3D.new()
 var head = preload("res://scripts/head.gd").new()
@@ -62,17 +65,18 @@ func render_scale():
 func _ready():
 	get_window().size_changed.connect(render_scale)
 	add_child(car)
-	car.add_child(sedan)
-	sedan.build(car,car.spec.bodies[0].paint,car.spec)
-	car.add_child(wagon)
-	wagon.build(car,car.spec.bodies[1].paint,car.spec)
-	sedan.hide()
-	wagon.hide()
-	if "--wagon" in OS.get_cmdline_user_args(): body = wagon
+	for spec in garage:
+		var shape = load(spec.body).new()
+		car.add_child(shape)
+		shape.build(car,spec.paint,spec)
+		shape.hide()
+		bodies.append(shape)
+	if "--eagle" in OS.get_cmdline_user_args(): chosen = 1
+	body = bodies[chosen]
 	add_child(other)
-	other.build(null,"beb398",car.spec)
+	other.build(null,"beb398",garage[0])
 	add_child(passer)
-	passer.build(null,"345665",car.spec)
+	passer.build(null,"345665",garage[0])
 	passer.visible = false
 	add_child(camera)
 	camera.current = true
@@ -87,12 +91,14 @@ func _ready():
 	rear.current = true
 	var layer = CanvasLayer.new()
 	add_child(layer)
-	dash = preload("res://scripts/cabin.gd").new()
-	layer.add_child(dash)
-	dash.setup(self)
+	for spec in garage:
+		var panel = load(spec.dash).new()
+		layer.add_child(panel)
+		panel.setup(self)
+		panel.hide()
+		dashes.append(panel)
 	sound = preload("res://scripts/audio.gd").new()
 	add_child(sound)
-	sound.tune(load(car.spec.voice).new())
 	scrub = preload("res://scripts/scrub.gd").new()
 	add_child(scrub)
 	car.seam_crossed.connect(sound.hit_seam)
@@ -110,16 +116,13 @@ func load_drive():
 	coast = Meadow.new()
 	add_child(coast)
 	coast.build(road)
-	car.setup(road)
-	car.transform = car.pending_pose
 	rear.environment = coast.env.duplicate()
 	coast.reflection_env = rear.environment
 	rear.environment.volumetric_fog_enabled = false
 	rear.environment.glow_enabled = false
-	for x in [-.58,.58]:
+	for i in 2:
 		var beam = SpotLight3D.new()
 		car.add_child(beam)
-		beam.position = Vector3(x,.13,-2.23)
 		beam.rotation.x = -.05
 		beam.spot_range = 40
 		beam.spot_angle = 28
@@ -127,7 +130,37 @@ func load_drive():
 		beam.light_energy = 7
 		beam.light_color = Color("ffd097")
 		coast.lamps.append(beam)
+	take(chosen)
+	car.transform = car.pending_pose
+	sound.rehearse(garage.map(func(spec): return spec.voice))
 	mood.apply(coast)
+
+# Get into a car. Everything that belongs to it comes along.
+func take(which):
+	chosen = which
+	var spec = garage[which]
+	if body: body.hide()
+	if dash: dash.hide()
+	body = bodies[which]
+	dash = dashes[which]
+	dash.show()
+	car.setup(road,spec)
+	sound.tune(load(spec.voice).new())
+	for i in 2: coast.lamps[i].position = spec.lamp*Vector3(2*i-1,1.,1.)
+	head.reset()
+
+# Trade cars on the spot, parked and facing the same way.
+func swap():
+	var pose = car.transform
+	var trip = car.trip_metres
+	var upright = pose.basis.y.y>.5
+	take((chosen+1)%garage.size())
+	car.trip_metres = trip
+	car.place(pose)
+	if not upright:
+		car.position = pose.origin
+		car.recover()
+	mood.notify_driver(car.spec.name)
 
 # Park on any route. Shortcuts are gone from the keys. A location picker can
 # call this, and the checks do.
@@ -156,10 +189,11 @@ func _input(event):
 			$Display/Tube.material.set_shader_parameter("strength",1.36 if display_mode == 2 else 1.0)
 		KEY_C: mode = (mode+1)%7
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7: mode = event.keycode-KEY_1
-		KEY_8:
-			body.hide()
-			body = wagon if body==sedan else sedan
-			mood.notify_driver("Corolla   /   Wagon" if body==wagon else "Corolla   /   Sedan")
+		KEY_8: swap()
+		KEY_Y:
+			if not car.spec.four_wheel: mood.notify_driver("Front-wheel drive only")
+			elif car.select_drive(): mood.notify_driver("4WD   /   All four" if car.unit.four else "2WD   /   Rear wheels")
+			else: mood.notify_driver("Stop to change 2WD / 4WD")
 		KEY_I:
 			inspect_ground = not inspect_ground
 		KEY_PERIOD:
@@ -255,7 +289,7 @@ func _process(dt):
 	body.animate()
 	for light in body.fronts: light.material_override = body.mat("ffe2ae",4.0 if headlights else 0.0)
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode == 0 else SubViewport.UPDATE_DISABLED
-	rear.global_transform = car.transform*Transform3D(Basis(Vector3.UP,PI),Vector3(0,.67,2.24))
+	rear.global_transform = car.transform*Transform3D(Basis(Vector3.UP,PI),car.spec.mirror)
 	head.update(car,dt)
 	camera.fov = 63
 	camera.transform = car.transform
@@ -277,11 +311,11 @@ func _process(dt):
 			camera.rotate_object_local(Vector3.UP,-.18)
 			camera.rotate_object_local(Vector3.RIGHT,-.24)
 		3:
-			camera.translate_object_local(Vector3(-1.19,-.16,-.43))
+			camera.translate_object_local(car.spec.wheel_view)
 			camera.rotate_object_local(Vector3.UP,-.39)
 			camera.rotate_object_local(Vector3.RIGHT,-.19)
 		4:
-			camera.translate_object_local(Vector3(0,-.24,-2.28))
+			camera.translate_object_local(car.spec.nose_view)
 		5:
 			camera.position = car.position-car.basis.z*5.6-car.basis.x*2.3+Vector3.UP*.59
 			camera.look_at(car.position)

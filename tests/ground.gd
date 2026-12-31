@@ -169,7 +169,7 @@ func review():
 		await frames()
 		check(car.parked and road.offset(car.position)<0.,"Recover in direction of travel")
 		tap(KEY_8)
-		check(await excursion(),"Repeat in other body")
+		check(await excursion(),"Repeat in the Eagle")
 		car.reset(470.)
 		await frames()
 		check(await follow(512.,1.85,7.) and car.wheel_grass.min()>.9,"Drive through the end of paving")
@@ -184,7 +184,7 @@ func review():
 		game.mood.values[5] = 100
 		game.mood.apply(game.coast)
 		var spot = car.position
-		for code in [KEY_9,KEY_U,KEY_O,KEY_0,KEY_K,KEY_Y]: tap(code)
+		for code in [KEY_9,KEY_U,KEY_O,KEY_0,KEY_K]: tap(code)
 		await frames()
 		check(car.position.distance_to(spot)<.05 and game.road==road,"One world, and no key jumps across it")
 	quit(1 if failed else 0)

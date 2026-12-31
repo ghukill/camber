@@ -162,6 +162,32 @@ func roll_out():
 		if grade==-.25: check(time.asphalt==INF and time.snow==INF,"A steep hill keeps it rolling")
 	hill(0.)
 
+# Foot brake alone. The car should stop short in town and on a trail.
+func slam():
+	await roll_in(6.71)
+	var time = {}
+	for car in cars.values(): car.test_brake = 1.
+	for i in 240:
+		await physics_frame
+		for soil in cars:
+			if not time.has(soil) and cars[soil].speed<.1: time[soil] = i/120.
+	print("Slam the foot brake at 15 mph")
+	for soil in cars:
+		print("  %-8s %.2f s" % [soil,time.get(soil,INF)])
+		check(time.get(soil,INF)<(.65 if soil=="asphalt" else (.85 if soil=="snow" else .7)),"%s stops short" % soil.capitalize())
+	# Locked mid-turn, the back still comes around.
+	await roll_in(13.4)
+	for car in cars.values(): car.test_steer = .7
+	for i in 30: await physics_frame
+	for car in cars.values(): car.test_brake = 1.
+	var out = 0.
+	for i in 240:
+		await physics_frame
+		var way = cars.asphalt.linear_velocity
+		if way.length()>1.: out = maxf(out,rad_to_deg((-cars.asphalt.basis.z).angle_to(way)))
+	print("Lock up mid-turn at 30 mph. Tail comes out %.0f degrees" % out)
+	check(out>20. and out<60.,"A lockup still swings the tail")
+
 # The nose dives, swings back past level and comes to rest.
 func settle():
 	await line_up()
@@ -272,6 +298,7 @@ func review():
 	hill(0.)
 	for soil in CLIMB: check(climb[soil].at6>CLIMB[soil],"%s climbs, past %d mph in 6 s" % [soil.capitalize(),CLIMB[soil]])
 	await stop()
+	await slam()
 	await settle()
 	await roll_out()
 	await turn()

@@ -151,7 +151,7 @@ func review():
 	park(148.,5.6)
 	await frames()
 	check(not look.active and not look.dragging,"Changing mounts clears orbit")
-	drag(32,-78)
+	drag(-32,-78)
 	for i in 8: button(MOUSE_BUTTON_WHEEL_UP)
 	await frames(44)
 	var tail = tracks.exhaust.volume_linear

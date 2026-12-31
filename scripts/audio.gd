@@ -40,7 +40,7 @@ class Air:
 func _ready():
 	rng.seed = 198803
 	make_impacts()
-	for kind in WORLD: add_loop(kind,wave,make_speaker("World"),8 if kind=="grove" else 2)
+	for kind in WORLD: add_loop(kind,make_loop(kind,wave,8 if kind=="grove" else 2,rng),make_speaker("World"))
 
 # Give the driver a different car. Replaces only the sounds it brought along.
 func tune(next):
@@ -49,25 +49,50 @@ func tune(next):
 			tracks[kind].free()
 			tracks.erase(kind)
 	voice = next
+	var streams = record(voice)
 	for kind in voice.LOOPS:
-		add_loop(kind,voice.wave,AudioStreamPlayer.new() if kind in voice.VENTS else make_speaker("Machine"))
+		add_loop(kind,streams[kind],AudioStreamPlayer.new() if kind in voice.VENTS else make_speaker("Machine"))
 
-func add_loop(kind,recipe,player,seconds=2):
-	player.stream = make_loop(kind,recipe,seconds)
+# Drawing a car's loops takes about a third of a second, so keep them. The
+# other cars in the garage are drawn on a worker while you start to drive.
+var shelf = {}
+var shelf_lock = Mutex.new()
+func record(next):
+	var title = next.get_script().resource_path
+	shelf_lock.lock()
+	if not shelf.has(title):
+		var luck = RandomNumberGenerator.new()
+		luck.seed = 198803
+		var streams = {}
+		for kind in next.LOOPS: streams[kind] = make_loop(kind,next.wave,2,luck)
+		shelf[title] = streams
+	var found = shelf[title]
+	shelf_lock.unlock()
+	return found
+
+func rehearse(paths):
+	var task = func():
+		for path in paths: record(load(path).new())
+	rehearsal = WorkerThreadPool.add_task(task)
+
+var rehearsal = -1
+
+func add_loop(kind,stream,player):
+	player.stream = stream
 	add_child(player)
 	player.volume_db = -65
 	if DisplayServer.get_name() != "headless": player.play()
 	tracks[kind] = player
 
-func make_loop(kind,recipe,seconds):
+func make_loop(kind,recipe,seconds,luck):
 	var count = RATE*seconds
 	var noise = PackedFloat32Array()
 	var chance = PackedFloat32Array()
 	noise.resize(count)
 	chance.resize(count)
 	for i in count:
-		noise[i] = rng.randf_range(-1,1)
-		chance[i] = rng.randf()
+		noise[i] = luck.randf_range(-1,1)
+		chance[i] = luck.randf()
 	var samples = PackedByteArray()
 	samples.resize(count*2)
 	var air = Air.new()
@@ -226,6 +251,7 @@ func update(game,dt):
 	mix_loop("pass",(.45 if cabin else .85)/(1+.009*dist*dist),pitch,dt)
 
 func _exit_tree():
+	if rehearsal>=0: WorkerThreadPool.wait_for_task_completion(rehearsal)
 	for player in tracks.values(): player.stop()
 
 func make_impacts():

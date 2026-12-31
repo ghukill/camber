@@ -63,8 +63,6 @@ func review():
 	check(car.wheel_steer(1)>car.wheel_steer(0) and car.wheel_steer(0)>0.,"Inner tire follows tighter circle")
 	check(game.body.tires[0].get_shader_parameter("compression")>.003,"Loaded tire flexes")
 	if rendered:
-		game.body.hide()
-		game.body = game.sedan
 		await capture("tire",-1.24,.01,2.39)
 		await capture("idle",-.5,.13,4.7)
 	await weight_transfer()

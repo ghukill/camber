@@ -6,6 +6,7 @@ extends RefCounted
 const SOUTH = -200
 const NORTH = 600
 const Mountain = preload("res://scripts/climb.gd")
+const Heaves = preload("res://scripts/heaves.gd")
 const WEST = -850.
 const DIVIDE = -376.
 const HIGH = 404
@@ -84,6 +85,7 @@ func _init(road):
 			offsets[i] = Vector2(t,0.)
 			repairs[i] = patch*(1.-grass-gravel)
 
+	Heaves.field(self)
 	fork = preload("res://scripts/fork.gd").new(road)
 	fork.bake(self,road)
 	hollow = preload("res://scripts/hollow.gd").new(fork)

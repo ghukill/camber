@@ -8,6 +8,9 @@ const GRASS_BREAKAWAY = 145.
 # into corners, dives and squats further while the ride height stays put.
 const LEAN = .06
 const DIVE = .24
+# Off the gas below about 10 mph the weight of the car settles into the
+# ground, up to this many g on firm ground. A steep hill or ice still wins.
+const SETTLE = .18
 const RATIOS = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
 const HUBS = [Vector3(-0.71,0,-1.22), Vector3(0.71,0,-1.22), Vector3(-0.71,0,1.20), Vector3(0.71,0,1.20)]
 var road
@@ -58,7 +61,7 @@ func setup(track):
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.,0.,-.19)
 	# Tire contact is sampled directly against the road at each hub.
-	inertia = Vector3(1270,1550,480)
+	inertia = Vector3(1270,1400,480)
 	can_sleep = false
 	linear_damp_mode = DAMP_MODE_REPLACE
 	linear_damp = 0
@@ -154,7 +157,7 @@ func can_rest(state):
 		var capacity = tire_grip(i)*wheel_load[i]
 		grip += capacity
 		if unit.locked(i,true): rear_grip += capacity
-		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i]+contacts[i].drag())
+		rolling += minf(capacity,GRASS_BREAKAWAY*wheel_grass[i]+contacts[i].drag()+settling(i,0.))
 	var normal = support.normalized()
 	var downhill = state.total_gravity.slide(normal)*mass
 	if downhill.length()>grip: return false
@@ -164,6 +167,14 @@ func can_rest(state):
 	# only the locked rears and rolling resistance can keep us still.
 	var forward = (-state.transform.basis.z).slide(normal).normalized()
 	return absf(downhill.dot(forward)) <= rolling + (rear_grip if rear_locked else 0.)
+
+# Newtons that slow one rolling tire once the car is nearly stopped.
+func settling(i,pace):
+	if gear==0: return 0.
+	var bite = tire(i)[Tire.HOLD]/Tire.DRY[Tire.HOLD]
+	# Wait out a quick lift, so fluttering the gas costs nothing.
+	var lifted = (1.-smoothstep(0.,.12,throttle))*(1.-smoothstep(.55,.85,effort))
+	return SETTLE*wheel_load[i]*bite*bite*(1.-smoothstep(3.2,6.,absf(pace)))*lifted
 
 func wheel_steer(i):
 	if i>=2: return 0.
@@ -268,7 +279,7 @@ func _physics_process(dt):
 	var slide = atan2(linear_velocity.dot(basis.x),maxf(3.,absf(speed)))
 	if speed>3. and turn*slide>0.: limit = minf(.53,limit+absf(slide))
 	effort = maxf(throttle,effort-dt*.8)
-	steer = move_toward(steer,turn*limit,dt*limit*(5.4 if turn else 5.2+2.*smoothstep(2.,18.,absf(speed))))
+	steer = move_toward(steer,turn*limit,dt*limit*(8.5 if turn else 5.2+2.*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)
 	var coupled = speed*ratio(gear)*133*sign(gear)
 	if automatic and gear > 0 and shift_time <= 0:
@@ -348,6 +359,7 @@ func _physics_process(dt):
 		var fade = .12 if gear!=0 and throttle==0. else 1.
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
 		if road.terrain: resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
+		resistance += settling(i,speed_at_tire)*clampf(speed_at_tire/.06,-1.,1.)
 		headings[i] = fwd
 		force_points[i] = arm-basis.y*.5
 		unit.rolling[i] = speed_at_tire

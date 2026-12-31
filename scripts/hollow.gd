@@ -1,5 +1,6 @@
 extends "res://scripts/spur.gd"
 
+const Heaves = preload("res://scripts/heaves.gd")
 const START = 317.
 const KNOTS = [
 	Vector4(-185,53.6,-34,4.5),Vector4(-173,52.4,-10,4.1),
@@ -20,7 +21,7 @@ func mixture(d,offset):
 
 func bed(_road,p,center,d,offset):
 	var rut = (1.-smoothstep(.1,.65,absf(absf(offset)-.76)))*smoothstep(29.,40.,d)*(1.-smoothstep(67.,81.,d))
-	return center.y-.029*absf(offset)-rut*(.055+.032*sin(.63*d))+.018*sin(p.x*.85+p.z*.45)
+	return center.y-.029*absf(offset)-rut*(.055+.032*sin(.63*d))+.018*sin(p.x*.85+p.z*.45)+Heaves.road(d+500.,offset,23.,.15)*smoothstep(18.,30.,d)
 
 func bake(land,road):
 	super(land,road)

@@ -19,6 +19,7 @@ const KNOTS = [
 	Vector4(-96,33.7,365,5.), Vector4(-67,30.3,358,5.6)
 ]
 
+const Heaves = preload("res://scripts/heaves.gd")
 const OVERLOOK = 711.
 
 func _init(road):
@@ -48,4 +49,5 @@ func bed(road,p,center,d,offset):
 	# A handful of shallow washouts in one wheel track.
 	var pit = absf(fposmod(d+13.*sin(d*.036),137.)-65.)
 	grade -= .058*(1.-smoothstep(.15,1.2,pit))*rut*float(offset>0.)
+	grade += Heaves.road(d,offset,41.,.21)*smoothstep(18.,34.,minf(d,length-d))
 	return grade

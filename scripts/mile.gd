@@ -13,6 +13,8 @@ var wagon = preload("res://scripts/wagon.gd").new()
 var body = sedan
 var other = preload("res://scripts/sedan.gd").new()
 var camera = Camera3D.new()
+var head = preload("res://scripts/head.gd").new()
+var scrub
 var free_camera = preload("res://scripts/free_camera.gd").new()
 var look = preload("res://scripts/look_around.gd").new()
 var mode = 0:
@@ -91,6 +93,8 @@ func _ready():
 	dash.setup(self)
 	sound = preload("res://scripts/audio.gd").new()
 	add_child(sound)
+	scrub = preload("res://scripts/scrub.gd").new()
+	add_child(scrub)
 	car.seam_crossed.connect(sound.hit_seam)
 	load_drive()
 	add_child(free_camera)
@@ -276,12 +280,14 @@ func _process(dt):
 	for light in body.fronts: light.material_override = body.mat("ffe2ae",4.0 if headlights else 0.0)
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if mode == 0 else SubViewport.UPDATE_DISABLED
 	rear.global_transform = car.transform*Transform3D(Basis(Vector3.UP,PI),Vector3(0,.67,2.24))
+	head.update(car,dt)
 	camera.fov = 63
 	camera.transform = car.transform
 	match mode:
 		0:
 			camera.fov = 59
 			camera.translate_object_local(Vector3(-.36,.68,-.24))
+			head.seat(camera)
 			if glance:
 				camera.position.y += .16
 				camera.rotate_object_local(Vector3.UP,-1.27*glance)
@@ -289,8 +295,7 @@ func _process(dt):
 			else:
 				camera.rotate_object_local(Vector3.RIGHT,.045)
 		1:
-			camera.position = car.position+car.basis.z*6.85+Vector3.UP*2.15
-			camera.look_at(car.position-car.basis.z*4)
+			head.chase(camera,car)
 		2:
 			camera.translate_object_local(Vector3(-1.35,.37,1.88))
 			camera.rotate_object_local(Vector3.UP,-.18)
@@ -321,6 +326,7 @@ func _process(dt):
 	if ground_drive and mode!=0:
 		camera.position.y = maxf(camera.position.y,road.height(camera.position)+.11)
 	sound.update(self,dt)
+	scrub.update(self,dt)
 
 func metres():
 	return car.trip_metres if ground_drive else road.distance(-car.position.z)

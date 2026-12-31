@@ -21,7 +21,9 @@ player wants it too responsive before too tame. No traction control, ever.
 Spinning the tires and fluttering **W** to find grip is part of the drive.
 Err toward much less sliding at low speed, and let inertia break the tires
 loose at high speed. Exaggerate everything a bit and let the driver’s
-restraint make it real. One specification file per car is next.
+restraint make it real. Below 10 mph the car should stop by itself unless
+the ground is steep or slippery. The camera and the tire sounds stand in
+for the forces a screen can’t give. One specification file per car is next.
 
 [0.5 Warm Idle](milestones/05_WARM_IDLE.md) is paused on the `warm-idle`
 branch, where a first sound pass is waiting for a listen.

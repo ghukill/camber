@@ -4,6 +4,7 @@ extends SceneTree
 # Targets come from published tests. See docs/milestones/04_CONTACT_PATCH.md.
 const Drive = preload("res://scripts/drive.gd")
 const Ground = preload("res://scripts/ground.gd")
+const Scrub = preload("res://scripts/scrub.gd")
 const SOILS = {"asphalt":{},"gravel":{"gravel":1.},"dirt":{"dirt":1.},"grass":{"grass":1.},"needles":{"needles":1.},"mud":{"mud":1.},"snow":{"snow":.06}}
 const LOOSE = ["gravel","dirt","grass","needles","snow"]
 # Speed in mph after six seconds with W held up a 12% grade, from rest.
@@ -137,6 +138,30 @@ func stop():
 		check(distance[soil]<4. and cars[soil].linear_velocity.length()<.05,"%s bites and holds the hill" % soil.capitalize())
 	hill(0.)
 
+# Lift off at 9 mph in gear and wait. The car should stop by itself on level
+# ground and gentle hills, and run on only where it is steep or slippery.
+func roll_out():
+	for grade in [0.,-.05,-.12,-.25]:
+		await roll_in(4.02)
+		hill(grade)
+		var time = {}
+		for soil in cars:
+			cars[soil].gear = 2
+			cars[soil].toggle_parking_brake()
+			cars[soil].parked = false
+			time[soil] = INF
+		for i in 840:
+			await physics_frame
+			for soil in cars:
+				if absf(cars[soil].speed)<.1: time[soil] = minf(time[soil],i/120.)
+		print("Foot off at 9 mph, %d%% downhill" % roundi(-grade*100.))
+		for soil in cars: print("  %-8s stops in %.1f s, then %.2f mph" % [soil,time[soil],cars[soil].speed*2.237])
+		if grade==0.: check(time.values().max()<4.,"Stops soon by itself on the level")
+		if grade==-.05: check(time.asphalt<5. and time.grass<4.,"Stops on a gentle hill too")
+		if grade==-.12: check(time.snow>5.,"Snow on a hill keeps it rolling")
+		if grade==-.25: check(time.asphalt==INF and time.snow==INF,"A steep hill keeps it rolling")
+	hill(0.)
+
 # The nose dives, swings back past level and comes to rest.
 func settle():
 	await line_up()
@@ -158,6 +183,9 @@ func settle():
 
 func turn():
 	await roll_in(13.4)
+	for i in 30: await physics_frame
+	check(Scrub.levels(cars.asphalt).length()<.02,"Tires roll quietly in a straight line")
+	var heard = Vector3.ZERO
 	var held = {}
 	for soil in cars:
 		cars[soil].test_steer = 1.
@@ -166,6 +194,7 @@ func turn():
 	var swing = []
 	for i in 180:
 		await physics_frame
+		heard = heard.max(Scrub.levels(cars.asphalt))
 		lean = maxf(lean,absf(rad_to_deg(cars.asphalt.basis.x.y)))
 		swing.append(absf(cars.asphalt.angular_velocity.y))
 		for soil in cars:
@@ -177,7 +206,9 @@ func turn():
 	var answer = 0
 	while swing[answer]<.8*swing.max(): answer += 1
 	print("  Answers the wheel in %.2f s and leans %.1f degrees" % [answer/120.,lean])
-	check(answer<36 and lean>7. and lean<10.5,"Turns in at once and leans into it")
+	print("  Scrub, sing, dig ",heard)
+	check(heard.x>.3 and heard.x>heard.y,"Tires scrub in a hard corner before they slide")
+	check(answer<30 and lean>7. and lean<10.5,"Turns in at once and leans into it")
 	check(held.asphalt[0]>.8 and held.asphalt[0]<1.05,"Asphalt corners harder than the real car, but not like a racer")
 	check(held.gravel[1]>held.asphalt[1]+2. and held.gravel[1]<25.,"Gravel slides wider without spinning around")
 
@@ -242,6 +273,7 @@ func review():
 	for soil in CLIMB: check(climb[soil].at6>CLIMB[soil],"%s climbs, past %d mph in 6 s" % [soil.capitalize(),CLIMB[soil]])
 	await stop()
 	await settle()
+	await roll_out()
 	await turn()
 	await flick()
 	quit(1 if failed else 0)

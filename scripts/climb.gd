@@ -1,6 +1,7 @@
 extends "res://scripts/spur.gd"
 
 # The snow line is compressed into a ridge within sight of the first mile.
+const Heaves = preload("res://scripts/heaves.gd")
 const START = 468.
 const LAKE = Vector2(-730.,-82.)
 const RADII = Vector2(46.,58.)
@@ -58,6 +59,7 @@ func mixture(d,offset):
 func bed(_road,p,center,d,offset):
 	var rough = mixture(d,offset).y
 	var roll = (.028+.041*rough)*sin(.122*d)+(.006+.01*rough)*cos(.54*d)
+	roll += Heaves.road(d+900.,offset,57.,.08+.09*rough)*smoothstep(24.,40.,d)
 	return center.y+(roll-.016*absf(offset))*(1.-smoothstep(length-31.,length-7.,d))
 
 func stamp(land,road,i,p,center,d,offset,width,edge):

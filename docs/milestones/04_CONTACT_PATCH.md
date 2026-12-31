@@ -238,6 +238,36 @@ goes around.
 More power was tried. At 1.25 the wheels ran to the limiter on loose
 ground and quick taps could not bring them back.
 
+### Feel
+
+A screen gives you no push in the back, so the view and the sound carry it.
+
+- `scripts/head.gd` moves the camera, never the car. The driver’s head
+  swings against the car, bobs over bumps and looks slightly into a turn.
+  The chase camera trails the tail. The view widens up to 9 degrees with
+  speed.
+- `scripts/scrub.gd` makes tires audible. On pavement they scrub from about
+  60% of their grip, then sing once they slide. Loose ground tears. Hard
+  landings thump.
+- The wheel moves half again as fast away from center and returns as it
+  did. The car answers at 30 mph in 0.20 s, down from 0.25. Power is
+  unchanged.
+- SETTLE in `scripts/drive.gd` slows a car in gear with the gas released
+  below about 10 mph. It waits out a quick lift, so fluttering costs
+  nothing. Neutral still rolls.
+
+| Foot off at 9 mph | Before | Now |
+| --- | ---: | ---: |
+| Level pavement | 2.6 mph after 8 s | Stops in 2.1 s |
+| Pavement, 5% downhill | 4.2 mph, never stops | Stops in 2.8 s |
+| Snow, 12% downhill | 7 mph, never stops | Rolls on, slower |
+| Pavement, 25% downhill | Rolls on | Rolls on |
+
+`scripts/heaves.gd` adds a few big bumps to the terrain mesh, so they can be
+seen and avoided. The gravel loop has 25, from 11 to 20 cm. The mountain
+road has 15 and the hollow trail 6. Mounds up to 28 cm stand in the fields.
+The highway stays smooth.
+
 ### Engine
 
 Torque used to follow the pedal in a straight line. An engine at low revs

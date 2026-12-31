@@ -19,12 +19,12 @@ var capacity = [0.,0.,0.,0.]
 # What each tire is on, and the load it carries.
 var ground = [null,null,null,null]
 var loads = [0.,0.,0.,0.]
+var dug = [0.,0.,0.,0.]
 var resistance = [0.,0.,0.,0.]
 var longitudinal = [0.,0.,0.,0.]
 var lateral = [0.,0.,0.,0.]
 var clutch_nm = 0.
 var lash = 0.
-var catching = false
 var engine = 850.*RAD_PER_RPM
 var clutch_input = 0.
 var wetness = .4
@@ -35,17 +35,15 @@ func condition():
 	return "Damp" if wetness==.4 else ("Wet" if wetness>0. else "Dry")
 
 func reset():
-	catching = false
 	engine = 850.*RAD_PER_RPM
 	clutch_nm = 0.
 	lash = 0.
-	for a in [omega,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
+	for a in [omega,dug,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
 
 func locked(i,lever):
 	return lever and (parking_mask & (1<<i))!=0
 
 func shift():
-	catching = engine>3000.*RAD_PER_RPM
 	lash = 0.
 	clutch_nm = 0.
 
@@ -94,11 +92,7 @@ func step(car,dt,brake):
 	if ratio<0.: gas *= .72
 	if ratio!=0.:
 		gas *= 1.-smoothstep(0.,duration,car.shift_time)
-		# The assisted driver lifts while the clutch absorbs a large
-		# positive rev mismatch. Stored flywheel energy still drives the axle.
-		var overspeed = engine-car.speed*ratio/RADIUS
-		if overspeed<850.*RAD_PER_RPM: catching = false
-		if catching: gas *= 1.-smoothstep(850.,1780.,overspeed/RAD_PER_RPM)
+	for i in 4: dug[i] = Tire.wear(dug[i],rolling[i],omega[i]*RADIUS,dt)
 	var h = dt/STEPS
 	longitudinal.fill(0.)
 	lateral.fill(0.)
@@ -119,7 +113,7 @@ func step(car,dt,brake):
 					var excess = (magnitude-.78*limit)/maxf(.01,.22*limit)
 					force *= limit*(.78+.22*excess/sqrt(1.+excess*excess))/magnitude
 			else:
-				force = Tire.force(ground[i],loads[i],speed,cross_speed[i],omega[i]*RADIUS)
+				force = Tire.force(ground[i],loads[i],speed,cross_speed[i],omega[i]*RADIUS,dug[i])
 				# Rolling drag comes from the ground, not from the axle.
 				force.x -= resistance[i]
 			longitudinal[i] += force.x/STEPS

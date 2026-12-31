@@ -29,6 +29,9 @@ var steer = 0.0
 var gear = 1
 var automatic = true
 var throttle = 0.0
+# Shift assist remembers how hard you were driving, so a quick lift on a
+# hill holds the gear. It drops away over a second or so.
+var effort = 0.
 var braking = false
 var shift_time = 0.0
 var wheel_angles = [0.0,0.0,0.0,0.0]
@@ -124,6 +127,7 @@ func place(pose):
 	speed = 0
 	steer = 0
 	throttle = 0
+	effort = 0.
 
 func can_rest(state):
 	if gear!=0 and throttle>0.: return false
@@ -247,11 +251,12 @@ func _physics_process(dt):
 	braking = brake > 0
 	throttle = move_toward(throttle,gas,dt*(8. if gas>throttle else 12.))
 	var limit = 0.53/(1+0.014*speed*speed)
+	effort = maxf(throttle,effort-dt*.8)
 	steer = move_toward(steer,turn*limit,dt*limit*(3.2 if turn else 3.65+1.6*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)
 	var coupled = speed*ratio(gear)*133*sign(gear)
 	if automatic and gear > 0 and shift_time <= 0:
-		if coupled > 2550+2650*throttle: shift(gear+1)
+		if coupled > 2550+2650*effort: shift(gear+1)
 		elif coupled < 1570 and gear > 1: shift(gear-1)
 	var drag = (.42*speed*speed+130.)*clampf(speed,-1.,1.)
 	apply_central_force(-forward*drag)

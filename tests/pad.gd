@@ -5,9 +5,10 @@ extends SceneTree
 const Drive = preload("res://scripts/drive.gd")
 const Ground = preload("res://scripts/ground.gd")
 const SOILS = {"asphalt":{},"gravel":{"gravel":1.},"dirt":{"dirt":1.},"grass":{"grass":1.},"needles":{"needles":1.},"mud":{"mud":1.},"snow":{"snow":.06}}
+const LOOSE = ["gravel","dirt","grass","needles","snow"]
 # Speed in mph after six seconds with W held up a 12% grade, from rest.
-# These floors are ours. The upper road averages 7% and must never feel stuck.
-const CLIMB = {"asphalt":25.,"gravel":19.,"dirt":19.,"grass":14.,"needles":12.,"mud":4.,"snow":13.}
+# These floors are ours. Holding W should still get you up. Fluttering is quicker.
+const CLIMB = {"asphalt":25.,"gravel":19.,"dirt":19.,"grass":12.,"needles":10.,"mud":1.5,"snow":13.}
 # Mean deceleration in g, wheels locked from 40 km/h. Noon (1994) and
 # Cenek et al. for a dry field, a gravel road and snow.
 const SLIDE = {"gravel":[.31,.44],"dirt":[.31,.44],"grass":[.32,.44],"snow":[.18,.3]}
@@ -135,6 +136,22 @@ func turn():
 	check(held.asphalt[0]>.7 and held.asphalt[0]<.95,"Asphalt corners like an ordinary car")
 	check(held.gravel[1]>held.asphalt[1]+2. and held.gravel[1]<25.,"Gravel slides wider without spinning around")
 
+# Hold W, or tap it about three times a second, up a hill for six seconds.
+func flutter():
+	var result = {}
+	for style in ["hold","tap"]:
+		await line_up()
+		var highest = 0
+		for i in 720:
+			for car in cars.values(): car.test_gas = 1. if style=="hold" or i%36<24 else 0.
+			await physics_frame
+			for car in cars.values(): highest = maxi(highest,car.gear)
+		for soil in cars: result[soil+style] = cars[soil].speed*2.237
+		if style=="tap": check(highest==1,"Shift assist holds first through a flutter")
+	for soil in cars: print("  %-8s held %4.1f mph   fluttered %4.1f mph" % [soil,result[soil+"hold"],result[soil+"tap"]])
+	for soil in ["grass","needles","snow"]:
+		check(result[soil+"tap"]>result[soil+"hold"]*1.3,"%s rewards fluttering" % soil.capitalize())
+
 func review():
 	await physics_frame
 	var floored = await launch(1.,16.)
@@ -142,10 +159,13 @@ func review():
 	check(floored.asphalt.t60>9.5 and floored.asphalt.t60<13.,"An ordinary 1.6, 0 to 60 mph in 10 to 12 s or so")
 	check(half.asphalt.t20<floored.asphalt.t20*1.6,"Half throttle moves off like it means it")
 	check(floored.values().all(func(run): return not run.lifted),"Nothing lifts the pedal but the driver")
-	check(floored.gravel.slip>floored.asphalt.slip*2. and floored.snow.slip>floored.gravel.slip,"Loose ground still spins up with W held")
+	for soil in LOOSE: check(floored[soil].slip>.25,"%s spins the front tires with W held" % soil.capitalize())
 	print("Up a 12% grade")
 	hill(.12)
 	var climb = await launch(1.,6.)
+	print("Up an 18% grade")
+	hill(.18)
+	await flutter()
 	hill(0.)
 	for soil in CLIMB: check(climb[soil].at6>CLIMB[soil],"%s climbs, past %d mph in 6 s" % [soil.capitalize(),CLIMB[soil]])
 	await stop()

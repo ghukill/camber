@@ -17,8 +17,8 @@ with their impressions before changing the handling again.
 The player asked for a [physics pass](milestones/04_CONTACT_PATCH.md#physics-pass)
 before anything else. It lives on the `physics` branch. The test pad, the
 throttle and new tires in `scripts/tire.gd` are in and need a drive. The
-player wants it too responsive before too tame, with no automatic help on
-the throttle. The body and suspension are next. More cars are coming.
+player wants it too responsive before too tame. No traction control, ever.
+Spinning the tires and fluttering **W** to find grip is part of the drive. The body and suspension are next. More cars are coming.
 
 [0.5 Warm Idle](milestones/05_WARM_IDLE.md) is paused on the `warm-idle`
 branch, where a first sound pass is waiting for a listen.

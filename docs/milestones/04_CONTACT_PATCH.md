@@ -155,34 +155,39 @@ Tilting gravity makes its hill.
 
 `scripts/tire.gd` follows the TMeasy handling model by Georg Rill. A tire
 builds to a peak, then settles to a sliding value. Pavement peaks early
-and lets go. Loose ground builds slowly, and a tire spinning under power
-digs in and keeps pulling. A locked or sideways tire skates on top.
+and lets go. Loose ground builds slowly.
 
-The old model took about 15% off a spinning tire on every surface. A
-front-wheel-drive car on a gravel hill had almost nothing left.
+There is no traction control. Spinning the front tires and fluttering **W**
+to find grip is part of the drive. A spinning tire bites for a moment, then
+polishes the hole it dug over about a third of a second. Lift, roll onto
+fresh ground and it bites again. `wear()` holds the timing. Shift assist
+remembers your effort for a second or so and holds first through a flutter.
+An old rule that cut the gas after a gear change with the wheels spinning
+is gone.
 
-| W held for 6 s up a 12% grade, from rest | Before | Now |
-| --- | ---: | ---: |
-| Damp asphalt | 24 mph | 29 mph |
-| Gravel | 11 mph | 24 mph |
-| Dirt | 16 mph | 25 mph |
-| Grass | 10 mph | 18 mph |
-| Snow | 7 mph | 17 mph |
+| Six seconds from rest | 0.4, W held | Now, W held | Now, fluttered |
+| --- | ---: | ---: | ---: |
+| Gravel, 12% grade | 11 mph | 21 mph | 19 mph |
+| Snow, 12% grade | 7 mph | 15 mph | 19 mph |
+| Gravel, 18% grade | 4 mph | 9 mph | 13 mph |
+| Grass, 18% grade | 3 mph | 3 mph | 10 mph |
+| Snow, 18% grade | 1 mph | 4 mph | 13 mph |
 
-Before is 0.4. The asphalt gain comes from the engine and later shifts.
-On the real roads, four seconds on the lower gravel went from 10–12 mph
-to 19–20 mph, and on the upper snow from 5–6 mph to 13 mph.
+Fluttered means W down for 0.2 s and up for 0.1 s, repeated without
+looking at the wheels. A driver who reacts can do better on gravel.
+On the real roads, W held for four seconds on the lower gravel went from
+10–12 mph to 15–16 mph, and on the upper snow from 5–6 mph to 10–11 mph.
 
 | Full braking from 40 km/h | 0.4 | Now | Measured cars, wheels sliding |
 | --- | ---: | ---: | ---: |
-| Gravel and dirt road | 0.50–0.55 g | 0.41–0.43 g | 0.35 g |
+| Gravel and dirt road | 0.50–0.55 g | 0.41 g | 0.35 g |
 | Dry grass | 0.46 g | 0.43 g | 0.36–0.38 g |
-| Snow | 0.38 g | 0.27 g | 0.20–0.25 g |
+| Snow | 0.38 g | 0.26 g | 0.20–0.25 g |
 
 The measured values are from [Cenek, Jamieson and McLarin](https://saferroadsconference.com/wp-content/uploads/2016/05/Peter-Cenek-Frictional-Characteristics-Roadside-Grass-Types.pdf),
 who also reproduce Noon’s 1994 table. Those sliding values guided the
-SLIDE column. The grip under power is tuned for the drive and has no
-measured source. Snow assumes winter tires. The model leaves out the
+SLIDE column. The grip under power and the digging are tuned for the
+drive and have no measured source. Snow assumes winter tires. The model leaves out the
 lag as a tire builds side force and the self-centring torque.
 
 ### Engine
@@ -192,7 +197,7 @@ nearly fills its cylinders through a small opening, so half throttle now
 gives most of what full throttle does. Shift assist holds each gear to
 5,200 rpm with your foot flat, and still changes up early when you lift.
 On damp asphalt, half throttle to 20 mph went from 7.7 s to 3.1 s.
-Full throttle to 60 mph takes 12.3 s, against a rough 10–12 s published
+Full throttle to 60 mph takes 12.1 s, against a rough 10–12 s published
 for a close relative of this engine.
 
 An automatic traction help was tried and removed. It held the snow climb

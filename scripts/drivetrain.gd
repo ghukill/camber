@@ -10,6 +10,9 @@ const RAD_PER_RPM = TAU/60.
 const PLAY = .041
 const EFFICIENCY = .87
 const STEPS = 8
+# Slip the assisted foot settles on, as a share of road speed. Close to
+# the most the driven tires can pull with.
+const EASY_SLIP = .2
 var omega = [0.,0.,0.,0.]
 var rolling = [0.,0.,0.,0.]
 var cross_speed = [0.,0.,0.,0.]
@@ -23,6 +26,9 @@ var lash = 0.
 var catching = false
 var engine = 850.*RAD_PER_RPM
 var clutch_input = 0.
+# Pedal position after the assisted foot. Shown in the contact panel.
+var pedal = 0.
+var foot = 1.
 var wetness = .4
 # Bits in FL, FR, RL, RR order. A vehicle can pull one cable or two.
 var parking_mask = 0b1100
@@ -35,6 +41,7 @@ func reset():
 	engine = 850.*RAD_PER_RPM
 	clutch_nm = 0.
 	lash = 0.
+	foot = 1.
 	for a in [omega,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
 
 func locked(i,lever):
@@ -45,12 +52,28 @@ func shift():
 	lash = 0.
 	clutch_nm = 0.
 
+# Share of full-throttle torque behind a partly open throttle plate. At low
+# revs the engine needs little air, so a small opening nearly fills it.
+# Higher up the same opening starves it.
+func breathing(gas,rpm):
+	var supply = 2.4*pow(gas,1.5)*6000./maxf(rpm,700.)
+	return supply/pow(1.+supply*supply*supply,1./3.)*lerpf(1.,1.024,gas)
+
+# Hold the pedal down and the driver still lifts a little when the front
+# tires spin up, then feeds the power back in as they bite.
+func lift(gas,direction,dt):
+	var spin = 0.
+	for i in 2: spin = maxf(spin,slip[i]*direction/maxf(2.8,absf(rolling[i])))
+	var error = EASY_SLIP-spin
+	foot = clampf(foot+error*(22. if error<0. else 7.)*dt,.06,1.)
+	return minf(gas,foot)
+
 func motor(h,ratio,gas,engagement):
 	var rpm = engine/RAD_PER_RPM
 	var idle = clampf((905.-rpm)*.19,0.,76.)
 	var output = maxf(0.,118.-.0000042*pow(rpm-3900.,2))
 	var friction = 8.2+.00265*rpm
-	var combustion = (output+friction)*gas*(1.-smoothstep(6320.,6690.,rpm))
+	var combustion = (output+friction)*breathing(gas,rpm)*(1.-smoothstep(6320.,6690.,rpm))
 	engine += (idle+combustion-friction)*h/FLYWHEEL
 	if ratio==0. or engagement<=0.:
 		clutch_nm = 0.
@@ -79,6 +102,9 @@ func step(car,dt,brake):
 	# can drag a locked tire. A light pedal retains engine braking.
 	engagement *= 1.-smoothstep(.61,.97,brake)
 	var gas = car.throttle
+	if car.easing and ratio!=0.: gas = lift(gas,signf(ratio),dt)
+	else: foot = 1.
+	pedal = gas
 	# Soften the take-up in reverse and unload the flywheel during a shift.
 	if ratio<0.: gas *= .72
 	if ratio!=0.:

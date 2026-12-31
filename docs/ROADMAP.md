@@ -8,7 +8,7 @@ back one more detail and leave some room for the player’s own memories.
 
 **Now playing** · [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md) · [Blue Hour reference drive](milestones/02_BLUE_HOUR.md#take-the-drive)
 
-**Next discussion** · [0.5 Warm Idle](milestones/05_WARM_IDLE.md) · [Development handoff](HANDOFF.md)
+**In progress** · [Physics pass](milestones/04_CONTACT_PATCH.md#physics-pass) · [Development handoff](HANDOFF.md)
 
 | Milestone | Status | What comes back |
 | --- | --- | --- |

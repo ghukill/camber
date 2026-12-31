@@ -29,6 +29,10 @@ var steer = 0.0
 var gear = 1
 var automatic = true
 var throttle = 0.0
+# A key is all or nothing, so the keyboard driver gets a more careful foot.
+# An analog pedal is left alone. Comma turns the help off.
+var traction_help = true
+var easing = false
 var braking = false
 var shift_time = 0.0
 var wheel_angles = [0.0,0.0,0.0,0.0]
@@ -42,6 +46,7 @@ var test_driver = false
 var test_steer = 0.0
 var test_gas = 0.
 var test_creep = false
+var test_help = false
 var test_brake = 0.0
 
 func setup(track):
@@ -227,8 +232,10 @@ func _physics_process(dt):
 		gas = test_gas
 		brake = test_brake
 		turn = test_steer
+		easing = test_help
 	else:
 		controls.poll(self)
+		easing = traction_help and gas>=controls.accelerator
 		gas = maxf(gas,controls.accelerator)
 		brake = maxf(brake,controls.brake)
 		if not turn: turn = controls.steering
@@ -250,7 +257,7 @@ func _physics_process(dt):
 	shift_time = max(0,shift_time-dt)
 	var coupled = speed*ratio(gear)*133*sign(gear)
 	if automatic and gear > 0 and shift_time <= 0:
-		if coupled > 2550+1450*throttle: shift(gear+1)
+		if coupled > 2550+2650*throttle: shift(gear+1)
 		elif coupled < 1570 and gear > 1: shift(gear-1)
 	var drag = (.42*speed*speed+130.)*clampf(speed,-1.,1.)
 	apply_central_force(-forward*drag)

@@ -136,6 +136,7 @@ behind you. Try turning the fan off for a moment.
 | Shift + W | Feather the throttle in first or reverse in Ground |
 | I | Show tire slip, travel, load and clutch torque on either drive |
 | Period | Cycle pavement grip through damp, wet and dry |
+| Comma | Toggle traction help for the keyboard throttle |
 | Backslash | Start or stop a CSV in Godot’s user data directory |
 | T / Y | Original mile — first / second turnout. Ground — verge / meadow |
 | Backspace / Enter | Recover on the road / restart this drive |
@@ -225,6 +226,7 @@ bin/run --headless --fixed-fps 24 --script tests/climb.gd
 bin/run --headless --script tests/analog.gd
 bin/run --headless --fixed-fps 60 --script tests/patch.gd
 bin/run --headless --fixed-fps 24 --script tests/contact.gd
+bin/run --headless --fixed-fps 24 --script tests/pad.gd
 ```
 
 The drive check uses a scripted driver. The controls check sends key events

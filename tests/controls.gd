@@ -117,6 +117,8 @@ func run():
 	await ticks(12)
 	verify(not car.rear_locked and car.wheel_angles[2]!=angles[2],"Release rear wheels")
 	press(KEY_W,false)
+	# Let the pedal come up and the drive go slack before timing the brake.
+	await ticks(18)
 	press(KEY_SPACE)
 	var entry_speed = car.speed
 	await ticks(72)
@@ -135,6 +137,10 @@ func run():
 	await ticks(380)
 	verify(abs(car.speed)<.1,"Brake to stop")
 	press(KEY_S,false)
+	tap(KEY_COMMA)
+	verify(not car.traction_help,"Traction help off")
+	tap(KEY_COMMA)
+	verify(car.traction_help,"Traction help on")
 	tap(KEY_F)
 	tap(KEY_L)
 	await ticks(40)

@@ -14,12 +14,12 @@ the downshift, gravel stop and wheelspin on loose ground. Compare the
 [before and after measurements](milestones/04_CONTACT_PATCH.md#what-to-feel-on-the-next-drive)
 with their impressions before changing the handling again.
 
-[0.5 Warm Idle](milestones/05_WARM_IDLE.md) is the next discussion.
-Work on it has not started. A useful first listen is the parked car
-at the water. Compare cabin and exterior at the same idle, then cycle
-the blower with **F**. Keep the fan low and steady. The player found
-the earlier hiss harsh. Start in `scripts/audio.gd` and use the existing
-listener placement and contact readings.
+[0.5 Warm Idle](milestones/05_WARM_IDLE.md) is in progress on the
+`warm-idle` branch. The [quiet reference](milestones/05_WARM_IDLE.md#quiet-reference)
+is ready for a listen. Its levels were measured and nobody has judged it by
+ear yet. Get the player’s impressions before building key off. More cars
+are coming, so anything particular to the Corolla’s sound belongs in
+`scripts/corolla_voice.gd`. Keep the fan low and steady.
 
 The original First Mile is tagged `v0.1`. The reviewed
 [Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
@@ -215,7 +215,8 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All fifteen [headless checks](../README.md#development) passed, including
+All sixteen [headless checks](../README.md#development) passed, including
+the parked idle,
 the original mile, both bodies on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The

@@ -16,6 +16,10 @@ var revs = 0.
 var driven = []
 var four = false
 var powered = [false,false,false,false]
+# The center differential lock, on a car that has one. Asked is the button.
+# Joined is whether the collar has slid home.
+var asked = false
+var joined = false
 var omega = [0.,0.,0.,0.]
 var rolling = [0.,0.,0.,0.]
 var cross_speed = [0.,0.,0.,0.]
@@ -53,6 +57,8 @@ func setup(car_spec):
 	spec = car_spec
 	revs = roundf(spec.final_drive/(spec.tire_radius*RAD_PER_RPM))
 	parking_mask = spec.parking_mask
+	asked = false
+	joined = false
 	select(spec.four_wheel)
 
 # Join or release the front axle of a car that has the choice.
@@ -170,7 +176,19 @@ func fluid(h):
 	var most = .5*absf(apart)*spec.wheel_inertia/h
 	return clampf(drag,-most,most)
 
+# The collar only slides in while both driveshafts turn at about the same
+# speed, so lift for a moment if the wheels are already spinning.
+func slide_collar():
+	if not asked: joined = false
+	elif not joined: joined = absf(omega[2]+omega[3]-omega[0]-omega[1])<4.
+
+# With the collar home the front and rear driveshafts are one piece. Left and
+# right stay open. Returns the torque added to each front wheel.
+func solid(h):
+	return .25*(omega[2]+omega[3]-omega[0]-omega[1])*spec.wheel_inertia/h
+
 func step(car,dt,brake):
+	if spec.center_lock: slide_collar()
 	var ratio = car.ratio(car.gear)*signf(car.gear)*spec.final_drive
 	var radius = spec.tire_radius
 	var spin = spec.wheel_inertia
@@ -196,7 +214,8 @@ func step(car,dt,brake):
 	lateral.fill(0.)
 	for j in STEPS:
 		var axle = motor(h,ratio,gas,engagement)
-		var shared = fluid(h) if four else 0.
+		var tied = four or joined
+		var shared = fluid(h) if four else (solid(h) if joined else 0.)
 		for i in 4:
 			var hold = locked(i,car.rear_locked)
 			var speed = rolling[i]
@@ -220,7 +239,7 @@ func step(car,dt,brake):
 			if not hold:
 				var reaction = (force.x+resistance[i])*radius
 				omega[i] += h*((axle if powered[i] else 0.)-reaction)/spin
-				if four: omega[i] += h*(shared if i<2 else -shared)/spin
+				if tied: omega[i] += h*(shared if i<2 else -shared)/spin
 				var brake_nm = brake*spec.brakes[i]
 				omega[i] = move_toward(omega[i],0.,brake_nm*h/spin)
 				car.wheel_angles[i] = fmod(car.wheel_angles[i]+omega[i]*h,TAU)

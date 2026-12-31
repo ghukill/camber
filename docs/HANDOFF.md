@@ -49,6 +49,12 @@ their photos. The Corolla is now their white wagon and the red sedan is
 gone. Next, get the player’s impressions of how the Eagle drives and sounds.
 See [Cars and the map](#cars-and-the-map).
 
+The third car is a [1989 Toyota Camry LE All-Trac](CAMRY.md), black with a
+moonroof. The player’s was the automatic and they asked for a five-speed. They
+haven’t driven or heard it yet, and there is no photo of theirs to check the
+body against. They also corrected the Corolla to a five-speed. It lost the
+invented sixth gear and nothing else changed.
+
 ## First drive in a fresh session
 
 Run `bin/run` from the project root. The launcher finds Godot in
@@ -62,7 +68,7 @@ The dirt spur turns right after 317 m and the mountain road turns left at
 gravel to the right at the high bend. Look down toward the highway.
 Turn right when the gravel ends to head back to the meadow. **I** shows tire readings. **Backspace** recovers
 on the nearer road facing the direction of travel. **Enter** restarts.
-See [controls](../README.md#take-the-corolla-out).
+See [controls](GUIDE.md#every-key).
 
 ## Cars and the map
 
@@ -91,6 +97,9 @@ See [controls](../README.md#take-the-corolla-out).
 - The Eagle’s 4WD is an open center differential with a viscous coupling, in
   `scripts/drivetrain.gd`. It is hardware, not traction control. **Y** calls
   `select_drive()`, which only answers when stopped.
+- The Camry’s center is open until **Y** presses DIFF LOCK. `lock_center()`
+  sets `asked`, and `slide_collar()` in `scripts/drivetrain.gd` sets `joined`
+  once the two shafts nearly match. Only a car with `center_lock` has it.
 - `burden` in `scripts/drive.gd` scales drag and thumps for heavier cars. It
   is 1 for the Corolla, whose drive is unchanged from `4b25fa8` until you
   touch the brake.
@@ -273,7 +282,7 @@ and a quick downshift on a descent. The Peninsula informs the landscape.
 A turn that makes someone wonder where it goes is enough motivation.
 Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
-- Keep the ’88 Corolla’s custom six-speed, optional shift assist and
+- Keep the ’88 Corolla’s five-speed, optional shift assist and
   assisted clutch. Back up, rev in neutral and select first while rolling.
   **P** latches both rear wheels and **Space** locks them while held.
 - Keep Soft CRT warm, with gentle bloom, faint lines and fine grain.
@@ -288,9 +297,9 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All twenty-one [headless checks](../README.md#development) passed, including
-the parked idle, the key in both cars, a second car from its own numbers, both cars on the meadow, the gentle slope hold,
-the gravel loop in both directions, the hollow and the full climb.
+All twenty-two [headless checks](#development) passed, including the parked
+idle, the key in all three cars, a car from its own numbers, the gentle
+slope hold, the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.
 The hollow drive covered the wet rut, grass, needles, reverse and
@@ -307,3 +316,77 @@ wheelspin on loose ground. Keep the rollback and handbrake tests intact.
 At each section boundary update this handoff, the matching milestone and
 the [roadmap](ROADMAP.md). Record what passed, what needs review and the
 next drive, then commit the section locally.
+
+## Development
+
+The main scene assembles its contents at runtime. Start at
+`scripts/mile.gd`. The highway is in `scripts/road.gd`, vehicle dynamics
+in `scripts/drive.gd`, grip for each surface in `scripts/tire.gd`, and
+scenery in `scripts/coast.gd` and `scripts/meadow.gd`. Each car has a
+specification, a body and a voice in `scripts/cars/`. To start another car,
+copy its specification and add it to `garage` in `scripts/mile.gd`. Then
+choose a place and a light for its `postcard` and take the picture:
+
+```sh
+bin/run --audio-driver Dummy --script tools/postcards.gd -- eagle
+```
+
+Until then it gets a plain card with its name. The menu is in
+`scripts/postcards.gd`. The map is in `scripts/map.gd`. The highway junctions are in
+`scripts/branch.gd`, the gravel curve in `scripts/fork.gd` and the shared
+terrain in `scripts/ground.gd`.
+The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.
+Shared sound is in `scripts/audio.gd` and the live engine in
+`scripts/engine.gd`.
+The following checks run from the project directory using the launcher.
+
+```sh
+bin/run --headless --fixed-fps 24 --script tests/drive.gd
+bin/run --headless --fixed-fps 120 --script tests/controls.gd
+bin/run --headless --fixed-fps 120 --script tests/forest.gd
+bin/run --headless --fixed-fps 60 --script tests/look_around.gd
+bin/run --headless --fixed-fps 60 --script tests/garage.gd
+bin/run --headless --fixed-fps 24 --script tests/eagle.gd
+bin/run --headless --fixed-fps 24 --script tests/camry.gd
+bin/run --headless --fixed-fps 24 --script tests/ride.gd
+bin/run --headless --fixed-fps 24 --script tests/crossing.gd
+bin/run --headless --fixed-fps 24 --script tests/ground.gd
+bin/run --headless --fixed-fps 120 --script tests/hillside.gd
+bin/run --headless --fixed-fps 24 --script tests/fork.gd
+bin/run --headless --fixed-fps 24 --script tests/hollow.gd
+bin/run --headless --fixed-fps 24 --script tests/climb.gd
+bin/run --headless --script tests/analog.gd
+bin/run --headless --fixed-fps 60 --script tests/patch.gd
+bin/run --headless --fixed-fps 24 --script tests/contact.gd
+bin/run --headless --fixed-fps 24 --script tests/pad.gd
+bin/run --headless --fixed-fps 24 --script tests/spec.gd
+bin/run --headless --fixed-fps 60 --script tests/key.gd
+bin/run --headless --fixed-fps 60 --script tests/postcards.gd
+bin/run --headless --script tests/idle.gd
+```
+
+The idle check listens in real time, so leave out `--fixed-fps`.
+
+The drive check uses a scripted driver. The controls check sends key events
+through the game. Run `bin/run --script tests/views.gd` on macOS to capture
+the camera views in `/private/tmp/camber0.png` through `camber11.png`.
+
+## How it’s built
+
+On large displays, the CRT views are limited to 1800 pixels of 3D
+height. The gauges, Clean view and photo mode retain full resolution.
+
+The land continues past both ends of the pavement. Lighting changes on demand.
+Droplets stay on the glass. The instrument panel and side-window trim are
+drawn in 2D over a 3D world. A second camera supplies the mirror image.
+The vehicle body is procedural, with synthesized sounds and approximate
+gear ratios. There are no external asset dependencies.
+
+Four spring and damper forces and friction-limited tire forces act on a
+rigid body. Road contact uses the same height function as the scenery.
+Traffic follows scripted paths without collision response. This is a
+finite landscape with solid tree trunks and soft limits along the outer
+banks and shore. Use Backspace if you get stuck. The tachometer, speedometer and trip
+distance respond to driving. Fuel and temperature are illustrative.
+
+**Low Beam** is reserved as a possible name for a later extension.

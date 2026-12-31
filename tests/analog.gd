@@ -36,7 +36,7 @@ func review():
 	var wheel = preload("res://scripts/analog.gd").new("res://docs/controls.example.cfg")
 	bus.axes[Vector2i(2,0)] = -.5
 	bus.axes[Vector2i(2,3)] = -1.
-	for gear in range(1,7):
+	for gear in range(1,6):
 		bus.buttons = [Vector2i(5,gear-1)]
 		wheel.poll(car,bus)
 		check(car.gear==gear,"Gate "+str(gear))
@@ -44,6 +44,11 @@ func review():
 	bus.buttons.clear()
 	wheel.poll(car,bus)
 	check(car.gear==0,"Between gates selects neutral")
+	bus.buttons = [Vector2i(5,5)]
+	wheel.poll(car,bus)
+	check(car.gear==0,"A sixth gate finds nothing in a five-speed")
+	bus.buttons.clear()
+	wheel.poll(car,bus)
 	bus.buttons = [Vector2i(5,6)]
 	wheel.poll(car,bus)
 	check(car.gear==-1,"Reverse gate")

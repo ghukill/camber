@@ -3,8 +3,6 @@ extends "res://scripts/cabin.gd"
 # The Corolla’s dash. Charcoal vinyl, one long brow that runs over the gauges
 # and down around the radio, and a stitched gray cover on the wheel.
 const BROW = [Vector2(120,900),Vector2(130,790),Vector2(178,696),Vector2(300,645),Vector2(480,630),Vector2(760,625),Vector2(1060,630),Vector2(1240,645),Vector2(1370,675),Vector2(1445,730),Vector2(1472,810),Vector2(1476,900)]
-# How much of the sky reaches the vinyl in each light.
-const SHADE = [Color(.76,.72,.82),Color(.62,.57,.69),Color(1.,.97,.98)]
 var edge = PackedVector2Array()
 var ink = Color("e8e4da")
 var stitches = PackedVector2Array()
@@ -31,9 +29,6 @@ func setup(scene):
 			pores.append(p)
 			pores.append(p+Vector2(2.4,0))
 
-func vinyl(col):
-	return Color(col)*SHADE[game.mood.look]
-
 # Shift the brow toward a point inside it, for the lip and the face below.
 func brow(inset):
 	var points = PackedVector2Array()
@@ -55,13 +50,6 @@ func meter(c,r,value,limit,step,minor,caption):
 	label(c.x-50,c.y+r*.62,caption,11,ink,100)
 	pointer(c,r-5.,deg_to_rad(143.+254.*clampf(value/limit,0.,1.02)),12.)
 
-func pointer(c,r,angle,cap):
-	var d = Vector2.from_angle(angle)
-	draw_line(c,c+d*r,Color(1.,.8,.55,.15),8,true)
-	draw_line(c,c+d*r,Color("fff6e6"),3,true)
-	draw_circle(c,cap,Color("1a1a1d"),true,-1,true)
-	draw_arc(c,cap-1.,PI,TAU,20,Color("4a4a50"),1.3,true)
-
 # Temperature on the far left, fuel on the far right.
 func small(c,side,at,top,bottom):
 	draw_circle(c,46,Color("0a0a0c"),true,-1,true)
@@ -74,14 +62,6 @@ func small(c,side,at,top,bottom):
 	label(c.x+side*18.-10,c.y-32,top,12,ink,20)
 	label(c.x+side*18.-10,c.y+43,bottom,12,ink,20)
 	pointer(c,32.,lerpf(b,a,at),7.)
-
-func vent(x,y,w,h,rows):
-	panel(x-3,y-3,w+6,h+6,"3d3e44",5)
-	panel(x,y,w,h,"060608",4)
-	for i in rows:
-		var v = y+h*(i+.5)/rows
-		line(x+4,v,x+w-4,v,"34353a",3)
-		line(x+4,v-1.5,x+w-4,v-1.5,"5a5b61",1)
 
 func cluster():
 	small(Vector2(322,792),1.,.52*wake,"H","C")

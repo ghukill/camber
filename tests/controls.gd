@@ -150,14 +150,14 @@ func run():
 	verify(car.rear_locked and car.speed<entry_speed-1,"Momentary rear lock slows the car")
 	press(KEY_SPACE,false)
 	press(KEY_W)
-	for g in range(2,7):
+	for g in range(2,6):
 		tap(KEY_E)
 		await ticks(46)
 		verify(car.gear==g,"Manual gear %d"%g)
 	press(KEY_W,false)
 	tap(KEY_Q)
 	await ticks(46)
-	verify(car.gear==5,"Downshift")
+	verify(car.gear==4,"Downshift")
 	press(KEY_S)
 	await ticks(380)
 	verify(abs(car.speed)<.1,"Brake to stop")

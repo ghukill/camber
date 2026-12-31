@@ -1,6 +1,9 @@
 extends Control
 
 # What every cabin shares: the windshield, mirror, guides and readouts.
+
+# How much of the sky reaches the vinyl in each light.
+const SHADE = [Color(.76,.72,.82),Color(.62,.57,.69),Color(1.,.97,.98)]
 var game
 var car
 var lamp = Color("ffb55f")
@@ -57,6 +60,24 @@ func poly(points,color):
 
 func line(x,y,u,v,color,w=1):
 	draw_line(Vector2(x,y),Vector2(u,v),Color(color),w,true)
+
+func vinyl(col):
+	return Color(col)*SHADE[game.mood.look]
+
+func pointer(c,r,angle,cap):
+	var d = Vector2.from_angle(angle)
+	draw_line(c,c+d*r,Color(1.,.8,.55,.15),8,true)
+	draw_line(c,c+d*r,Color("fff6e6"),3,true)
+	draw_circle(c,cap,Color("1a1a1d"),true,-1,true)
+	draw_arc(c,cap-1.,PI,TAU,20,Color("4a4a50"),1.3,true)
+
+func vent(x,y,w,h,rows):
+	panel(x-3,y-3,w+6,h+6,"3d3e44",5)
+	panel(x,y,w,h,"060608",4)
+	for i in rows:
+		var v = y+h*(i+.5)/rows
+		line(x+4,v,x+w-4,v,"34353a",3)
+		line(x+4,v-1.5,x+w-4,v-1.5,"5a5b61",1)
 
 func glow(p,r,color,power):
 	for j in range(1,10):
@@ -174,7 +195,7 @@ func _draw():
 	elif game.help:
 		panel(99,92,578,702,"101018f5",21)
 		label(132,147,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Change cars","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  2WD  /  4WD   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Change cars","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  4WD or diff lock   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
 		for i in rows.size(): label(132,195+i*37,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
@@ -188,6 +209,7 @@ func _draw():
 		label(126,144,("W   Drive   ·   K   Engine off   ·   8   Change cars   ·   M   Map   ·   H   Controls" if car.unit.running else "K   Hold to start   ·   8   Change cars   ·   M   Map   ·   H   Controls"),17,Color("f9e7cf"))
 	elif game.mode!=0:
 		var drive = "" if not car.spec.four_wheel else ("    /    4WD" if car.unit.four else "    /    2WD")
+		if car.spec.center_lock: drive = "    /    LOCK" if car.unit.joined else "    /    AWD"
 		panel(52,812,435 if drive else 355,52,"0c0b12d9",10)
 		label(72,846,"%02d mph    /    %s %s    /    %.2f mi%s"%[abs(car.speed)*2.23694,"AUTO" if car.automatic else "MAN",str(car.gear) if car.gear>0 else ("R" if car.gear<0 else "N"),game.metres()/1609.344,drive],19)
 

@@ -188,11 +188,12 @@ func lathe(profile,side,material,parent,steps=48):
 	return mesh_node(parent,finish_mesh(st),material)
 
 # Paint with a little road spray low on the doors.
-func paint(color,metal=0.,spray=-.05):
+func paint(color,metal=0.,spray=-.05,rough=.36):
 	var finish = ShaderMaterial.new()
 	finish.shader = preload("res://shaders/paint.gdshader")
 	finish.set_shader_parameter("paint",Color(color))
 	finish.set_shader_parameter("metal",metal)
+	finish.set_shader_parameter("rough",rough)
 	finish.set_shader_parameter("spray_top",spray)
 	return finish
 

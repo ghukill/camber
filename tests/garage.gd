@@ -51,8 +51,10 @@ func review():
 	await frames()
 	var corolla = game.bodies[0]
 	var eagle = game.bodies[1]
-	check(game.car.spec.name==("Eagle" if "--eagle" in OS.get_cmdline_user_args() else "Corolla"),"Launch car")
-	if game.chosen==1: trade()
+	var camry = game.bodies[2]
+	var asked = OS.get_cmdline_user_args()
+	check(game.car.spec.name==("Eagle" if "--eagle" in asked else ("Camry" if "--camry" in asked else "Corolla")),"Launch car")
+	while game.chosen!=0: trade()
 	await frames()
 	check(not corolla.visible and not eagle.visible,"Cabin hides both exteriors")
 	check(game.dashes[0].visible and not game.dashes[1].visible,"Corolla dash")
@@ -108,7 +110,8 @@ func review():
 	tap(KEY_ENTER)
 	await frames()
 	check(game.chosen==1 and game.body==eagle,"Restart keeps the car")
-	for n in 2:
+	for n in 3:
+		# Once around the garage.
 		var lenses = game.body.backups
 		var dark = lenses.size()>=2 and not game.backup.visible and lenses.all(func(lens): return not lens.material_override.emission_enabled)
 		tap(KEY_R)
@@ -130,6 +133,15 @@ func review():
 	check(not eagle.visible and not corolla.visible,"Cabin restored")
 	trade()
 	await frames()
+	check(game.chosen==2 and game.dashes[2].visible and not game.dashes[1].visible,"Then the Camry")
+	check(game.car.mass==1410. and game.car.unit.driven==[0,1,2,3] and not game.car.unit.joined,"All-wheel drive, center open")
+	check(camry.tails.size()==2 and camry.fronts.size()==2 and camry.backups.size()==2,"With all its lamps")
+	tap(KEY_Y)
+	for i in 4: await physics_frame
+	check(game.car.unit.joined,"Y locks the center differential")
+	trade()
+	await frames()
+	check(game.car.spec.ratios.size()==6 and not game.car.unit.asked,"The Corolla is a five-speed, and the button stays behind")
 	check(game.car.mass==1030. and game.car.unit.driven==[0,1] and not game.car.unit.four,"The Corolla comes back as it was")
 	tap(KEY_Y)
 	check(not game.car.unit.four,"It has no switch")

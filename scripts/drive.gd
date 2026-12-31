@@ -233,6 +233,12 @@ func select_drive():
 	unit.select(not unit.four)
 	return true
 
+# The button for the center differential lock works at any speed.
+func lock_center():
+	if not spec.center_lock: return false
+	unit.asked = not unit.asked
+	return true
+
 func shift(g):
 	if g < -1 or g >= spec.ratios.size() or g == gear: return
 	# A new selection interrupts the clutch, even during a previous shift.

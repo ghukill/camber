@@ -142,7 +142,7 @@ func quiet():
 
 # Render the engine by itself and look at the numbers.
 func listen():
-	for title in ["corolla","eagle"]:
+	for title in ["corolla","eagle","camry"]:
 		var voice = load("res://scripts/cars/%s_voice.gd" % title).LIVE
 		var live = Live.new()
 		live.tune(voice)

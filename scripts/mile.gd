@@ -7,7 +7,7 @@ var coast
 var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
 # The cars you can drive, each with a body and a dash of its own.
-var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new()]
+var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new(),preload("res://scripts/cars/camry.gd").new()]
 var bodies = []
 var dashes = []
 var chosen = 0
@@ -241,7 +241,8 @@ func _input(event):
 			help = false
 			postcards.open()
 		KEY_Y:
-			if not car.spec.four_wheel: mood.notify_driver("Front-wheel drive only")
+			if car.lock_center(): mood.notify_driver("Center diff   /   "+("Lock" if car.unit.asked else "Open"))
+			elif not car.spec.four_wheel: mood.notify_driver("Front-wheel drive only")
 			elif car.select_drive(): mood.notify_driver("4WD   /   All four" if car.unit.four else "2WD   /   Rear wheels")
 			else: mood.notify_driver("Stop to change 2WD / 4WD")
 		KEY_I:

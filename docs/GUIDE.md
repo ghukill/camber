@@ -1,0 +1,167 @@
+# Driver’s guide
+
+[Back to the README](../README.md)
+
+`bin/run` opens a centered window that fits within 80% of the screen. Use
+`bin/run --maximized` for a larger view. To skip the postcards and start in a
+particular car, use `bin/run -- --corolla`, `-- --eagle` or `-- --camry`.
+
+## Every key
+
+| Keys | Action |
+| --- | --- |
+| W / S or up / down | Throttle / service brake |
+| A / D or left / right | Steer |
+| E / Q | Shift up / down and take over shifting. Clutch stays assisted |
+| K | Tap to switch the engine off, hold to start it |
+| M | Unfold or fold the map |
+| T | Toggle automatic shifting |
+| N / R | Neutral / toggle reverse and first, even while moving |
+| P / Space | Toggle rear-wheel lock / lock rear wheels while held |
+| F / L / J | Cycle blower / toggle lights / switch low and high beams |
+| Z / X | Hold to look left / right in the cabin |
+| C | Cycle cameras |
+| 8 | Pick a car from the postcards. It’s parked in place and keeps the trip |
+| Y | In the Eagle, switch between 2WD and 4WD while stopped. In the Camry, lock or open the center differential |
+| Right drag | Orbit in exterior views, or glance left or right in the cabin |
+| Scroll outside | Move closer or farther away |
+| Esc / middle click | Ease back to the selected driving camera |
+| 1–7 | Cabin, chase, body side, wheel, bumper, front, roadside |
+| K | In photo mode, take a picture |
+| Shift + W | Feather the throttle in first or reverse |
+| I | Show tire slip, travel, load and clutch torque |
+| Period | Cycle pavement grip through damp, wet and dry |
+| Backslash | Start or stop a CSV in Godot’s user data directory |
+| Backspace / Enter | Recover on the road / restart the trip |
+| Tab | Change lighting, including in free camera |
+| B | Open or close tuning. Use [ and ] to select, − and = to adjust |
+| 9 | Switch between the live engine and the old loops |
+| Comma | Open or close the engine sound sliders. Same keys as tuning |
+| U / O / 0 in a panel | Save / recall / restore the factory settings |
+| V | Cycle Soft CRT (default), Heavy CRT and Clean |
+| H | Toggle controls |
+| G | Pause and enter the [free camera](milestones/02_BLUE_HOUR.md#free-camera). Press G or Esc to return |
+
+To try a quick reversal, tap R and hold W for a moment to back up.
+Keep W down, press N and let the revs climb while rolling backward.
+Tap E to drop into first. Manual shifts can interrupt each other.
+The assisted clutch models slip without drivetrain damage.
+
+## Find your way
+
+Press **M** to unfold the map. It shows every road, the shape of the land
+and where you are. The car keeps rolling while you look. **M** or **Esc**
+folds it again.
+
+![The map, with the mountain road and the lake to the west](map.png)
+
+Take the first left, about 70 m from the start. After 320 m of gravel
+there’s a dirt turn on the right. Keep going another 150 m and a narrow
+road climbs away to the left. Stay on gravel for the loop home, or take
+the left and follow the clearing sky up to the snow line.
+
+![The wagon leaving two tracks on the upper road](climb-tracks.png)
+
+[The Climb](milestones/03_BACKROADS.md#the-climb) gains 94 m over
+1.41 km. Look for the first snow among the trees. Take it slowly where
+the slush reaches the lane. Stop by the water, turn around and follow
+your tracks downhill. At the bottom, turn right to retrace the gravel
+to the first junction.
+
+**Tab** changes the light. **I** shows the snow depth at each tire.
+
+## Off the Pavement
+
+Take The Fork and look for a dirt turn on your right after
+about 320 m of gravel. In first gear
+or reverse, hold **Shift + W** for a light foot on the throttle.
+Follow the two ruts through mud, then cross the grass toward the firs.
+**I** shows what each tire is touching. [Drive notes](milestones/03_BACKROADS.md#off-the-pavement)
+
+![The meadow at the end of the dirt road](hollow.png)
+
+## Try The Fork
+
+About 70 metres from the start, look for a break in the white line on
+the left. Check for traffic, slow down and turn uphill. [The Fork](milestones/03_BACKROADS.md#the-fork)
+winds through the firs for 1.38 km. Halfway along the gravel, look for a
+wide spot on the right where you can park above the inlet.
+
+![The wagon on the gravel climb](fork-woods.png)
+
+At the far end, turn right onto the highway to come back past the meadow.
+**Backspace** recovers on the nearer road. **Enter** restarts the trip.
+
+![A car passes the parked wagon above the inlet](ground-road.png)
+
+On the highway, try peeling right into the meadow instead.
+Stop with two wheels on the grass. **I** shows each tire’s surface,
+suspension travel and load.
+Try looking back toward the highway while a car goes by.
+
+## The cars
+
+Press **8** to bring out the postcards anywhere. **A** and **D** look through
+them and **W** drives the one on top. Or click a card, then click it again.
+The world waits while you look, and the car you pick is parked in the same
+spot, facing the same way. **Esc** puts them away.
+
+- **Corolla.** The white wagon with black bumpers, on mesh wheels, with
+  mudflaps. Front-wheel drive and a five-speed.
+- **Eagle.** A 1983 AMC Eagle wagon, cream over copper brown. A slow-turning
+  six, a five-speed and a switch for two or four driven wheels. It is
+  heavier, leans more and lets go of the pavement sooner. It starts in 4WD.
+  Stop and press **Y** for 2WD, which drives only the back wheels.
+  [Eagle notes](EAGLE.md)
+- **Camry.** A black 1989 Camry LE All-Trac sedan with a moonroof and a
+  five-speed. It drives all four wheels all the time. If one end spins, press
+  **Y** for DIFF LOCK. The lamp blinks until the front and rear shafts turn at
+  nearly the same speed, so ease off the gas to let it in. With the lock on,
+  the handbrake drags the front wheels too. [Camry notes](CAMRY.md)
+
+![The Corolla on the shoulder](corolla.png)
+
+![The Eagle in the same spot](eagle.png)
+
+## Turn the key
+
+Stop somewhere under the trees and tap **K**. The engine winds down, the
+exhaust ticks as it cools and water drips off the branches onto the roof.
+Hold **K** to start it again. Let go too soon and it won’t catch. The
+Toyotas start right up. The Eagle takes a little longer.
+
+The engine sound is made live, one cylinder at a time. Press **9** to
+compare it with the old loops. **,** opens sliders for the engine sound,
+with a save slot for each car. [What to listen for](milestones/05_WARM_IDLE.md#the-key-and-the-quiet)
+
+## Tires, gamepads and wheels
+
+Try [Contact Patch](milestones/04_CONTACT_PATCH.md) on the gravel.
+Press **I** to see the tires take a load, spin or lock. On the same bend,
+compare lifting off in gear with shifting to neutral. Use **.** to change
+pavement grip. The wet sheen in the lighting panel stays independent.
+
+A gamepad uses the left stick for steering, right trigger for throttle,
+left trigger for braking and the shoulder buttons to shift. See
+[wheel and pedal setup](milestones/04_CONTACT_PATCH.md#analog-controls)
+for alternate axes, clutch and shifter gates.
+
+## Picture settings
+
+**Tab** cycles through Blue Hour, Last Ferry and First Light. Each holds
+its own six adjustments. Open **B** for sky light, mist, warmth, headlight
+power, wet sheen and forest density. The simulation keeps running.
+
+**U** saves the current look locally. **O** recalls its last save. **0**
+restores factory levels for this session. Press **U** after **0** to keep
+the factory levels. New drives start in Blue Hour with any saved adjustments.
+The [review notes](milestones/02_BLUE_HOUR.md) show the same bend and
+turnout under each sky.
+
+Press V while parked to compare [Soft CRT](cockpit.png),
+[Heavy CRT](heavy.png) and [Clean](clean.png). The guide shows
+the current mode. Clean bypasses the entire display effect.
+
+In Godot, select Display/Tube in mile.tscn and expand Material → Shader
+Parameters. The Palette group controls shadow tint, light tint and
+saturation separately from softness, halation, grain and scanlines.

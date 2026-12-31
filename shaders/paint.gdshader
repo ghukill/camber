@@ -3,6 +3,9 @@ render_mode cull_disabled;
 
 uniform vec4 paint : source_color;
 uniform float metal = 0.;
+uniform float rough = .36;
+// How much of the land and sky shows in it. Black needs less to stay black.
+uniform float shine = .5;
 uniform float spray_top = -.05;
 varying vec3 panel;
 
@@ -20,6 +23,7 @@ void fragment() {
 	float spray = 1. - smoothstep(spray_top - .24, spray_top, h + streak);
 	float dust = spray * (.16 + .2 * grit + .22 * step(.945, grit));
 	ALBEDO = mix(paint.rgb, vec3(.17,.125,.085), dust);
+	SPECULAR = shine;
 	METALLIC = metal * (1. - spray);
-	ROUGHNESS = .36 + .38 * spray;
+	ROUGHNESS = rough + .38 * spray;
 }

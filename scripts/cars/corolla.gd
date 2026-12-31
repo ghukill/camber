@@ -103,7 +103,10 @@ var flare_fade = .9
 # A car with four_wheel can also join the other axle. See eagle.gd.
 var driven = [0,1]
 var four_wheel = false
-var ratios = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
+# Full-time all-wheel drive can have a button that locks the center
+# differential. See camry.gd.
+var center_lock = false
+var ratios = [0.0,3.55,2.05,1.39,1.03,0.82]
 var reverse_ratio = 3.32
 var final_drive = 4.04
 var efficiency = .87

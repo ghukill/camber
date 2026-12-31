@@ -1,6 +1,6 @@
 # 0.2 • Blue Hour
 
-> The original mile left the game in December 2026. It is on `main` and at tag
+> The original mile left the game in December 2026. It is at tag
 > `v0.1`. These notes describe it as it was, including keys that have since gone.
 
 [Roadmap](../ROADMAP.md) · Reviewed

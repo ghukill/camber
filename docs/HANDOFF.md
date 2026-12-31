@@ -15,7 +15,7 @@ the downshift, gravel stop and wheelspin on loose ground. Compare the
 with their impressions before changing the handling again.
 
 The player asked for a [physics pass](milestones/04_CONTACT_PATCH.md#physics-pass)
-before anything else. It lives on the `physics` branch. The test pad, the
+before anything else. It started on the `physics` branch and is now on `main`. The test pad, the
 throttle and new tires in `scripts/tire.gd` are in and need a drive. The
 player wants it too responsive before too tame. No traction control, ever.
 Spinning the tires and fluttering **W** to find grip is part of the drive.
@@ -31,7 +31,7 @@ feel as the baseline and refine it in small steps. The Corolla’s numbers
 have since moved to `scripts/cars/corolla.gd` without changing the drive.
 
 There is one world now, the one that was called Ground. The original mile,
-its scenery and its checks are on `main` and at tag `v0.1`. The keys that
+its scenery and its checks are at tag `v0.1`. The keys that
 jumped between places are gone. A location picker may come later. `visit()`
 in `scripts/mile.gd` can park the car anywhere on a route.
 

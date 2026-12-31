@@ -18,6 +18,27 @@ const GLASS = 1150.
 # Small differences between the eight cam events in two turns of the crank.
 const LASH = [1.,.71,.88,.64,.94,.76,.81,.58]
 
+# The live engine. scripts/engine.gd explains the parts. Ringing parts are
+# listed as pitch in Hz, sharpness and level.
+const LIVE = {
+	"redline":6500.,
+	# How hard each cylinder hits and how late, in firing order.
+	"uneven":[1.,.86,1.07,.91], "late":[0.,.022,-.012,.016],
+	# How fast a pulse dies within its turn, and how sharply it starts.
+	"pulse":4.4, "crack":.0006, "gust":1.1, "pops":.006,
+	# A small pipe and one muffler. Thin, eager, a bit of a buzz up top.
+	"pipe":[.0128,.42,900.], "straight":.62, "muffler":[[128.,2.2,.75],[262.,2.6,.62]],
+	"shut":900., "open":5200., "grit":[1.6,2.6], "exhaust":.42, "leak":.42,
+	"airbox":[[215.,2.4,.9],[455.,3.,.6]], "pull":.55,
+	"block":[[176.,2.6,.55],[410.,3.4,.6]], "body":.42,
+	"tap":[1500.,.0018,.3], "lash":LASH,
+	# The fan is electric. The gears sing.
+	"fan":0., "blades":0., "whine":.03,
+	# Levels from the seat, at the hood and at the tailpipe.
+	"level":[1.12,1.2,1.2],
+	"starter":[104.,.07],
+}
+
 # One sample. Keep every frequency a whole number of cycles over two seconds.
 func wave(kind,t,air):
 	var a = TAU*t

@@ -33,6 +33,19 @@ var lash = 0.
 var engine = 0.
 var clutch_input = 0.
 var wetness = .4
+# The key. Running fires on its own. Cranking turns the starter. Flare is the
+# extra idle speed just after it catches, in rpm. Knock is how hard the slack
+# in the gears was last taken up, from 0 to 1, for the ears only.
+var running = true
+var cranking = false
+var cranked = 0.
+var needed = 0.
+var flare = 0.
+var heat = 1.
+var knock = 0.
+# The gas that reaches the engine, less during a shift.
+var pedal = 0.
+var luck = RandomNumberGenerator.new()
 # Bits in FL, FR, RL, RR order. A vehicle can pull one cable or two.
 var parking_mask = 0b1100
 
@@ -53,9 +66,37 @@ func condition():
 
 func reset():
 	engine = spec.idle_rpm*RAD_PER_RPM
+	running = true
+	cranking = false
+	flare = 0.
+	knock = 0.
 	clutch_nm = 0.
 	lash = 0.
 	for a in [omega,dug,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
+
+# Turn the key off. The flywheel carries on for a second.
+func stop():
+	running = false
+	cranking = false
+	cranked = 0.
+	flare = 0.
+	needed = spec.crank_time[0]*luck.randf_range(.85,1.2)
+
+# Hold the key over. A warm engine catches sooner, and so does one that is
+# already being turned by the road. A carburetor likes a little gas.
+func ignite(turn,gas,dt):
+	heat = clampf(heat+dt*((1.-heat)/60. if running else -heat/170.),0.,1.)
+	flare = move_toward(flare,0.,dt*(120.+flare*spec.flare_fade)) if flare>0. else 0.
+	if running: return
+	cranking = turn
+	if not turn:
+		cranked = maxf(0.,cranked-dt*.4)
+		return
+	cranked += dt*(spec.crank_time[1] if gas>.1 else 1.)
+	if cranked>needed*lerpf(1.5,1.,heat) or engine>1.6*spec.crank_rpm*RAD_PER_RPM:
+		running = true
+		cranking = false
+		flare = spec.flare
 
 func locked(i,lever):
 	return lever and (parking_mask & (1<<i))!=0
@@ -73,7 +114,8 @@ func breathing(gas,rpm):
 
 func motor(h,ratio,gas,engagement):
 	var rpm = engine/RAD_PER_RPM
-	var idle = clampf((spec.idle_target-rpm)*spec.idle_gain,0.,spec.idle_torque)
+	if not running: return coast(h,ratio,engagement)
+	var idle = clampf((spec.idle_target+flare-rpm)*spec.idle_gain,0.,spec.idle_torque)
 	var output = spec.eager*maxf(0.,spec.torque-spec.torque_fall*pow(rpm-spec.torque_rpm,2))
 	var friction = spec.friction+spec.friction_per_rpm*rpm
 	# A closed throttle makes the engine pull against its own vacuum. Lifting
@@ -82,6 +124,19 @@ func motor(h,ratio,gas,engagement):
 	friction += spec.vacuum*(1.-minf(filled,1.))*smoothstep(spec.vacuum_range[0],spec.vacuum_range[1],rpm)
 	var combustion = (output+friction)*filled*(1.-smoothstep(spec.limiter[0],spec.limiter[1],rpm))
 	engine += (idle+combustion-friction)*h/spec.flywheel
+	return couple(h,ratio,gas,engagement,rpm)
+
+# With no spark the engine is only a pump. The starter turns it, or the road
+# does through the clutch, and it holds a car parked in gear.
+func coast(h,ratio,engagement):
+	var rpm = absf(engine)/RAD_PER_RPM
+	var drag = .65*(spec.friction+spec.friction_per_rpm*rpm)+spec.vacuum*smoothstep(spec.vacuum_range[0],spec.vacuum_range[1],rpm)
+	if cranking: engine = move_toward(engine,spec.crank_rpm*RAD_PER_RPM,spec.crank_torque*h/spec.flywheel)
+	else: engine = move_toward(engine,0.,drag*h/spec.flywheel)
+	return couple(h,ratio,0.,engagement,rpm)
+
+# Pass torque through the clutch and the slack in the gears.
+func couple(h,ratio,gas,engagement,rpm):
 	if ratio==0. or engagement<=0.:
 		clutch_nm = 0.
 		return 0.
@@ -92,6 +147,7 @@ func motor(h,ratio,gas,engagement):
 	# Take up the gap between the two faces of the teeth on torque reversal.
 	var next = clampf(lash+mismatch*h,-spec.play,spec.play)
 	var contact_speed = mismatch-(next-lash)/h
+	if absf(next)==spec.play and absf(lash)<spec.play: knock = maxf(knock,engagement*minf(1.,absf(contact_speed)*.05))
 	lash = next
 	# Impulse to synchronise the flywheel with both reflected wheel inertias.
 	# Cap it at the torque available through the assisted friction clutch.
@@ -126,11 +182,14 @@ func step(car,dt,brake):
 	# The driver clutches in when the lever holds the wheels that drive.
 	for i in driven:
 		if locked(i,car.rear_locked): engagement = 0.
+	# Clutch in to start, and until the revs settle, unless there is gas.
+	if cranking or (flare>0. and car.throttle<.05): engagement = 0.
 	var gas = car.throttle
 	# Soften the take-up in reverse and unload the flywheel during a shift.
 	if ratio<0.: gas *= .72
 	if ratio!=0.:
 		gas *= 1.-smoothstep(0.,duration,car.shift_time)
+	pedal = gas if running else 0.
 	for i in 4: dug[i] = Tire.wear(dug[i],rolling[i],omega[i]*radius,dt)
 	var h = dt/STEPS
 	longitudinal.fill(0.)

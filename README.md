@@ -104,6 +104,17 @@ chase. Right-drag around the car, scroll closer and release to hold the view.
 **Esc** returns to the mount and **1** takes you back inside. Tap **J** for
 the high beams, and **Tab** for Last Ferry and First Light.
 
+## Turn the key
+
+Stop somewhere under the trees and tap **K**. The engine winds down, the
+exhaust ticks as it cools and water drips off the branches onto the roof.
+Hold **K** to start it again. Let go too soon and it won’t catch. The
+Corolla starts right up. The Eagle takes a little longer.
+
+The engine sound is made live, one cylinder at a time. Press **9** to
+compare it with the old loops. **,** opens sliders for the engine sound,
+with a save slot for each car. [What to listen for](docs/milestones/05_WARM_IDLE.md#the-key-and-the-quiet)
+
 ## Take the Corolla out
 
 The 1988 Toyota Corolla is a stylized interpretation with a custom six-speed.
@@ -116,6 +127,7 @@ Try turning the fan off for a moment.
 | W / S or up / down | Throttle / service brake |
 | A / D or left / right | Steer |
 | E / Q | Shift up / down and take over shifting. Clutch stays assisted |
+| K | Tap to switch the engine off, hold to start it |
 | M | Unfold or fold the map |
 | T | Toggle automatic shifting |
 | N / R | Neutral / toggle reverse and first, even while moving |
@@ -137,7 +149,9 @@ Try turning the fan off for a moment.
 | Backspace / Enter | Recover on the road / restart the trip |
 | Tab | Change lighting, including in free camera |
 | B | Open or close tuning. Use [ and ] to select, − and = to adjust |
-| U / O / 0 in the panel | Save this look / recall it / restore the factory settings |
+| 9 | Switch between the live engine and the old loops |
+| Comma | Open or close the engine sound sliders. Same keys as tuning |
+| U / O / 0 in a panel | Save / recall / restore the factory settings |
 | V | Cycle Soft CRT (default), Heavy CRT and Clean |
 | H | Toggle controls |
 | G | Pause and enter the [free camera](docs/milestones/02_BLUE_HOUR.md#free-camera). Press G or Esc to return |
@@ -202,7 +216,8 @@ copy its specification and add it to `garage` in `scripts/mile.gd`. The map is i
 `scripts/branch.gd`, the gravel curve in `scripts/fork.gd` and the shared
 terrain in `scripts/ground.gd`.
 The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.
-Shared sound is in `scripts/audio.gd`.
+Shared sound is in `scripts/audio.gd` and the live engine in
+`scripts/engine.gd`.
 The following checks run from the project directory using the launcher.
 
 ```sh
@@ -224,6 +239,7 @@ bin/run --headless --fixed-fps 60 --script tests/patch.gd
 bin/run --headless --fixed-fps 24 --script tests/contact.gd
 bin/run --headless --fixed-fps 24 --script tests/pad.gd
 bin/run --headless --fixed-fps 24 --script tests/spec.gd
+bin/run --headless --fixed-fps 60 --script tests/key.gd
 bin/run --headless --script tests/idle.gd
 ```
 

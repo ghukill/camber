@@ -34,8 +34,11 @@ var help = false
 var mirror = SubViewport.new()
 var rear = Camera3D.new()
 var dash
+var backup = SpotLight3D.new()
+var sag = 1.
 var map
 var sound
+var board = preload("res://scripts/sound_board.gd").new("" if Engine.get_main_loop().get_script() else "user://engine-sound.cfg")
 var elapsed = 0.0
 var glance = 0
 var display_mode = 1
@@ -130,6 +133,14 @@ func load_drive():
 		beam.light_energy = 7
 		beam.light_color = Color("ffd097")
 		coast.lamps.append(beam)
+	# Two small bulbs behind clear glass, close enough to share one light.
+	backup.rotation = Vector3(-.16,PI,0.)
+	backup.spot_range = 11.
+	backup.spot_angle = 58.
+	backup.spot_attenuation = 1.4
+	backup.light_energy = 2.4
+	backup.light_color = Color("fff6e8")
+	car.add_child(backup)
 	take(chosen)
 	car.transform = car.pending_pose
 	sound.rehearse(garage.map(func(spec): return spec.voice))
@@ -146,7 +157,9 @@ func take(which):
 	dash.show()
 	car.setup(road,spec)
 	sound.tune(load(spec.voice).new())
+	board.tune(spec.name,sound.live)
 	for i in 2: coast.lamps[i].position = spec.lamp*Vector3(2*i-1,1.,1.)
+	backup.position = Vector3(0.,.2,body.backups[0].position.z+.2)
 	head.reset()
 
 # Trade cars on the spot, parked and facing the same way.
@@ -154,12 +167,14 @@ func swap():
 	var pose = car.transform
 	var trip = car.trip_metres
 	var upright = pose.basis.y.y>.5
+	var quiet = not car.unit.running
 	take((chosen+1)%garage.size())
 	car.trip_metres = trip
 	car.place(pose)
 	if not upright:
 		car.position = pose.origin
 		car.recover()
+	if quiet: car.hush()
 	mood.notify_driver(car.spec.name)
 
 # Park on any route. Shortcuts are gone from the keys. A location picker can
@@ -172,14 +187,31 @@ func visit(route,d):
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_EXIT_TREE]:
 		look.release()
+		car.starter = false
 
 func _input(event):
 	if free_camera.active: return
 	look.handle(event,self)
+	if event is InputEventKey and event.keycode==KEY_K and not event.pressed: car.starter = false
 	if not event is InputEventKey or not event.pressed: return
 	if event.echo and event.keycode not in [KEY_MINUS,KEY_EQUAL]: return
 	if mood.opened and mood.adjust(event.keycode,coast): return
+	if board.opened and board.adjust(event.keycode,sound.live,mood): return
 	match event.keycode:
+		KEY_K:
+			# Off with a tap. Hold it over to start.
+			if car.unit.running: car.unit.stop()
+			else: car.starter = true
+		KEY_W,KEY_UP:
+			if not car.unit.running and not car.starter: mood.notify_driver("Hold K to start")
+		KEY_9:
+			sound.live.on = not sound.live.on
+			mood.notify_driver("Live engine" if sound.live.on else "Old engine loops")
+		KEY_COMMA:
+			board.opened = not board.opened
+			map.visible = false
+			mood.opened = false
+			help = false
 		KEY_TAB: mood.cycle(coast)
 		KEY_V:
 			display_mode = (display_mode+1)%3
@@ -205,16 +237,19 @@ func _input(event):
 			mood.notify_driver("Recording CSV" if recording else ("CSV saved" if stopping else "Recording failed"))
 		KEY_M:
 			map.toggle()
+			board.opened = false
 			help = false
 			mood.opened = false
 		KEY_ESCAPE: map.visible = false
 		KEY_B:
 			map.visible = false
 			mood.opened = not mood.opened
+			board.opened = false
 			help = false
 		KEY_H:
 			map.visible = false
 			help = not help
+			board.opened = false
 			mood.opened = false
 		KEY_F: heat = (heat+1)%4
 		KEY_L: headlights = not headlights
@@ -285,6 +320,14 @@ func _process(dt):
 	coast.surf.set_shader_parameter("other",nearest.position)
 	coast.surf.set_shader_parameter("other_aim",-nearest.basis.z)
 	coast.surf.set_shader_parameter("headlights",headlights)
+	backup.visible = car.gear<0 and car.unit.running
+	# The starter takes most of the battery.
+	var dim = .5 if car.unit.cranking else 1.
+	if dim!=sag:
+		sag = dim
+		coast.surf.set_shader_parameter("lamp_power",mood.values[3]*.01*sag)
+		for beam in coast.lamps: beam.light_energy = 9.*mood.values[3]*.01*sag
+	coast.surf.set_shader_parameter("backing",backup.visible)
 	body.visible = mode != 0
 	body.animate()
 	for light in body.fronts: light.material_override = body.mat("ffe2ae",4.0 if headlights else 0.0)

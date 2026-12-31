@@ -84,15 +84,16 @@ func vent(x,y,w,h,rows):
 		line(x+4,v-1.5,x+w-4,v-1.5,"5a5b61",1)
 
 func cluster():
-	small(Vector2(322,792),1.,.52,"H","C")
-	meter(Vector2(474,771),101.,car.rpm/1000.,8.,1.,.2,"x1000 r/min")
+	small(Vector2(322,792),1.,.52*wake,"H","C")
+	meter(Vector2(474,771),101.,absf(car.rpm)/1000.,8.,1.,.2,"x1000 r/min")
 	meter(Vector2(738,771),101.,abs(car.speed)*2.23694,120.,20.,5.,"MPH")
-	small(Vector2(936,800),-1.,.72,"F","E")
+	small(Vector2(936,800),-1.,.72*wake,"F","E")
 	var odo = 148832+int(game.metres()/1609.344)
 	panel(704,797,68,17,"030304",2)
 	for i in 6: label(707+i*11,811,str(odo)[i],13,ink)
 	# The bar wakes on a light foot and goes out when you lean on it.
-	var thrifty = car.speed>4. and car.gear>0 and car.throttle<.6
+	warning(566,840)
+	var thrifty = car.unit.running and car.speed>4. and car.gear>0 and car.throttle<.6
 	panel(860,696,84,42,"26262a",3)
 	label(860,713,"ECONOMY",11,ink if thrifty else Color("77746e"),84)
 	panel(870,721,64,7,"0a0a0b",2)
@@ -120,8 +121,8 @@ func radio():
 	line(1194,711,1288,711,"2b2c30",1)
 	for x in [1172,1296]: panel(x,704,14,14,"4a4d51",3)
 	panel(1186,725,98,29,"17181a",3)
-	panel(1190,728,90,23,"a9b083" if not game.headlights else "97a765",2)
-	if game.headlights: glow(Vector2(1235,739),52,"c6dc7e",.06)
+	panel(1190,728,90,23,"3b4031" if not car.unit.running else ("a9b083" if not game.headlights else "97a765"),2)
+	if game.headlights and car.unit.running: glow(Vector2(1235,739),52,"c6dc7e",.06)
 	for i in 3: panel(1318+i*20,705,17,9,"25262a",4)
 	for i in 6: panel(1296+(i%3)*27,725+int(i/3.)*15,22,11,"1a1b1e",2)
 	panel(1390,725,30,30,"09090a",4)

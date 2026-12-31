@@ -69,6 +69,13 @@ var idle_gain = .7
 var idle_torque = 130.
 var limiter = [4650.,4950.]
 
+# An old carburetor needs some coaxing. Give it a little gas and it helps.
+var crank_rpm = 185.
+var crank_torque = 95.
+var crank_time = [1.5,1.7]
+var flare = 430.
+var flare_fade = .6
+
 # Borg-Warner T-5. In 2WD the front wheels roll free. In 4WD the center
 # differential splits the torque evenly and a viscous coupling, in Nm per
 # rad/s, holds the two driveshafts near the same speed. It takes more slip to

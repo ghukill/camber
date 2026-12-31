@@ -8,6 +8,7 @@ var wheels = []
 var tires = []
 var vapor
 var tails = []
+var backups = []
 var fronts = []
 var driver
 
@@ -267,7 +268,7 @@ func lettering(text,at,scale_px,color,turn=0.):
 	return badge
 
 func animate():
-	vapor.emitting = visible and absf(driver.speed)<4.
+	vapor.emitting = visible and absf(driver.speed)<4. and driver.unit.running
 	for i in 4:
 		wheels[i].position.y = -driver.travel[i]
 		var angle = driver.wheel_steer(i)
@@ -277,3 +278,4 @@ func animate():
 		tires[i].set_shader_parameter("up",wheels[i].global_basis.inverse()*up)
 		tires[i].set_shader_parameter("compression",flex)
 	for tail in tails: tail.material_override = mat("fa2517",5.0 if driver.braking else 1.5)
+	for lens in backups: lens.material_override = mat("fffaf2",1.5) if driver.gear<0 and driver.unit.running else mat("d9d3c6")

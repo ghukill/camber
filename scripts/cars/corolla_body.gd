@@ -163,11 +163,12 @@ func build_back(white,black):
 	var st = surface()
 	for side in [-1,1]:
 		bar(st,Vector3(side*.625,.335,2.056),Vector3(side*.625,.045,2.093),.007,.004)
-		# Tall corner lamps with amber over red over clear.
-		for part in [[.262,.32,"f28a1e",.4],[.125,.258,"d5201a",1.5],[.07,.121,"d9d3c6",0.]]:
+		# Tall corner lamps, amber over clear over red. The clear one is for backing up.
+		for part in [[.233,.32,"f28a1e",.4],[.172,.229,"d9d3c6",0.],[.07,.168,"d5201a",1.5]]:
 			var lamp = box(self,Vector3(side*.715,(part[0]+part[1])*.5,2.083),Vector3(.15,part[1]-part[0],.045),part[2],part[3])
 			if part[3]==1.5: tails.append(lamp)
-			box(self,Vector3(side*.795,(part[0]+part[1])*.5,2.05),Vector3(.022,part[1]-part[0],.085),part[2],minf(part[3],.4))
+			var wrapped = box(self,Vector3(side*.795,(part[0]+part[1])*.5,2.05),Vector3(.022,part[1]-part[0],.085),part[2],minf(part[3],.4))
+			if part[3]==0.: backups.append_array([lamp,wrapped])
 	mesh_node(self,finish_mesh(st),seam)
 	box(self,Vector3(0,.245,2.09),Vector3(.62,.042,.028),"d6d7d6")
 	box(self,Vector3(0,.226,2.098),Vector3(.6,.008,.02),"3a3b3d")

@@ -184,7 +184,7 @@ func review():
 		game.mood.values[5] = 100
 		game.mood.apply(game.coast)
 		var spot = car.position
-		for code in [KEY_9,KEY_U,KEY_O,KEY_0,KEY_K]: tap(code)
+		for code in [KEY_U,KEY_O,KEY_0]: tap(code)
 		await frames()
 		check(car.position.distance_to(spot)<.05 and game.road==road,"One world, and no key jumps across it")
 	quit(1 if failed else 0)

@@ -8,6 +8,7 @@ uniform vec3 other_aim;
 uniform bool meadow = false;
 uniform bool high_beam = false;
 uniform bool headlights = true;
+uniform bool backing = false;
 uniform float lamp_power = 1.;
 uniform int hour;
 uniform float brightness = 1.;
@@ -30,6 +31,15 @@ float lamps(vec3 v, vec3 a, bool high){
 	float cutoff=1.-smoothstep(.5,high?4.8:2.4,abs(v.y-f*a.y));
 	float distance_gain = high ? 1.-smoothstep(31.,95.,f) : 1.-smoothstep(15.,54.,f);
 	return smoothstep(.4,2.,f)*distance_gain*((high?.98:.57)*center+.68*spill)*(.27+1.64*exp(-.12*f))*cutoff;
+}
+
+// A short, wide pool on the ground behind the bumper.
+float backup_lamps(vec3 v, vec3 a){
+	float f=-dot(v.xz,a.xz)-2.2;
+	float x=abs(dot(v.xz,vec2(a.z,-a.x)));
+	float width=1.-smoothstep(.5+.35*f,1.5+.75*f,x);
+	float cutoff=1.-smoothstep(.6,2.2,abs(v.y-dot(v.xz,a.xz)*a.y));
+	return smoothstep(-.1,.9,f)*exp(-.33*max(f,0.))*width*cutoff;
 }
 
 vec3 water(vec2 p, float n, vec3 eye) {
@@ -71,6 +81,7 @@ void fragment(){
 	float open_sky=1.-.84*COLOR.r;
 	vec3 ambient = hour==1 ? vec3(.018,.034,.074) : (hour==2 ? vec3(.56,.57,.65) : vec3(.114,.175,.32));
 	vec3 light=ambient*brightness*open_sky+tungsten*beam;
+	if(backing) light+=vec3(1.,.95,.86)*1.2*backup_lamps(pos-car,aim);
 	vec3 c;
 	if(UV.y<.5){
 		float edge=abs(t)+.25*q+.095*n+.065*sin(p.y*2.7)+.06*sin(p.y*.49);

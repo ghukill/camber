@@ -48,6 +48,8 @@ var test_steer = 0.0
 var test_gas = 0.
 var test_creep = false
 var test_brake = 0.0
+# The key held over to the starter.
+var starter = false
 
 func setup(track,car_spec=null):
 	road = track
@@ -78,7 +80,19 @@ func restart():
 	wheel_grass.fill(0.)
 	reset(56.)
 
+# Put the car back on the road. If the engine was off, it stays off.
 func recover():
+	var quiet = not unit.running
+	settle_on_road()
+	if quiet: hush()
+
+# Engine off and already still.
+func hush():
+	unit.stop()
+	unit.engine = 0.
+	rpm = 0.
+
+func settle_on_road():
 	var station = -position.z
 	var route = road.terrain.nearest(position,road.offset(position))
 	if route:
@@ -130,7 +144,7 @@ func place(pose):
 	effort = 0.
 
 func can_rest(state):
-	if gear!=0 and throttle>0.: return false
+	if gear!=0 and throttle>0. and unit.running: return false
 	# The body may still be rocking on its springs after a stop.
 	if state.angular_velocity.length()>=.6: return false
 	var velocity = state.linear_velocity.length()
@@ -259,7 +273,7 @@ func _physics_process(dt):
 	# Feather the clutch in first or reverse. Never add power on release.
 	if abs(gear)==1 and (test_creep if test_driver else Input.is_key_pressed(KEY_SHIFT)):
 		gas *= clampf(.34+.42*(1.45-speed*sign(gear)),0.,.66)
-	if launch_hold and gas > 0 and gear != 0:
+	if launch_hold and gas > 0 and gear != 0 and unit.running:
 		launch_hold = false
 		parked = false
 	rear_locked = parked or (not test_driver and (controls.handbrake or Input.is_key_pressed(KEY_SPACE)))
@@ -348,6 +362,7 @@ func _physics_process(dt):
 		unit.cross_speed[i] = v.dot(right)
 		unit.capacity[i] = unit.ground[i][Tire.PEAK]*load_n
 		unit.resistance[i] = minf(1.,load_n/500.)*resistance
+	unit.ignite(starter,throttle,dt)
 	unit.step(self,dt,brake)
 	for i in 4:
 		var right = headings[i].cross(normals[i])

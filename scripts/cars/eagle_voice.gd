@@ -16,6 +16,25 @@ const GLASS = 1050.
 # Twelve hydraulic lifters. Two of them could do with an oil change.
 const LASH = [.72,.6,.66,1.,.58,.7,.63,.74,.59,.9,.64,.69]
 
+# The live engine. corolla_voice.gd and scripts/engine.gd explain the parts.
+const LIVE = {
+	"redline":4800.,
+	"uneven":[1.,.93,1.05,.88,1.03,.95], "late":[0.,.014,-.008,.02,-.01,.012],
+	"pulse":3.7, "crack":.0009, "gust":.9, "pops":.012,
+	# A long pipe of bigger bore. The body is here, not in a sub-bass tone
+	# that no speaker would play at 650 rpm.
+	"pipe":[.0163,.5,620.], "straight":.55, "muffler":[[88.,2.,.95],[176.,2.4,.6]],
+	"shut":650., "open":3400., "grit":[1.8,3.], "exhaust":.42, "leak":.4,
+	"airbox":[[118.,2.2,1.05],[268.,2.8,.6]], "pull":.6,
+	"block":[[124.,2.4,.6],[300.,3.,1.]], "body":.44,
+	"tap":[1150.,.0023,.34], "lash":LASH,
+	# A big steel fan bolted to the front of the engine.
+	"fan":.24, "blades":2.33, "whine":.014,
+	# Levels from the seat, at the hood and at the tailpipe.
+	"level":[1.,1.1,1.1],
+	"starter":[118.,.075],
+}
+
 func wave(kind,t,air):
 	var a = TAU*t
 	match kind:

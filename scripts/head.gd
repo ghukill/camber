@@ -44,6 +44,9 @@ func update(car,dt):
 	trail = lerpf(trail,clampf(yaw*.17,-.3,.3),1.-exp(-6.*dt))
 	rush = lerpf(rush,smoothstep(4.,31.,absf(car.speed)),1.-exp(-3.*dt))
 
+# The engine rocks the car as it starts and stops. A sideways kick, in m/s.
+func nudge(kick): motion += Vector3(kick,-absf(kick)*.35,0.)
+
 # From the driver's seat. Call it with the camera already in the car.
 func seat(camera):
 	camera.translate_object_local(sway)

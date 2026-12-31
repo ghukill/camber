@@ -1,7 +1,8 @@
 extends Node
 
-# A bank of seamless mono loops. Changing pitch preserves the engine orders.
-# The car's own sounds come from its voice. The rest belong to the place.
+# The road, trees and traffic are seamless loops. The engine is live, from
+# scripts/engine.gd, with the numbers in the car's voice. The older engine
+# loops are still here to compare. 9 flips between them.
 const RATE = 24000
 const WORLD = ["road","pass","stones","grove","brush","crunch","spray"]
 const OPEN = 20000.
@@ -12,7 +13,15 @@ var voice
 # Outside the car both are fully open.
 var firewall = make_path("Machine")
 var glass = make_path("World")
+var live = preload("res://scripts/engine.gd").new()
+var hush = preload("res://scripts/hush.gd").new()
 var rng = RandomNumberGenerator.new()
+# Blower speed after the key, from 0 to 1. And what the engine was last doing.
+var power = 1.
+var was_turning = true
+var was_running = true
+var was_cranking = false
+var quiet_knock = 0.
 
 # Shared noise, smoothed to several depths for the recipes to draw from.
 class Air:
@@ -39,7 +48,11 @@ class Air:
 
 func _ready():
 	rng.seed = 198803
+	guard()
 	make_impacts()
+	add_child(live)
+	live.setup(make_speaker("Machine"),make_speaker("Machine"))
+	add_child(hush)
 	for kind in WORLD: add_loop(kind,make_loop(kind,wave,8 if kind=="grove" else 2,rng),make_speaker("World"))
 
 # Give the driver a different car. Replaces only the sounds it brought along.
@@ -49,6 +62,8 @@ func tune(next):
 			tracks[kind].free()
 			tracks.erase(kind)
 	voice = next
+	live.tune(voice.LIVE)
+	if DisplayServer.get_name()!="headless": live.start()
 	var streams = record(voice)
 	for kind in voice.LOOPS:
 		add_loop(kind,streams[kind],AudioStreamPlayer.new() if kind in voice.VENTS else make_speaker("Machine"))
@@ -163,6 +178,53 @@ func place(source,position,cabin):
 func presence(distance,scale):
 	return 1./sqrt(1.+pow(distance/scale,2))
 
+# A ceiling just under full scale for everything together.
+func guard():
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0,i) is AudioEffectHardLimiter: return
+	var limiter = AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.
+	AudioServer.add_bus_effect(0,limiter,0)
+
+# Tell the live engine what the real one is doing.
+func drive_engine(game,cabin,nose,tail,dt):
+	var car = game.car
+	var unit = car.unit
+	var rpm = absf(car.rpm)
+	var gas = unit.pedal
+	var rest = lerpf(.24,.05,smoothstep(1300.,2500.,rpm))
+	var work = lerpf(rest,1.,minf(1.,unit.breathing(gas,rpm))) if unit.running else 0.
+	var overrun = smoothstep(1.7,2.7,rpm/car.spec.idle_target)*(1.-smoothstep(0.,.1,gas))
+	# Reverse is cut straight across and sings. First sings a little.
+	var output = absf(car.speed)*car.spec.final_drive/(TAU*car.spec.tire_radius)
+	var song = {-1:1.,0:0.,1:.42,2:.24}.get(car.gear,.1)
+	song *= smoothstep(.6,3.5,absf(car.speed))*(.3+.7*minf(1.,absf(unit.clutch_nm)/car.spec.torque))
+	live.ask(PackedFloat32Array([rpm,work,1. if unit.running else 0.,.9*maxf(0.,unit.flare/car.spec.flare-.6),1. if unit.cranking else 0.,output*(41. if car.gear<0 else 37.),song*voice.LIVE.whine,1. if cabin else .15,overrun]))
+	quiet_knock = maxf(0.,quiet_knock-dt)
+	if unit.knock>.2 and quiet_knock==0.:
+		live.knock(.22*unit.knock,96.)
+		quiet_knock = .16
+	unit.knock = 0.
+	# The whole engine rocks on its mounts as it catches and as it stops.
+	var heavy = car.burden
+	if unit.cranking and not was_cranking: live.knock(.16,150.)
+	if unit.running and not was_running:
+		live.knock(.2,72.)
+		game.head.nudge(.055*heavy)
+	var turning = unit.running or unit.cranking or rpm>45.
+	if was_turning and not turning:
+		live.knock(.3,58./sqrt(heavy))
+		game.head.nudge(-.075*heavy)
+	was_cranking = unit.cranking
+	was_running = unit.running
+	was_turning = turning
+	place(live.nose,car.to_global(voice.ENGINE),cabin)
+	place(live.tail,car.to_global(voice.PIPE),cabin)
+	var ease = 1.-exp(-10.*dt)
+	var up = 1. if live.on else 0.
+	live.nose.volume_linear = lerpf(live.nose.volume_linear,up*(voice.LIVE.level[0] if cabin else voice.LIVE.level[1]*nose),ease)
+	live.tail.volume_linear = lerpf(live.tail.volume_linear,0. if cabin else up*voice.LIVE.level[2]*tail,ease)
+
 func mix_loop(kind,volume,pitch,dt):
 	var player = tracks[kind]
 	player.volume_linear = lerpf(player.volume_linear,volume,1.-exp(-10*dt))
@@ -173,9 +235,10 @@ func update(game,dt):
 	var cabin = game.mode == 0
 	var gas = car.throttle
 	var speed = abs(car.speed)
-	var fan = game.heat/3.0 if cabin else 0.
+	power = move_toward(power,1. if car.unit.running else 0.,dt*1.3)
+	var fan = game.heat/3.0*power if cabin else 0.
 	var listener = game.camera.global_position
-	muffle_to(firewall,voice.firewall(car.rpm,gas) if cabin else OPEN,dt)
+	muffle_to(firewall,voice.firewall(absf(car.rpm),gas) if cabin else OPEN,dt)
 	muffle_to(glass,voice.GLASS if cabin else OPEN,dt)
 	var engine = car.to_global(voice.ENGINE)
 	var pipe = car.to_global(voice.PIPE)
@@ -184,7 +247,12 @@ func update(game,dt):
 	var nose = presence(listener.distance_to(engine),2.8)
 	var tail = presence(listener.distance_to(pipe),2.5)
 	var levels = voice.mix(car.rpm,gas,fan,cabin,nose,tail)
-	for kind in levels: mix_loop(kind,levels[kind][0],levels[kind][1],dt)
+	drive_engine(game,cabin,nose,tail,dt)
+	hush.update(game,dt)
+	var loops = 0. if live.on else smoothstep(60.,520.,absf(car.rpm))
+	for kind in levels:
+		var vent = kind in voice.VENTS
+		mix_loop(kind,levels[kind][0]*(1. if vent else loops),maxf(.05,levels[kind][1]),dt)
 	# Weight each tire by ear distance. A single tire on gravel should be
 	# easy to pick out beside that wheel, even if the other three are on tar.
 	var grass = 0.
@@ -240,7 +308,7 @@ func update(game,dt):
 	var grove = game.road.point(station,-9.,4.)
 	place(tracks.grove,grove,cabin)
 	var wind = (.07+.21*game.coast.canopy(station))*presence(listener.distance_to(grove),10.)
-	mix_loop("grove",0. if cabin else wind,1.,dt)
+	mix_loop("grove",wind*1.5*hush.depth if cabin else wind*(1.+.5*hush.depth),1.,dt)
 	var source = game.other
 	if game.passing and listener.distance_to(game.other.position)>listener.distance_to(game.passer.position):
 		source = game.passer

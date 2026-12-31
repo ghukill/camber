@@ -90,6 +90,7 @@ func review():
 		if kind in STEADY: held += level/STEADY.size()
 	check(held>.35,"Steady loops hold through the join, %.2f" % held)
 	for player in sound.tracks.values(): player.play()
+	sound.live.start()
 	ear.buffer_length = 3.
 	AudioServer.add_bus_effect(0,ear)
 	game.car.reset(148.,4.69)

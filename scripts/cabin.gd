@@ -12,6 +12,8 @@ var droplet: ImageTexture
 var wheel = Vector2(656,1040)
 # Where the tach in the reflection runs out, in rpm.
 var tach_top = 8000.
+# The gauges wake with the key and drop when it goes off, from 0 to 1.
+var wake = 1.
 
 func setup(scene):
 	game = scene
@@ -81,7 +83,7 @@ func windshield():
 	var reflection = Vector2(482,556)
 	var amber = Color(1.,.56,.21,[.044,.074,.014][game.mood.look])
 	draw_arc(reflection,102,3.55,5.7,60,amber,2.4,true)
-	var angle = deg_to_rad(143.+254.*car.rpm/tach_top)
+	var angle = deg_to_rad(143.+254.*absf(car.rpm)/tach_top)
 	draw_line(reflection,reflection+Vector2.from_angle(-angle)*77.,amber,3.,true)
 	var passing = game.other.position-game.camera.position
 	var d = passing.length()
@@ -122,7 +124,12 @@ func windshield():
 func instruments():
 	pass
 
+# Lamps that prove their bulbs while the starter turns.
+func warning(x,y):
+	if car.unit.cranking: label(x,y,"OIL   BATT",12,Color("ff5440"),80)
+
 func _draw():
+	wake = move_toward(wake,1. if car.unit.running or car.unit.cranking else 0.,get_process_delta_time()*1.8)
 	if game.mode==0:
 		windshield()
 		if not game.glance: instruments()
@@ -147,11 +154,28 @@ func _draw():
 		label(94,455,"Tab   Change light       0   Factory settings",17)
 		label(94,487,"U   Save     O   Recall     B   Close",17)
 		label(94,542,m.message if Time.get_ticks_msec()<m.message_until else "Each light has its own save slot.",16,Color("d9cabe"))
+	elif game.board.opened:
+		var b = game.board
+		panel(64,68,446,520,"0c0e17ed",18)
+		label(94,114,"ENGINE SOUND     /     "+b.car.to_upper(),21)
+		label(94,140,"Live engine" if game.sound.live.on else "Old engine loops. Press 9 to go live",16,Color("d9cabe"))
+		for i in b.NAMES.size():
+			var y = 180+i*37
+			var col = lamp if i==b.selected else Color("c7c7c9")
+			if i==b.selected: panel(83,y-25,375,33,"402a22",6)
+			label(96,y,b.NAMES[i],18,col)
+			panel(235,y-10,120,4,"54505a")
+			panel(235,y-10,120.*b.values()[i]/b.MOST,4,col)
+			label(372,y,str(b.values()[i])+"%",17,col,74)
+		label(94,455,"[   ]   Select       −  /  =   Adjust",17)
+		label(94,485,"9   Compare the old loops       0   Factory",17)
+		label(94,515,"U   Save     O   Recall     ,   Close",17)
+		label(94,556,game.mood.message if Time.get_ticks_msec()<game.mood.message_until else "Each car has its own save slot.",16,Color("d9cabe"))
 	elif game.help:
-		panel(99,112,578,665,"101018f5",21)
-		label(132,167,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Change cars","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  2WD  /  4WD   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   H    Light   /   tune   /   close guide"]
-		for i in rows.size(): label(132,215+i*37,rows[i],19,Color("f5ddc3"))
+		panel(99,92,578,702,"101018f5",21)
+		label(132,147,"CAMBER    /    DRIVER’S GUIDE",24)
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Change cars","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  2WD  /  4WD   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
+		for i in rows.size(): label(132,195+i*37,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
 		label(106,115,game.mood.message,19,lamp,269)
@@ -159,9 +183,9 @@ func _draw():
 		panel(103,78,510,60,"0c0b12d9",12)
 		label(125,116,"Right drag to orbit    ·    Scroll for distance    ·    Esc to reset",17)
 	elif car.parked and game.mode==0 and not game.glance:
-		panel(103,78,520,86,"0c0b12d9",12)
+		panel(103,78,655 if car.unit.running else 560,86,"0c0b12d9",12)
 		label(126,113,"CAMBER     /     OLYMPIC PENINSULA",19)
-		label(126,144,"W   Drive   ·   8   Change cars   ·   M   Map   ·   H   Controls",17,Color("f9e7cf"))
+		label(126,144,("W   Drive   ·   K   Engine off   ·   8   Change cars   ·   M   Map   ·   H   Controls" if car.unit.running else "K   Hold to start   ·   8   Change cars   ·   M   Map   ·   H   Controls"),17,Color("f9e7cf"))
 	elif game.mode!=0:
 		var drive = "" if not car.spec.four_wheel else ("    /    4WD" if car.unit.four else "    /    2WD")
 		panel(52,812,435 if drive else 355,52,"0c0b12d9",10)

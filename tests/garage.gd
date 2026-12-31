@@ -104,6 +104,17 @@ func review():
 	tap(KEY_ENTER)
 	await frames()
 	check(game.chosen==1 and game.body==eagle,"Restart keeps the car")
+	for n in 2:
+		var lenses = game.body.backups
+		var dark = lenses.size()>=2 and not game.backup.visible and lenses.all(func(lens): return not lens.material_override.emission_enabled)
+		tap(KEY_R)
+		await frames()
+		var lit = game.backup.visible and lenses.all(func(lens): return lens.material_override.emission_enabled)
+		tap(KEY_R)
+		await frames()
+		check(dark and lit and not game.backup.visible,"%s lights its white lamps only in reverse" % game.car.spec.name)
+		tap(KEY_8)
+		await frames()
 	tap(KEY_1)
 	await frames()
 	check(game.dashes[1].visible and not game.dashes[0].visible,"Eagle dash")

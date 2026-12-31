@@ -36,9 +36,12 @@ jumped between places are gone. A location picker may come later. `visit()`
 in `scripts/mile.gd` can park the car anywhere on a route.
 
 The first [0.5 Warm Idle](milestones/05_WARM_IDLE.md#quiet-reference) sound
-pass is merged. Its levels were measured and nobody has judged it by ear
-yet. Get the player’s impressions before building key off. Keep the fan low
-and steady.
+pass is merged. The [key, the quiet and a live engine](milestones/05_WARM_IDLE.md#the-key-and-the-quiet)
+follow it. Their levels were measured and nobody has judged them by ear
+yet. The player will listen on headphones, then tune with the sliders
+under **,**. Copy the numbers they like into `LIVE` in each voice. Keep the
+old loops, on **9**, until they say the live engine is better. Keep the fan
+low and steady.
 
 The second car is in, a [1983 AMC Eagle wagon](EAGLE.md). The game is
 becoming a catalog of cars the player has owned, so model the real car from
@@ -87,6 +90,23 @@ See [controls](../README.md#take-the-corolla-out).
 - `scripts/map.gd` paints the sheet from terrain heights, ground cover and
   the trees that were planted, so it follows any change to the land. It
   paints on a worker thread. Add place names in `places`.
+
+## Key and live engine
+
+- `scripts/drivetrain.gd` has the key. `stop()` cuts the fuel and `ignite()`
+  turns the starter, with cranking speed, torque and patience from the car’s
+  specification. A stopped engine still turns with the wheels in gear, so
+  a rolling car can start on a touch of the key. The engine never stalls by itself.
+- While the engine runs none of this touches the drive. A scripted lap
+  matches the last commit to the bit.
+- `scripts/engine.gd` renders the sound on a worker thread, about 8% of one
+  core. Script variables are slow there, so `render()` works in locals.
+  Dropouts counted under Godot’s Dummy audio driver aren’t real. That
+  driver asks for more at once than the buffer holds.
+- `scripts/hush.gd` plays the cooling exhaust and the drips.
+  `scripts/sound_board.gd` is the slider panel.
+- The reverse lights are `backups` in each body. They light in reverse with
+  the engine running, and throw a little white light on the ground behind.
 
 ## Brakes
 
@@ -261,8 +281,8 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All nineteen [headless checks](../README.md#development) passed, including
-the parked idle, a second car from its own numbers, both cars on the meadow, the gentle slope hold,
+All twenty [headless checks](../README.md#development) passed, including
+the parked idle, the key in both cars, a second car from its own numbers, both cars on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.

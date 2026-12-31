@@ -84,6 +84,14 @@ var idle_torque = 76.
 # The limiter fades in between these.
 var limiter = [6320.,6690.]
 
+# The starter: its speed and strength, seconds until the engine catches and
+# how much faster with a foot on the gas, then the flare as it does.
+var crank_rpm = 235.
+var crank_torque = 42.
+var crank_time = [.6,1.]
+var flare = 620.
+var flare_fade = .9
+
 # Gearbox. Driven wheels share the torque equally through open differentials.
 # A car with four_wheel can also join the other axle. See eagle.gd.
 var driven = [0,1]

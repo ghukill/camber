@@ -74,7 +74,7 @@ func stereo():
 	AudioServer.set_bus_name(bus,"Motor check")
 	var capture_bus = AudioEffectCapture.new()
 	AudioServer.add_bus_effect(bus,capture_bus)
-	var motor = game.sound.tracks.motor
+	var motor = game.sound.live.nose
 	motor.bus = "Motor check"
 	tap(KEY_2)
 	await frames(3)
@@ -100,7 +100,7 @@ func review():
 	check(game.glance==1 and not game.body.visible,"Drag toward the passenger window")
 	button(MOUSE_BUTTON_RIGHT,false)
 	await frames(2)
-	check(not game.glance and not look.dragging and tracks.exhaust.volume_linear<.001,"Return to quiet cabin")
+	check(not game.glance and not look.dragging and game.sound.live.tail.volume_linear<.001,"Return to quiet cabin")
 	park(148.,5.6)
 	tap(KEY_2)
 	await frames()
@@ -154,13 +154,13 @@ func review():
 	drag(-32,-78)
 	for i in 8: button(MOUSE_BUTTON_WHEEL_UP)
 	await frames(44)
-	var tail = tracks.exhaust.volume_linear
-	var engine = tracks.motor.volume_linear
-	check(tail>engine and tracks.exhaust.global_position.distance_to(camera.position)<1.6,"Exhaust close at the tail")
+	var tail = game.sound.live.tail.volume_linear
+	var engine = game.sound.live.nose.volume_linear
+	check(tail>engine and game.sound.live.tail.global_position.distance_to(camera.position)<1.6,"Exhaust close at the tail")
 	await capture("tail")
 	drag(572,0)
 	await frames(44)
-	check(tracks.motor.volume_linear>engine*1.4 and tracks.exhaust.volume_linear<tail*.6,"Engine forward, exhaust recedes")
+	check(game.sound.live.nose.volume_linear>engine*1.4 and game.sound.live.tail.volume_linear<tail*.6,"Engine forward, exhaust recedes")
 	check(tracks["pass"].global_position==game.passer.position and game.road.offset(tracks.grove.global_position)<-8,"Traffic and trees stay in the world")
 	await capture("nose")
 	button(MOUSE_BUTTON_MIDDLE)

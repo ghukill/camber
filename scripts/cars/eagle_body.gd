@@ -264,6 +264,7 @@ func build_back(cream,copper,chrome,black):
 		for part in [[.24,.38,"d8d4ca",0.],[.385,.52,"b5201b",.3],[.525,.655,"ee8a22",.35],[.66,.822,"d5201a",1.5]]:
 			var lamp = box(self,Vector3(side*(part[0]+part[1])*.5,.216,2.297),Vector3(part[1]-part[0],.162,.022),part[2],part[3])
 			if part[3]==1.5: tails.append(lamp)
+			if part[3]==0.: backups.append(lamp)
 		for i in 2: bar(trim,Vector3(side*.24,.19+.054*i,2.31),Vector3(side*.822,.19+.054*i,2.31),.004,.004)
 		# The red wraps onto the fender behind a slanted frame.
 		var corner = [[2.165,.128],[2.282,.128],[2.282,.302],[2.2,.302]]

@@ -1,12 +1,13 @@
 extends SceneTree
 
-# Compare identical inputs and starting speeds across both landscapes.
+# Coast, downshift, lift and stop from the same speeds every time.
 var road = preload("res://scripts/road.gd").new()
 var car = preload("res://scripts/drive.gd").new()
 var failed = false
 var file: FileAccess
 
 func _initialize():
+	road.terrain = preload("res://scripts/ground.gd").new(road)
 	root.add_child(car)
 	car.setup(road)
 	car.test_driver = true
@@ -20,11 +21,7 @@ func run():
 	var columns = ["drive","action","seconds","speed_mps","rpm","gear"]
 	for name in ["fl","fr","rl","rr"]: columns.append_array([name+"_slip_mps",name+"_travel_mm"])
 	file.store_csv_line(columns)
-	for ground in [false,true]:
-		if ground: road.terrain = preload("res://scripts/ground.gd").new(road)
-		if ground: car.setup(road)
-		for action in ["coast","downshift","lift","gravel_stop"]:
-			await compare(action,ground)
+	for action in ["coast","downshift","lift","gravel_stop"]: await measure(action)
 	file.close()
 	quit(1 if failed else 0)
 
@@ -34,9 +31,9 @@ func aim(lane,branch):
 	var to = car.to_local(ahead)
 	car.test_steer = clampf(4.9*to.x/to.length_squared()*(1.+.014*car.speed*car.speed)/.53,-1.,1.)
 
-func compare(action,ground):
+func measure(action):
 	var gravel = action=="gravel_stop"
-	var branch = road.terrain.fork if ground and gravel else null
+	var branch = road.terrain.fork if gravel else null
 	var lane = 5.12 if gravel else 1.85
 	car.test_gas = 0.
 	car.test_brake = 0.
@@ -69,7 +66,7 @@ func compare(action,ground):
 		distance += absf(car.speed)/120.
 		peak = maxf(peak,car.rpm)
 		if tick%12!=0: continue
-		var row = ["ground" if ground else "mile",action,"%.3f"%((tick+1)/120.),"%.3f"%car.speed,str(roundi(car.rpm)),str(car.gear)]
+		var row = ["ground",action,"%.3f"%((tick+1)/120.),"%.3f"%car.speed,str(roundi(car.rpm)),str(car.gear)]
 		for i in 4:
 			# Infer rolling slip from rendered tread rotation on both versions.
 			var tread = angle_difference(before[i],car.wheel_angles[i])*.29*120.
@@ -77,5 +74,5 @@ func compare(action,ground):
 			var heading = -car.basis.z.rotated(car.basis.y,-car.wheel_steer(i))
 			row.append_array(["%.3f"%(tread-v.dot(heading)),"%.1f"%(car.travel[i]*1000.)])
 		file.store_csv_line(row)
-	print("ground " if ground else "mile ",action," %.2f -> %.2f m/s, %.2f m, peak %.0f rpm"%[entry,car.speed,distance,peak])
+	print(action," %.2f -> %.2f m/s, %.2f m, peak %.0f rpm"%[entry,car.speed,distance,peak])
 	if gravel and absf(car.speed)>.18: failed = true

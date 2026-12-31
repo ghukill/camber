@@ -9,7 +9,6 @@ var rendered = DisplayServer.get_name()!="headless"
 
 func _initialize():
 	game = preload("res://mile.tscn").instantiate()
-	game.ground_drive = true
 	root.add_child(game)
 	car = game.car
 	road = game.road
@@ -114,7 +113,7 @@ func follow(target,speed,reach):
 		car.test_gas = clampf((speed-car.speed)*.65,0.,1.)
 		car.test_brake = clampf((car.speed-speed)*.28,0.,1.)
 		await physics_frame
-		if car.pending_pose or car.finished or car.basis.y.y<.7: break
+		if car.pending_pose or car.basis.y.y<.7: break
 	print("Missed ",target," at ",car.position," speed ",car.speed," gear ",car.gear," loads ",car.wheel_load)
 	return false
 

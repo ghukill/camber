@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Exercise each look in a running mile, with traffic, road sound triggers and
+# Drive the highway under each look, with traffic, road sound triggers and
 # all seven cameras. Fast-forward by choosing a lower fixed render rate.
 var game
 var road
@@ -20,8 +20,16 @@ func _initialize():
 	car = game.car
 	car.test_driver = true
 	car.seam_crossed.connect(func(axle,_speed): contacts[axle]+=1)
-	# Cross in the wooded fog bank.
-	game.traffic = 436.
+	begin.call_deferred()
+
+func begin():
+	car.reset(-70.)
+	game.traffic = 400.
+	samples = 0
+	peak_error = 0.
+	closest = INF
+	contacts = [0,0]
+	visited.clear()
 
 func _physics_process(_dt):
 	samples += 1
@@ -32,23 +40,16 @@ func _physics_process(_dt):
 	car.test_gas = clampf((21-car.speed)*.45,0,1)
 	peak_error = maxf(peak_error,abs(road.offset(car.position)-1.85))
 	closest = minf(closest,car.position.distance_to(game.other.position))
-	game.mode = int(s/104.)%7
+	game.mode = clampi(int((s+70.)/72.),0,6)
 	visited[game.mode] = true
-	game.high_beam = s>440 and s<690
-	if car.finished or samples>15000:
+	game.high_beam = s>200 and s<330
+	if s>465. or samples>6000:
 		print(game.mood.LOOKS[stage]," • max lane error ",peak_error," m, closest pass ",closest," m, seam hits ",contacts," cameras ",visited.size())
-		if not car.finished or peak_error>1.3 or closest>5.0 or contacts!=[14,14] or visited.size()!=7: failed=true
+		if s<465. or peak_error>1.3 or closest>5.0 or contacts!=[5,5] or visited.size()!=7: failed=true
 		stage += 1
 		if stage==3:
 			quit(1 if failed else 0)
 			return false
 		game.mood.cycle(game.coast)
-		game.traffic = 436.
-		game.coast.ferry.travel = 0.
-		car.reset(0)
-		samples = 0
-		peak_error = 0.
-		closest = INF
-		contacts = [0,0]
-		visited.clear()
+		begin()
 	return false

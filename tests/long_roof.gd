@@ -17,6 +17,12 @@ func tap(code):
 		Input.parse_input_event(e)
 		Input.flush_buffered_events()
 
+func park(s,side):
+	game.car.reset(s,side)
+	game.last_turnout = -300.
+	game.passing = false
+	game.traffic = s+190.
+
 func frames(count=5):
 	for i in count: await process_frame
 
@@ -43,7 +49,7 @@ func review():
 	if game.body==game.sedan: tap(KEY_8)
 	await frames()
 	check(not game.sedan.visible and not game.wagon.visible,"Cabin hides both exteriors")
-	tap(KEY_T)
+	park(148.,4.69)
 	tap(KEY_2)
 	game.mood.message_until = 0
 	await frames()

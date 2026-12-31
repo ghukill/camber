@@ -1,5 +1,9 @@
 # 0.3 • Backroads
 
+> Ground is now the only world, so it needs no switch. The keys that jumped to
+> places (**9**, **K**, **U**, **O**, **0**, **T** and **Y**) are gone. **M** opens a map.
+> These notes describe the build as it was.
+
 [Roadmap](../ROADMAP.md) · Playable
 
 *I’d driven past that gap in the trees a dozen times. One evening I slowed

@@ -9,7 +9,7 @@ The playable [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md) build is
 physical controller, so wheel, pedal and shifter feel still need a hardware
 check. The automated input checks used simulated devices.
 
-Start with `bin/run -- --ground --wagon`. Give the player time to try
+Start with `bin/run`. Give the player time to try
 the downshift, gravel stop and wheelspin on loose ground. Compare the
 [before and after measurements](milestones/04_CONTACT_PATCH.md#what-to-feel-on-the-next-drive)
 with their impressions before changing the handling again.
@@ -23,14 +23,20 @@ Err toward much less sliding at low speed, and let inertia break the tires
 loose at high speed. Exaggerate everything a bit and let the driver’s
 restraint make it real. Below 10 mph the car should stop by itself unless
 the ground is steep or slippery. The camera and the tire sounds stand in
-for the forces a screen can’t give. One specification file per car is next.
+for the forces a screen can’t give.
+
+On December 30, 2026 the player drove `4b25fa8` and loved it. They named
+the extra power, the faster steering and the camera movement. Treat that
+feel as the baseline and refine it in small steps. The Corolla’s numbers
+have since moved to `scripts/cars/corolla.gd` without changing the drive.
+
+There is one world now, the one that was called Ground. The original mile,
+its scenery and its checks are on `main` and at tag `v0.1`. The keys that
+jumped between places are gone. A location picker may come later. `visit()`
+in `scripts/mile.gd` can park the car anywhere on a route.
 
 [0.5 Warm Idle](milestones/05_WARM_IDLE.md) is paused on the `warm-idle`
 branch, where a first sound pass is waiting for a listen.
-
-The original First Mile is tagged `v0.1`. The reviewed
-[Blue Hour](milestones/02_BLUE_HOUR.md#take-the-drive) mile remains the
-reference drive and the default launch.
 
 ## First drive in a fresh session
 
@@ -39,14 +45,27 @@ Applications or on PATH. The review build used Godot 4.7.2 on an M2 Max.
 The centered window fits within 80% of the usable screen.
 Use `bin/run --maximized` for a larger review.
 
-**9** switches drives. Take the unsigned left about 70 m from the start.
+**M** unfolds the map. Take the unsigned left about 70 m from the start.
 The dirt spur turns right after 317 m and the mountain road turns left at
 468 m. Stay on the gravel for the original loop and pause on the extra
 gravel to the right at the high bend. Look down toward the highway.
-Turn right when the gravel ends to head back to the meadow. **I** shows tire readings. **T** parks
-across the highway lip and **Y** in the meadow. **Backspace** recovers
+Turn right when the gravel ends to head back to the meadow. **I** shows tire readings. **Backspace** recovers
 on the nearer road facing the direction of travel. **Enter** restarts.
 See [controls](../README.md#take-the-corolla-out).
+
+## Cars and the map
+
+- `scripts/cars/corolla.gd` holds everything particular to the Corolla.
+  For another car, copy it, change the numbers and pass it to
+  `car.setup(road,spec)`. `driven` picks front, rear or all four wheels.
+  Keep limits as lists. Godot rounds a Vector2 to 32 bits, which changes
+  the drive slightly. `tests/spec.gd` drives a heavier rear-wheel-drive car.
+- The dash in `scripts/cabin.gd`, the sound and the winter tire on snow are
+  still the Corolla’s. The `warm-idle` branch already has a voice file for
+  each car. Bring the two together when that branch merges.
+- `scripts/map.gd` paints the sheet from terrain heights, ground cover and
+  the trees that were planted, so it follows any change to the land. It
+  paints on a worker thread. Add place names in `places`.
 
 ## Contact Patch checkpoint
 
@@ -81,11 +100,6 @@ before changing the dynamics. Keep that file for future comparisons.
 
 ## The Climb checkpoint
 
-Close **B** for the visit shortcuts. **U** parks on gravel before the
-uphill left. **O** (letter) goes to the snow line. **0** (zero) parks
-beside the lake. In the tuning panel these still save, recall and reset
-the active lighting study. No settings need to be saved for the drive.
-
 - `scripts/climb.gd` grades a 1,408 m spur west of The Fork. The rise
   is compressed to 94 m. The climate and geography are fictional.
   Three wider shoulders and a turning area let you stop or reverse.
@@ -99,7 +113,7 @@ the active lighting study. No settings need to be saved for the drive.
   `scripts/audio.gd` mixes spray and crunch by contact and speed.
 - `scripts/terrain_mesh.gd` splits the hillside into panels and keeps
   shared edges intact at a distance. The full mesh matches tire heights.
-  The highway and east meadow retain full detail. For Ground with CRT,
+  The highway and east meadow retain full detail. With CRT,
   `scripts/mile.gd` caps 3D height at 1800 pixels. Clean and photo mode
   render at window size. See the [short performance check](milestones/03_BACKROADS.md#check-the-ascent-and-descent).
 - Keep large terrain changes separate from suspension tuning. At the far
@@ -108,9 +122,8 @@ the active lighting study. No settings need to be saved for the drive.
 
 ## Off the Pavement checkpoint
 
-**K** brings you to the dirt turn on the right at 317 m along The Fork.
-Try **Shift + W** in first or reverse on soft ground. In photo mode **K**
-still takes a picture.
+The dirt turn is on the right at 317 m along The Fork. Try **Shift + W**
+in first or reverse on soft ground.
 
 - `scripts/spur.gd` attaches a new curve to its parent. `scripts/hollow.gd`
   shapes the dirt, rut, mud and needles. Custom mesh channel 0 carries
@@ -118,7 +131,7 @@ still takes a picture.
   the inspector and spatial sound.
 - `scripts/tracks.gd` stores 64 m tiles at 8 pixels per metre. Each loaded
   tire writes pressure. `shaders/tracks.gdshaderinc` reads the same tiles.
-  Changing drive rebuilds them. Recovery and shortcuts keep the marks.
+  Recovery keeps the marks.
 - `scripts/backroads.gd` builds grass, litter, the pump house, fencing,
   boulders and the overlook rail. Collision uses simple boxes. Ground’s
   steering differentiates the inside wheel. The tire shader and idle
@@ -153,17 +166,15 @@ driving. The [hillside check](milestones/03_BACKROADS.md#holding-on-a-slope)
 covers five meadow positions, neutral roll, both brakes, throttle and a
 moving slide. The exact spot from the player’s screenshot is unknown.
 
-- `scripts/mile.gd` loads either the original coast or `scripts/meadow.gd`.
-  The two drives share the Corolla, lamps, cameras and sky controls.
-  Turnout shortcuts, scripted traffic and trip readings depend on the drive.
+- `scripts/meadow.gd` builds the land on the sky, water and trees in
+  `scripts/coast.gd`.
 - `scripts/ground.gd` bakes a 1,008 × 800 m patch in world coordinates. The
   original road profile guides extra columns near the highway. Ground
   grades the shoulders and fades pavement out at both ends. Its indexed
   mesh and `sample()` must agree on the diagonal in each cell.
 - In `scripts/drive.gd` each strut samples height, face normal, grass,
   gravel and repairs at 120 Hz. Travel and load drive the **I** overlay.
-  Grass reduces tire noise and grip. The original mile still uses its
-  analytic height, shoulder reset and one-mile finish.
+  Grass reduces tire noise and grip.
 - `scripts/meadow.gd` places firs and grass on the same terrain. Tree
   cylinders follow the Forest setting. The outer banks and shoreline
   have progressive resistance. Steep slopes can strand the car. The
@@ -187,8 +198,8 @@ Both bodies use the same 0.4 weight distribution and spring rates.
 - `scripts/mile.gd` places the selected mount, applies `scripts/look_around.gd`
   and then updates `scripts/audio.gd` with the final listener pose.
   Right-drag orbits from exterior mounts. Scroll adjusts distance and
-  **Esc** or middle click recenters. Ground uses terrain height to keep
-  the lens clear. The original mile uses approximate bank and rail heights.
+  **Esc** or middle click recenters. Terrain height keeps
+  the lens clear.
 - `scripts/sedan.gd` draws the new tires, wheel covers and exhaust tip.
   `shaders/surface.gdshader` shades the road beneath the car and wheels.
   The visual contact patch flattens under load. Highway grades are unchanged.
@@ -217,13 +228,13 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 - The smoother highway came from smaller ripples and seams in
   `scripts/road.gd`. That pass kept the original suspension. At a target 45 mph,
   RMS vertical acceleration at the driver’s eye fell from 2.253 to
-  0.444 m/s². Contact Patch measured 0.441 m/s² on the highway. Keep [both ride profiles](milestones/03_BACKROADS.md#ride-reference)
-  available for comparison.
+  0.444 m/s². Contact Patch measured 0.441 m/s² on the highway. `tests/ride.gd` now holds
+  the highway in this world to 0.72 m/s² at 45 mph. It measured 0.63.
 
 ## Checks and player review
 
-All sixteen [headless checks](../README.md#development) passed, including
-the original mile, both bodies on the meadow, the gentle slope hold,
+All seventeen [headless checks](../README.md#development) passed, including
+a second car from its own numbers, both bodies on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.

@@ -38,7 +38,6 @@ var wheel_angles = [0.0,0.0,0.0,0.0]
 var rear_locked = true
 var launch_hold = true
 var parked = true
-var finished = false
 var pending_pose
 var parked_pose
 var still = 0
@@ -63,25 +62,21 @@ func setup(track,car_spec=null):
 	angular_damp_mode = DAMP_MODE_REPLACE
 	angular_damp = 0.55
 	if shell: shell.free()
-	if road.terrain:
-		shell = CollisionShape3D.new()
-		shell.shape = BoxShape3D.new()
-		shell.shape.size = spec.shell_size
-		shell.position.y = spec.shell_height
-		add_child(shell)
+	shell = CollisionShape3D.new()
+	shell.shape = BoxShape3D.new()
+	shell.shape.size = spec.shell_size
+	shell.position.y = spec.shell_height
+	add_child(shell)
 	restart()
 
 func restart():
 	trip_metres = 0.
 	contacts.fill(null)
 	wheel_grass.fill(0.)
-	reset(56. if road.terrain else 0.)
+	reset(56.)
 
 func recover():
 	var station = -position.z
-	if not road.terrain:
-		reset(clampf(station,0,road.finish-10))
-		return
 	var route = road.terrain.nearest(position,road.offset(position))
 	if route:
 		var fork = route[0]
@@ -101,21 +96,20 @@ func reset(s,lane=1.85):
 func place(pose):
 	unit.reset()
 	pending_pose = pose
-	if road.terrain:
-		road.terrain.tracks.last.fill(null)
-		# A parked shortcut should already rest on the slope when the
-		# handbrake catches. Fit the body to the four contact heights.
-		var corners = []
-		var center = 0.
-		for hub in spec.hubs:
-			var p = pending_pose*hub
-			p.y = road.height(p)
-			center += p.y*.25
-			corners.append(p)
-		var forward = (corners[0]+corners[1]-corners[2]-corners[3]).normalized()
-		var side = (corners[1]+corners[3]-corners[0]-corners[2]).normalized()
-		pending_pose.basis = Basis.looking_at(forward,side.cross(forward).normalized())
-		pending_pose.origin.y = center+.511/pending_pose.basis.y.y
+	road.terrain.tracks.last.fill(null)
+	# A parked shortcut should already rest on the slope when the
+	# handbrake catches. Fit the body to the four contact heights.
+	var corners = []
+	var center = 0.
+	for hub in spec.hubs:
+		var p = pending_pose*hub
+		p.y = road.height(p)
+		center += p.y*.25
+		corners.append(p)
+	var forward = (corners[0]+corners[1]-corners[2]-corners[3]).normalized()
+	var side = (corners[1]+corners[3]-corners[0]-corners[2]).normalized()
+	pending_pose.basis = Basis.looking_at(forward,side.cross(forward).normalized())
+	pending_pose.origin.y = center+.511/pending_pose.basis.y.y
 	for i in 4: previous_station[i] = -(pending_pose*spec.hubs[i]).z
 	parked_pose = null
 	still = 0
@@ -126,7 +120,6 @@ func place(pose):
 	launch_hold = true
 	rear_locked = true
 	rpm = spec.idle_rpm
-	finished = false
 	shift_time = 0
 	speed = 0
 	steer = 0
@@ -138,7 +131,6 @@ func can_rest(state):
 	# The body may still be rocking on its springs after a stop.
 	if state.angular_velocity.length()>=.6: return false
 	var velocity = state.linear_velocity.length()
-	if not road.terrain: return (rear_locked or braking) and velocity<.18
 	if velocity>=(.18 if braking or rear_locked else .085): return false
 	# No automatic hill hold for a free-rolling car in neutral.
 	if not braking and not rear_locked and (gear==0 or shift_time>0.): return false
@@ -173,7 +165,6 @@ func settling(i,pace):
 
 func wheel_steer(i):
 	if i>=2: return 0.
-	if not road.terrain: return steer
 	# Inner front tire follows the smaller circle at parking speeds.
 	return atan2(spec.wheelbase*tan(steer),spec.wheelbase-signf(spec.hubs[i].x)*spec.half_track*tan(steer))
 
@@ -224,24 +215,16 @@ func _physics_process(dt):
 	speed = linear_velocity.dot(forward)
 	var s = -position.z
 	var side = road.offset(position)
-	if road.terrain:
-		trip_metres += absf(speed)*dt
-		apply_central_force(road.terrain.edge_force(position,linear_velocity))
-		# Rest on the roof after a roll. Recovery is explicitly requested.
-		if basis.y.y<.35:
-			var clearance = position.y-road.height(position)
-			wheel_load.fill(0.)
-			if clearance<1.:
-				apply_central_force(Vector3.UP*maxf(0.,(.93-clearance)*90000.-linear_velocity.y*11500.))
-				apply_central_force(-Vector3(linear_velocity.x,0,linear_velocity.z)*3300.)
-				apply_torque(-angular_velocity*3100.)
-			return
-	elif side < -5.7 or side > road.edge(s)+0.45 or s < -60 or basis.y.y < 0.45:
-		reset(clampf(s-3,0,road.finish-3))
-		return
-	if not road.terrain and s >= road.finish and not finished:
-		reset(road.finish)
-		finished = true
+	trip_metres += absf(speed)*dt
+	apply_central_force(road.terrain.edge_force(position,linear_velocity))
+	# Rest on the roof after a roll. Recovery is explicitly requested.
+	if basis.y.y<.35:
+		var clearance = position.y-road.height(position)
+		wheel_load.fill(0.)
+		if clearance<1.:
+			apply_central_force(Vector3.UP*maxf(0.,(.93-clearance)*90000.-linear_velocity.y*11500.))
+			apply_central_force(-Vector3(linear_velocity.x,0,linear_velocity.z)*3300.)
+			apply_torque(-angular_velocity*3100.)
 		return
 	var gas = float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	var brake = float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
@@ -257,12 +240,9 @@ func _physics_process(dt):
 		if not turn: turn = controls.steering
 		unit.clutch_input = controls.clutch
 	# Feather the clutch in first or reverse. Never add power on release.
-	if road.terrain and abs(gear)==1 and (test_creep if test_driver else Input.is_key_pressed(KEY_SHIFT)):
+	if abs(gear)==1 and (test_creep if test_driver else Input.is_key_pressed(KEY_SHIFT)):
 		gas *= clampf(.34+.42*(1.45-speed*sign(gear)),0.,.66)
-	if finished:
-		parked = true
-		gas = 0.0
-	elif launch_hold and gas > 0 and gear != 0:
+	if launch_hold and gas > 0 and gear != 0:
 		launch_hold = false
 		parked = false
 	rear_locked = parked or (not test_driver and (controls.handbrake or Input.is_key_pressed(KEY_SPACE)))
@@ -287,32 +267,22 @@ func _physics_process(dt):
 	for i in 4:
 		var arm = basis*spec.hubs[i]
 		var hub = position+arm
-		var normal: Vector3
-		var length: float
-		if road.terrain:
-			# Follow the tilted strut to the contact patch. The terrain sample
-			# corrects the height where that strut crosses the ground triangle.
-			# The outside model places each wheel center 65 mm beyond its mount.
-			arm += basis.x*signf(spec.hubs[i].x)*spec.wheel_offset
-			hub = position+arm
-			var foot = hub-basis.y*(travel[i]+spec.tire_radius)
-			var contact = road.terrain.sample(foot)
-			contacts[i] = contact
-			normal = contact.normal
-			contact.pressed = road.terrain.tracks.read(foot)
-			wheel_grass[i] = contact.grass
-			wheel_gravel[i] = contact.gravel
-			unit.ground[i] = tire(i)
-			foot.y = contact.height-contact.sink()+Tire.bump(unit.ground[i],foot)
-			length = ((hub-foot).dot(normal)-spec.tire_radius)/maxf(.4,basis.y.dot(normal))
-			wheel_patch[i] = contact.patch
-		else:
-			var ground = road.height(hub)
-			normal = Vector3(ground-road.height(hub+Vector3.RIGHT*0.1),0.1,ground-road.height(hub+Vector3.BACK*0.1)).normalized()
-			length = hub.y-ground-spec.tire_radius
-			wheel_gravel[i] = road.gravel(road.offset(hub))
-			wheel_patch[i] = road.repair_at(-hub.z).x
-			unit.ground[i] = tire(i)
+		# Follow the tilted strut to the contact patch. The terrain sample
+		# corrects the height where that strut crosses the ground triangle.
+		# The outside model places each wheel center 65 mm beyond its mount.
+		arm += basis.x*signf(spec.hubs[i].x)*spec.wheel_offset
+		hub = position+arm
+		var foot = hub-basis.y*(travel[i]+spec.tire_radius)
+		var contact = road.terrain.sample(foot)
+		contacts[i] = contact
+		var normal = contact.normal
+		contact.pressed = road.terrain.tracks.read(foot)
+		wheel_grass[i] = contact.grass
+		wheel_gravel[i] = contact.gravel
+		unit.ground[i] = tire(i)
+		foot.y = contact.height-contact.sink()+Tire.bump(unit.ground[i],foot)
+		var length = ((hub-foot).dot(normal)-spec.tire_radius)/maxf(.4,basis.y.dot(normal))
+		wheel_patch[i] = contact.patch
 		travel[i] = clampf(length,spec.travel_limits[0],spec.travel_limits[1])
 		arms[i] = arm
 		lengths[i] = length
@@ -330,11 +300,10 @@ func _physics_process(dt):
 		var lean = .5*(travel[i^1]-travel[i])
 		var squash = spec.spring_length-travel[i]-spec.lean*lean-spec.dive*(pitch if i<2 else -pitch)
 		var load_n = clampf(squash*spring-damping*rate,0.,8500.)
-		if road.terrain:
-			if length>spec.travel_limits[1]: load_n = 0.
-			elif length<spec.travel_limits[0]: load_n += minf(25000.,(spec.travel_limits[0]-length)*spec.bump_stop)
+		if length>spec.travel_limits[1]: load_n = 0.
+		elif length<spec.travel_limits[0]: load_n += minf(25000.,(spec.travel_limits[0]-length)*spec.bump_stop)
 		wheel_load[i] = load_n
-		if road.terrain and load_n>0. and linear_velocity.length()>.06:
+		if load_n>0. and linear_velocity.length()>.06:
 			var soil = contacts[i]
 			if soil.grass+soil.loose()>.15 or soil.snow>.003:
 				road.terrain.tracks.roll(i,position+arm-basis.y*(travel[i]+spec.tire_radius),load_n)
@@ -353,7 +322,7 @@ func _physics_process(dt):
 		# Let grass slow the last few centimetres per second in gear.
 		var fade = .12 if gear!=0 and throttle==0. else 1.
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
-		if road.terrain: resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
+		resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
 		resistance += settling(i,speed_at_tire)*clampf(speed_at_tire/.06,-1.,1.)
 		headings[i] = fwd
 		force_points[i] = arm-basis.y*.5

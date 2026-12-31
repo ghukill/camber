@@ -104,15 +104,11 @@ func study():
 		game.mood.cycle(game.coast)
 		game.visit(climb,climb.length-165.)
 
-func shortcuts():
-	for pair in [[KEY_K,fork.point(land.hollow.junction-16.)],[KEY_U,fork.point(climb.junction-17.)],
-			[KEY_O,climb.point(climb.snow_line-25.)],[KEY_0,climb.point(climb.length-9.)]]:
-		var event = InputEventKey.new()
-		event.keycode = pair[0]
-		event.pressed = true
-		game._input(event)
+func parking():
+	for spot in [[fork,land.hollow.junction-16.],[fork,climb.junction-17.],[climb,climb.snow_line-25.],[climb,climb.length-9.]]:
+		game.visit(spot[0],spot[1])
 		await frames(12)
-		check(car.position.distance_to(pair[1])<1. and car.parked and car.wheel_load.min()>0.,"Parked shortcut "+OS.get_keycode_string(pair[0]))
+		check(car.position.distance_to(spot[0].point(spot[1]))<1. and car.parked and car.wheel_load.min()>0.,"Park %d m along"%spot[1])
 	var start = car.position
 	await frames(30)
 	check(car.position.distance_to(start)<.04,"No slide while parked by the lake")
@@ -124,7 +120,7 @@ func review():
 	fork = land.fork
 	climb = land.climb
 	check_route()
-	await shortcuts()
+	await parking()
 	if rendered: await study()
 	if not rendered or "--drive" in OS.get_cmdline_user_args():
 		check(await there_and_back(),"From gravel to the lake, turn under power and descend to the highway")

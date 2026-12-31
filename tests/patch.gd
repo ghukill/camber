@@ -93,7 +93,7 @@ func review():
 		check(headings.size()==33 and row.size()==33 and row[2].to_float()>800. and row[12].to_float()>0.,"CSV has wheel travel and live engine speed")
 		log_file.close()
 	else: check(false,"CSV opens")
-	check(game.inspect_ground,"Contact panel available on original mile")
+	check(game.inspect_ground,"Contact panel opens")
 	if rendered:
 		game.mood.message_until = 0
 		await process_frame

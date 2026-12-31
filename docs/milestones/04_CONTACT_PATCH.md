@@ -31,7 +31,7 @@ panel also shows snow depth, height and slope.
   stretch in neutral. Listen for the flywheel to wind down.
 - **Downshift.** Around 25–30 mph, use **Q** to take over. Try a shift
   from second to first. Watch the front tires catch as the clutch
-  brings the engine up to speed. **M** restores shift assist.
+  brings the engine up to speed. **T** restores shift assist.
 - **Lift.** Hold a gentle bend in second. Release the throttle and watch
   the front struts compress. The inside front travels farther out as
   the outside tire takes the load.
@@ -226,9 +226,9 @@ self-centring torque.
 | Cornering at full lock, 30 mph | 0.83 g | 0.91 g |
 | 0–60 mph | 12.1 s | 10.3 s |
 
-LEAN and DIVE in `scripts/drive.gd` soften the body’s roll and pitch
-without lowering the car. EAGER in `scripts/drivetrain.gd` is the extra
-engine torque. VACUUM is the drag of a closed throttle, so a lift bites,
+`lean` and `dive` in `scripts/cars/corolla.gd` soften the body’s roll and pitch
+without lowering the car. `eager` is the extra
+engine torque. `vacuum` is the drag of a closed throttle, so a lift bites,
 tips the nose and brings spinning wheels back sooner. In a slide the wheel
 turns further toward the slide, as far as the tail has come out. You still
 have to steer there. A 0.4 s pull on the handbrake at 30 mph swings the
@@ -252,7 +252,7 @@ A screen gives you no push in the back, so the view and the sound carry it.
 - The wheel moves half again as fast away from center and returns as it
   did. The car answers at 30 mph in 0.20 s, down from 0.25. Power is
   unchanged.
-- SETTLE in `scripts/drive.gd` slows a car in gear with the gas released
+- `settle` in `scripts/cars/corolla.gd` slows a car in gear with the gas released
   below about 10 mph. It waits out a quick lift, so fluttering costs
   nothing. Neutral still rolls.
 

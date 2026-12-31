@@ -224,30 +224,18 @@ func _draw():
 	elif game.help:
 		panel(99,112,578,665,"101018f5",21)
 		label(132,167,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","M   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Wagon / sedan","Backspace    Recover here     ·     Enter to restart","Z / X    Glance    ·    T / Y    "+("Verge / meadow" if game.ground_drive else "Turnouts"),"V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","9    Mile / Ground     ·     I    Tires     ·     .    Wet grip","Tab   /   B   /   H    Light   /   tune   /   close guide"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Wagon / sedan","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","V                  Screen    ·    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   H    Light   /   tune   /   close guide"]
 		for i in rows.size(): label(132,215+i*37,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
 		label(106,115,game.mood.message,19,lamp,269)
-	elif car.finished:
-		panel(467,240,666,132,"0b0a10ec",14)
-		label(467,300,"ONE MILE    /    1.00 mi",28,lamp,666)
-		label(467,340,"Press Enter to drive it again",19,Color("eadbc6"),666)
 	elif car.parked and game.mode!=0 and not game.look.active:
 		panel(103,78,510,60,"0c0b12d9",12)
 		label(125,116,"Right drag to orbit    ·    Scroll for distance    ·    Esc to reset",17)
-	elif game.ground_drive and car.parked and game.mode==0 and not game.glance:
-		panel(103,78,555,114,"0c0b12d9",12)
-		label(126,113,"BACKROADS    /    Shift + W   Crawl",19)
-		label(126,144,"K   Dirt turn     ·     U   Climb     ·     O   Snow     ·     0   Lake",17,Color("f9e7cf"))
-		label(126,173,"T   Verge     ·     Y   Meadow     ·     I   Tires     ·     9   First Mile",17,Color("f9e7cf"))
-	elif car.parked and game.mode==0 and game.road.offset(car.position)>5 and not game.glance:
-		panel(103,78,485,60,"0c0b12d9",12)
-		label(125,116,"Hold X for the water    ·    Z for the road    ·    W to go",17)
-	elif car.parked and game.mode==0 and -car.position.z<1 and not game.glance:
+	elif car.parked and game.mode==0 and not game.glance:
 		panel(103,78,520,86,"0c0b12d9",12)
 		label(126,113,"CAMBER     /     OLYMPIC PENINSULA",19)
-		label(126,144,"W   Drive     ·     9   Ground     ·     H   Controls",17,Color("f9e7cf"))
+		label(126,144,"W   Drive     ·     M   Map     ·     H   Controls",17,Color("f9e7cf"))
 	elif game.mode!=0:
 		panel(52,812,355,52,"0c0b12d9",10)
 		label(72,846,"%02d mph    /    %s %s    /    %.2f mi"%[abs(car.speed)*2.23694,"AUTO" if car.automatic else "MAN",str(car.gear) if car.gear>0 else ("R" if car.gear<0 else "N"),game.metres()/1609.344],19)
@@ -276,9 +264,6 @@ func ground_panel():
 		label(1420,y,"%4d N"%roundi(car.wheel_load[i]),17,Color("eee4d5"))
 		if contact: snow.append("%d"%roundi(contact.snow*100.))
 	label(992,466,"%.1f mph     ·     %d rpm     ·     Clutch  %+.0f Nm"%[car.speed*2.23694,roundi(car.rpm),u.clutch_nm],17)
-	if game.ground_drive:
-		var soil = game.road.terrain.sample(car.position)
-		label(992,502,"Height  %.2f m     ·     Slope  %.1f°"%[soil.height,rad_to_deg(soil.normal.angle_to(Vector3.UP))],17)
-		label(992,540,"Snow (cm)    FL / FR / RL / RR     "+"   ".join(snow),16,Color("c8d3df"))
-	else:
-		label(992,510,"Period   Wet grip      ·      Backslash   Record CSV",16,Color("c8d3df"))
+	var soil = game.road.terrain.sample(car.position)
+	label(992,502,"Height  %.2f m     ·     Slope  %.1f°"%[soil.height,rad_to_deg(soil.normal.angle_to(Vector3.UP))],17)
+	label(992,540,"Snow (cm)    FL / FR / RL / RR     "+"   ".join(snow),16,Color("c8d3df"))

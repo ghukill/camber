@@ -38,6 +38,12 @@ func drag(x,y,release=true):
 	send(event)
 	if release: button(MOUSE_BUTTON_RIGHT,false)
 
+func park(s,side):
+	game.car.reset(s,side)
+	game.last_turnout = -300.
+	game.passing = false
+	game.traffic = s+190.
+
 func frames(count=32):
 	for i in count: await process_frame
 
@@ -95,7 +101,7 @@ func review():
 	button(MOUSE_BUTTON_RIGHT,false)
 	await frames(2)
 	check(not game.glance and not look.dragging and tracks.exhaust.volume_linear<.001,"Return to quiet cabin")
-	tap(KEY_T)
+	park(148.,5.6)
 	tap(KEY_2)
 	await frames()
 	var home = car.to_local(camera.position)
@@ -142,7 +148,7 @@ func review():
 	check(camera.position.y-game.road.height(camera.position)>.12,"Lens above the gravel")
 	await capture("wheel")
 	tap(KEY_2)
-	tap(KEY_T)
+	park(148.,5.6)
 	await frames()
 	check(not look.active and not look.dragging,"Changing mounts clears orbit")
 	drag(32,-78)
@@ -169,7 +175,7 @@ func review():
 	drag(-150,0,false)
 	tap(KEY_ENTER)
 	await frames(3)
-	check(not look.active and not look.dragging and absf(car.position.z)<.1,"Restart clears drag and orbit")
+	check(not look.active and not look.dragging and absf(car.position.z+56.)<.1,"Restart clears drag and orbit")
 	tap(KEY_1)
 	await frames()
 	check(game.mirror.render_target_update_mode==SubViewport.UPDATE_ALWAYS and tracks.fan.volume_linear>.1 and tracks.grove.volume_linear<.005,"Restore mirror and cabin mix")

@@ -112,16 +112,8 @@ func apply(game,dt):
 	var clearance = maxf(0.,minimum-1.75)*(1.-smoothstep(1.75,6.,distance))
 	var radius = lerpf(base.length(),maxf(minimum,distance+clearance),weight)
 	var pos = focus + car.basis*lens*radius
-	# The forest bank rises beyond the left ditch. Keep the lens above
-	# the graded road, and lift over the guardrail on the water side.
-	var road = game.road
-	var t = road.offset(pos)
-	var s = -pos.z
-	var lift = 0.
-	if not road.terrain:
-		lift = maxf(0.,-t-5.2)*(.67+.17*sin(s/28.))
-		if not road.driveway(s): lift += .86*smoothstep(road.edge(s)-.72,road.edge(s),t)
-	pos.y += weight*maxf(0.,road.height(pos)+.14+lift-pos.y)
+	# Keep the lens above the ground.
+	pos.y += weight*maxf(0.,game.road.height(pos)+.14-pos.y)
 	var offset = Basis.looking_at((focus-camera.position).normalized()).inverse()*camera.basis
 	camera.position = pos
 	if wheel:

@@ -8,7 +8,6 @@ var rendered = DisplayServer.get_name()!="headless"
 
 func _initialize():
 	game = preload("res://mile.tscn").instantiate()
-	game.ground_drive = true
 	root.add_child(game)
 	car = game.car
 	road = game.road
@@ -26,6 +25,12 @@ func tap(code):
 		e.pressed = down
 		Input.parse_input_event(e)
 		Input.flush_buffered_events()
+
+func park(s,side):
+	car.reset(s,side)
+	game.last_turnout = -300.
+	game.passing = false
+	game.traffic = s+190.
 
 func frames(count=24):
 	for i in count: await process_frame
@@ -81,7 +86,7 @@ func follow(s,t,speed):
 		car.test_gas = clampf((speed-car.speed)*.65,0.,1.)
 		car.test_brake = clampf((car.speed-speed)*.28,0.,1.)
 		await physics_frame
-		if car.pending_pose or car.finished or car.basis.y.y<.7: break
+		if car.pending_pose or car.basis.y.y<.7: break
 	print("Missed ",s,", ",t," at ",-car.position.z,", ",road.offset(car.position)," speed ",car.speed," normal ",road.terrain.sample(car.position).normal," gear ",car.gear," loads ",car.wheel_load)
 	return false
 
@@ -128,14 +133,14 @@ func review():
 	mesh_test()
 	await capture("start")
 	tap(KEY_2)
-	tap(KEY_T)
+	park(148.,4.69)
 	tap(KEY_I)
 	await frames()
 	print("Verge ",car.wheel_grass," gravel ",car.wheel_gravel," loads ",car.wheel_load)
 	check(game.inspect_ground and car.wheel_grass[0]<.01 and car.wheel_grass[1]>.5 and car.wheel_grass[2]<.01 and car.wheel_grass[3]>.5,"Left wheels on asphalt and right on grass")
 	await around(1.06,.29,5.5,"verge")
 	tap(KEY_I)
-	tap(KEY_Y)
+	park(185.,28.)
 	await frames()
 	check(game.passing and car.wheel_grass.min()>.95,"Pass on highway while parked in field")
 	await around(-1.04,.14,6.,"meadow")
@@ -162,12 +167,12 @@ func review():
 		check(await excursion(),"Leave highway, loop in field and rejoin facing south")
 		tap(KEY_BACKSPACE)
 		await frames()
-		check(car.parked and road.offset(car.position)<0. and not car.finished,"Recover in direction of travel")
+		check(car.parked and road.offset(car.position)<0.,"Recover in direction of travel")
 		tap(KEY_8)
 		check(await excursion(),"Repeat in other body")
 		car.reset(470.)
 		await frames()
-		check(await follow(512.,1.85,7.) and car.wheel_grass.min()>.9 and not car.finished,"Drive through the end of paving")
+		check(await follow(512.,1.85,7.) and car.wheel_grass.min()>.9,"Drive through the end of paving")
 		car.test_gas = 0.
 		tap(KEY_ENTER)
 		await frames()
@@ -178,10 +183,8 @@ func review():
 		check(game.coast.trunks.get_child_count()<count,"Tree collision follows density")
 		game.mood.values[5] = 100
 		game.mood.apply(game.coast)
-		tap(KEY_9)
+		var spot = car.position
+		for code in [KEY_9,KEY_U,KEY_O,KEY_0,KEY_K,KEY_Y]: tap(code)
 		await frames()
-		check(not road.terrain and not game.ground_drive and car.position.z>-.5,"Original mile selectable")
-		tap(KEY_9)
-		await frames()
-		check(road.terrain and game.ground_drive and car.position.z < -50,"Return to Ground")
+		check(car.position.distance_to(spot)<.05 and game.road==road,"One world, and no key jumps across it")
 	quit(1 if failed else 0)

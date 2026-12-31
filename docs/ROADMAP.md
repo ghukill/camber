@@ -6,7 +6,7 @@ Start with what you can still picture after thirty years. Two lines on the
 road. A color above the trees. Where your hand rested. Let each pass bring
 back one more detail and leave some room for the player’s own memories.
 
-**Now playing** · [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md) · [Blue Hour reference drive](milestones/02_BLUE_HOUR.md#take-the-drive)
+**Now playing** · [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md)
 
 **In progress** · [Physics pass](milestones/04_CONTACT_PATCH.md#physics-pass) · [Development handoff](HANDOFF.md)
 
@@ -33,7 +33,7 @@ back one more detail and leave some room for the player’s own memories.
 
 ## How we work
 
-Keep the fictional mile as a reference. Drive it again after each change,
+There is one world. Drive the same loop again after each change,
 check the same views and keep the details that make us want to stay.
 Follow the [art direction](DIRECTION.md). Each numbered note holds
 the work list and a drive to judge it by. Keep smaller passes in the

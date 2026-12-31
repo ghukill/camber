@@ -25,6 +25,12 @@ func tap(key):
 	press(key)
 	press(key,false)
 
+func park(s,side):
+	game.car.reset(s,side)
+	game.last_turnout = -300.
+	game.passing = false
+	game.traffic = s+190.
+
 func ticks(count):
 	for i in count: await physics_frame
 
@@ -69,18 +75,31 @@ func run():
 	game.mood.path = ""
 	tap(KEY_TAB)
 	tap(KEY_B)
-	tap(KEY_Y)
-	await ticks(30)
-	verify(abs(car.position.z+1090.)<.1 and game.coast.ferry.position.z < -1100,"Second turnout and ferry")
-	tap(KEY_T)
+	verify(not game.map.visible,"Map starts folded")
+	tap(KEY_M)
+	verify(game.map.visible and car.automatic,"M unfolds the map and leaves the gearbox alone")
+	while not game.map.sheet: await ticks(2)
+	var paper = game.map.sheet.get_image()
+	var there = func(p): return paper.get_pixelv(Vector2i(game.map.flat(p)/game.map.GRAIN))
+	var lake = there.call(Vector3(-730.,0.,-82.))
+	var field = there.call(Vector3(-100.,0.,-300.))
+	verify(lake.b>lake.r and field.r>field.b,"Lake and land in the right places")
+	var land = game.road.terrain
+	verify(Rect2(Vector2.ZERO,game.map.SHEET.size).has_point(game.map.flat(car.position)) and game.map.on_sheet(land.climb.point(400.)).x<game.map.on_sheet(car.position).x,"The car and the mountain are on the sheet, west to the left")
+	tap(KEY_H)
+	verify(game.help and not game.map.visible,"One sheet at a time")
+	tap(KEY_M)
+	tap(KEY_ESCAPE)
+	verify(not game.help and not game.map.visible,"Esc folds it")
+	park(185.,28.)
 	await ticks(100)
 	var spot = car.position
-	verify(abs(game.road.offset(spot)-8.3)<.1 and game.passing and game.passing_s<348,"Turnout and approaching traffic")
-	await ticks(720)
-	verify(game.passing_s>348 and car.position.distance_to(spot)<.01,"Traffic passes stationary car")
+	verify(abs(game.road.offset(spot)-28.)<.1 and game.passing and game.passing_s<185.,"Parked in the meadow, traffic coming")
+	await ticks(900)
+	verify(game.passing_s>185. and car.position.distance_to(spot)<.01,"Traffic passes stationary car")
 	tap(KEY_ENTER)
 	await ticks(20)
-	verify(abs(car.position.z)<.05,"Restart")
+	verify(abs(car.position.z+56.)<.05,"Restart")
 	tap(KEY_R)
 	await ticks(52)
 	press(KEY_W)
@@ -106,10 +125,10 @@ func run():
 	tap(KEY_R)
 	verify(car.gear==-1 and car.speed>.5,"Select reverse while moving forward")
 	press(KEY_W,false)
-	tap(KEY_M)
+	tap(KEY_T)
 	tap(KEY_ENTER)
 	await ticks(45)
-	tap(KEY_M)
+	tap(KEY_T)
 	press(KEY_W)
 	await ticks(240)
 	verify(car.speed>3 and car.gear==1 and not car.automatic,"Manual launch")

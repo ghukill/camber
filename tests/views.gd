@@ -16,7 +16,7 @@ func check():
 		if i<7: game.mode = i
 		if i==7:
 			game.mode = 0
-			game.pull_over()
+			game.car.reset(148.,4.69)
 		if i==8:
 			var e = InputEventKey.new()
 			e.keycode = KEY_X

@@ -75,10 +75,17 @@ See [controls](../README.md#take-the-corolla-out).
   sounds and how much the cabin muffles. The spec names it in `voice`.
   `scripts/scrub.gd` makes the tire warnings for every car. It skips the
   cabin muffling on purpose, so you can hear grip going.
-- `garage` in `scripts/mile.gd` lists the cars. **8** steps through them and
-  keeps the place, heading and trip. The spec names its `body`, `dash` and
+- `garage` in `scripts/mile.gd` lists the cars. **8** brings out the
+  postcards in `scripts/postcards.gd`. `swap()` changes cars and keeps the
+  place, heading and trip. The spec names its `body`, `dash` and
   `voice`. `scripts/cabin.gd` has the windshield, mirror and guides that
   every dash extends. `corolla_dash.gd` follows a photo of the real one.
+- `tools/postcards.gd` takes each car’s picture and prints its card into
+  `postcards/`. The spec’s `postcard` says where to park, the light and the
+  camera. Give each car its own place. Print a card again after changing its
+  body. The lettering needs the fonts on a Mac, but the game doesn’t.
+- The cards come out at launch in normal play. Naming a car, as in
+  `-- --eagle`, skips them, and so does any script.
 - `scripts/body.gd` has the shared tools for drawing a body from outline
   tables. `scripts/sedan.gd` is only the passing traffic now.
 - The Eagle’s 4WD is an open center differential with a viscous coupling, in
@@ -281,7 +288,7 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All twenty [headless checks](../README.md#development) passed, including
+All twenty-one [headless checks](../README.md#development) passed, including
 the parked idle, the key in both cars, a second car from its own numbers, both cars on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The

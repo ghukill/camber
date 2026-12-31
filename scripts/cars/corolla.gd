@@ -5,6 +5,13 @@ extends RefCounted
 # SI units. Pairs are lists, since Godot rounds a Vector2 to 32 bits.
 # Lists of four run front left, front right, rear left, rear right.
 var name = "Corolla"
+var title = "1988 Toyota Corolla Wagon"
+
+# Its postcard: a place, a light and a camera. Side is metres right of center
+# and turn is degrees from the road. Yaw goes around the car, 0 from behind
+# and 180 from in front. High, distance and aim are metres. Leave it empty,
+# {}, for a plain card. tools/postcards.gd takes the picture.
+var postcard = {"caption":"Last light from the shoulder","ink":"d9553f","light":0,"route":"highway","at":148.,"side":5.2,"turn":0.,"yaw":-58.,"high":1.6,"distance":8.,"aim":1.55,"fov":41.}
 
 # Weight and size. The body origin sits between the axles. Negative Z is forward.
 var mass = 1030.

@@ -168,7 +168,7 @@ func review():
 		tap(KEY_BACKSPACE)
 		await frames()
 		check(car.parked and road.offset(car.position)<0.,"Recover in direction of travel")
-		tap(KEY_8)
+		for code in [KEY_8,KEY_8,KEY_ENTER]: tap(code)
 		check(await excursion(),"Repeat in the Eagle")
 		car.reset(470.)
 		await frames()

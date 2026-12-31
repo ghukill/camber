@@ -81,8 +81,13 @@ Try looking back toward the highway while a car goes by.
 
 ## Two cars
 
-Press **8** to change cars where you are. The next one is parked in the
-same spot, facing the same way.
+![A postcard for each car](docs/postcards.png)
+
+The game opens on a spread of postcards, one for each car. **A** and **D**
+look through them and **W** drives the one on top. Or click a card, then
+click it again. Press **8** to bring them out anywhere. The world waits
+while you look, and the car you pick is parked in the same spot, facing the
+same way. **Esc** puts them away.
 
 - **Corolla.** The white wagon with black bumpers, on mesh wheels, with
   mudflaps. Front-wheel drive and a custom six-speed.
@@ -92,7 +97,7 @@ same spot, facing the same way.
 
 The Eagle starts in 4WD. Stop and press **Y** for 2WD, which drives only the
 back wheels, or to go back. Try the climb in the snow both ways. To launch
-directly in it, run `bin/run -- --eagle`. The factory figures are in the
+directly in it and skip the postcards, run `bin/run -- --eagle`. The factory figures are in the
 [Eagle notes](docs/EAGLE.md).
 
 ![The Eagle on the shoulder](docs/eagle.png)
@@ -135,7 +140,7 @@ Try turning the fan off for a moment.
 | F / L / J | Cycle blower / toggle lights / switch low and high beams |
 | Z / X | Hold to look left / right in the cabin |
 | C | Cycle cameras |
-| 8 | Change cars in place, parked and with the trip kept |
+| 8 | Pick a car from the postcards. It’s parked in place and keeps the trip |
 | Y | In the Eagle, switch between 2WD and 4WD while stopped |
 | Right drag | Orbit in exterior views, or glance left or right in the cabin |
 | Scroll outside | Move closer or farther away |
@@ -212,7 +217,15 @@ The main scene assembles its contents at runtime. Start at
 in `scripts/drive.gd`, grip for each surface in `scripts/tire.gd`, and
 scenery in `scripts/coast.gd` and `scripts/meadow.gd`. Each car has a
 specification, a body and a voice in `scripts/cars/`. To start another car,
-copy its specification and add it to `garage` in `scripts/mile.gd`. The map is in `scripts/map.gd`. The highway junctions are in
+copy its specification and add it to `garage` in `scripts/mile.gd`. Then
+choose a place and a light for its `postcard` and take the picture:
+
+```sh
+bin/run --audio-driver Dummy --script tools/postcards.gd -- eagle
+```
+
+Until then it gets a plain card with its name. The menu is in
+`scripts/postcards.gd`. The map is in `scripts/map.gd`. The highway junctions are in
 `scripts/branch.gd`, the gravel curve in `scripts/fork.gd` and the shared
 terrain in `scripts/ground.gd`.
 The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.
@@ -240,6 +253,7 @@ bin/run --headless --fixed-fps 24 --script tests/contact.gd
 bin/run --headless --fixed-fps 24 --script tests/pad.gd
 bin/run --headless --fixed-fps 24 --script tests/spec.gd
 bin/run --headless --fixed-fps 60 --script tests/key.gd
+bin/run --headless --fixed-fps 60 --script tests/postcards.gd
 bin/run --headless --script tests/idle.gd
 ```
 

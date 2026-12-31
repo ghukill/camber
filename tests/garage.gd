@@ -17,6 +17,10 @@ func tap(code):
 		Input.parse_input_event(e)
 		Input.flush_buffered_events()
 
+# The next car, by way of the postcards.
+func trade():
+	for code in [KEY_8,KEY_8,KEY_ENTER]: tap(code)
+
 func park(s,side):
 	game.car.reset(s,side)
 	game.last_turnout = -300.
@@ -48,7 +52,7 @@ func review():
 	var corolla = game.bodies[0]
 	var eagle = game.bodies[1]
 	check(game.car.spec.name==("Eagle" if "--eagle" in OS.get_cmdline_user_args() else "Corolla"),"Launch car")
-	if game.chosen==1: tap(KEY_8)
+	if game.chosen==1: trade()
 	await frames()
 	check(not corolla.visible and not eagle.visible,"Cabin hides both exteriors")
 	check(game.dashes[0].visible and not game.dashes[1].visible,"Corolla dash")
@@ -70,7 +74,7 @@ func review():
 		if n: break
 		var spot = game.car.position
 		var facing = -game.car.basis.z
-		tap(KEY_8)
+		trade()
 		await frames(20)
 		var car = game.car
 		check(game.chosen==1 and eagle.visible and not corolla.visible,"8 brings out the Eagle")
@@ -113,7 +117,7 @@ func review():
 		tap(KEY_R)
 		await frames()
 		check(dark and lit and not game.backup.visible,"%s lights its white lamps only in reverse" % game.car.spec.name)
-		tap(KEY_8)
+		trade()
 		await frames()
 	tap(KEY_1)
 	await frames()
@@ -124,7 +128,7 @@ func review():
 	tap(KEY_G)
 	await frames()
 	check(not eagle.visible and not corolla.visible,"Cabin restored")
-	tap(KEY_8)
+	trade()
 	await frames()
 	check(game.car.mass==1030. and game.car.unit.driven==[0,1] and not game.car.unit.four,"The Corolla comes back as it was")
 	tap(KEY_Y)
@@ -134,7 +138,7 @@ func review():
 	await frames()
 	game.car.pending_pose = null
 	game.car.transform = Transform3D(game.car.basis.rotated(game.car.basis.z,PI),game.car.position+Vector3.UP)
-	tap(KEY_8)
+	trade()
 	await frames(20)
 	check(game.car.basis.y.y>.9,"Never hands you a car on its roof")
 	quit(1 if failed else 0)

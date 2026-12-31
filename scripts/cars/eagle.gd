@@ -4,6 +4,8 @@ extends RefCounted
 # ratios and paint are from the factory catalog. See docs/EAGLE.md.
 # corolla.gd explains each number. This one has a front axle you can choose.
 var name = "Eagle"
+var title = "1983 AMC Eagle Wagon"
+var postcard = {"caption":"First light on The Climb","ink":"b5471f","light":2,"route":"climb","at":780.,"side":0.,"turn":0.,"yaw":140.,"high":.8,"distance":7.6,"aim":1.6,"fov":42.}
 
 # A long nose over a cast-iron six, standing tall on its springs.
 var mass = 1556.

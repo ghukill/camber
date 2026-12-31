@@ -73,7 +73,7 @@ func review():
 	var car = game.car
 	car.reset(148.,4.69)
 	var quick = await on_the_key("The Corolla")
-	key(KEY_8)
+	for code in [KEY_8,KEY_8,KEY_ENTER]: key(code)
 	await seconds(.5)
 	car.reset(148.,4.69)
 	var slow = await on_the_key("The Eagle")
@@ -81,7 +81,7 @@ func review():
 	key(KEY_K)
 	key(KEY_K,false)
 	await seconds(2.)
-	key(KEY_8)
+	for code in [KEY_8,KEY_8,KEY_ENTER]: key(code)
 	await seconds(.5)
 	check(not car.unit.running and absf(car.rpm)<2.,"Change cars in the quiet and it stays quiet")
 	car.recover()

@@ -37,6 +37,7 @@ var dash
 var backup = SpotLight3D.new()
 var sag = 1.
 var map
+var postcards
 var sound
 var board = preload("res://scripts/sound_board.gd").new("" if Engine.get_main_loop().get_script() else "user://engine-sound.cfg")
 var elapsed = 0.0
@@ -74,7 +75,12 @@ func _ready():
 		shape.build(car,spec.paint,spec)
 		shape.hide()
 		bodies.append(shape)
-	if "--eagle" in OS.get_cmdline_user_args(): chosen = 1
+	# Name a car to go straight to it, as in bin/run -- --eagle
+	var named = false
+	for i in garage.size():
+		if "--"+garage[i].name.to_lower() in OS.get_cmdline_user_args():
+			chosen = i
+			named = true
 	body = bodies[chosen]
 	add_child(other)
 	other.build(null,"beb398",garage[0])
@@ -109,8 +115,15 @@ func _ready():
 	map = preload("res://scripts/map.gd").new()
 	layer.add_child(map)
 	map.setup(self)
+	postcards = preload("res://scripts/postcards.gd").new()
+	layer.add_child(postcards)
+	postcards.setup(self)
 	add_child(free_camera)
 	free_camera.setup(self)
+	# Start with the cards out. Checks and review scripts drive right away.
+	if not named and not Engine.get_main_loop().get_script():
+		for i in 4: await get_tree().process_frame
+		postcards.open()
 
 func load_drive():
 	render_scale()
@@ -163,12 +176,12 @@ func take(which):
 	head.reset()
 
 # Trade cars on the spot, parked and facing the same way.
-func swap():
+func swap(which=(chosen+1)%garage.size()):
 	var pose = car.transform
 	var trip = car.trip_metres
 	var upright = pose.basis.y.y>.5
 	var quiet = not car.unit.running
-	take((chosen+1)%garage.size())
+	take(which)
 	car.trip_metres = trip
 	car.place(pose)
 	if not upright:
@@ -221,7 +234,12 @@ func _input(event):
 			$Display/Tube.material.set_shader_parameter("strength",1.36 if display_mode == 2 else 1.0)
 		KEY_C: mode = (mode+1)%7
 		KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7: mode = event.keycode-KEY_1
-		KEY_8: swap()
+		KEY_8:
+			map.visible = false
+			mood.opened = false
+			board.opened = false
+			help = false
+			postcards.open()
 		KEY_Y:
 			if not car.spec.four_wheel: mood.notify_driver("Front-wheel drive only")
 			elif car.select_drive(): mood.notify_driver("4WD   /   All four" if car.unit.four else "2WD   /   Rear wheels")

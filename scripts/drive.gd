@@ -1,6 +1,6 @@
 extends RigidBody3D
 
-const GRASS_GRIP = .54
+const Tire = preload("res://scripts/tire.gd")
 # Per tire in newtons. A little more force to get rolling than to keep rolling.
 const GRASS_RESISTANCE = 120.
 const GRASS_BREAKAWAY = 145.
@@ -29,10 +29,6 @@ var steer = 0.0
 var gear = 1
 var automatic = true
 var throttle = 0.0
-# A key is all or nothing, so the keyboard driver gets a more careful foot.
-# An analog pedal is left alone. Comma turns the help off.
-var traction_help = true
-var easing = false
 var braking = false
 var shift_time = 0.0
 var wheel_angles = [0.0,0.0,0.0,0.0]
@@ -46,7 +42,6 @@ var test_driver = false
 var test_steer = 0.0
 var test_gas = 0.
 var test_creep = false
-var test_help = false
 var test_brake = 0.0
 
 func setup(track):
@@ -165,10 +160,11 @@ func wheel_steer(i):
 	# Inner front tire follows the smaller circle at parking speeds.
 	return atan2(2.42*tan(steer),2.42-signf(HUBS[i].x)*.775*tan(steer))
 
+func tire(i):
+	return Tire.surface(contacts[i],wheel_gravel[i],wheel_grass[i],unit.wetness)
+
 func tire_grip(i):
-	var pavement = 1.00-.20*unit.wetness
-	var base = lerpf(lerpf(pavement,.58,wheel_gravel[i]),GRASS_GRIP,wheel_grass[i])
-	return contacts[i].grip(base) if contacts[i] else base
+	return tire(i)[Tire.PEAK]
 
 func _integrate_forces(state):
 	if pending_pose != null:
@@ -232,10 +228,8 @@ func _physics_process(dt):
 		gas = test_gas
 		brake = test_brake
 		turn = test_steer
-		easing = test_help
 	else:
 		controls.poll(self)
-		easing = traction_help and gas>=controls.accelerator
 		gas = maxf(gas,controls.accelerator)
 		brake = maxf(brake,controls.brake)
 		if not turn: turn = controls.steering
@@ -251,7 +245,7 @@ func _physics_process(dt):
 		parked = false
 	rear_locked = parked or (not test_driver and (controls.handbrake or Input.is_key_pressed(KEY_SPACE)))
 	braking = brake > 0
-	throttle = move_toward(throttle,gas,dt*(3.6 if gas>throttle else 10.))
+	throttle = move_toward(throttle,gas,dt*(8. if gas>throttle else 12.))
 	var limit = 0.53/(1+0.014*speed*speed)
 	steer = move_toward(steer,turn*limit,dt*limit*(3.2 if turn else 3.65+1.6*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)
@@ -311,9 +305,10 @@ func _physics_process(dt):
 					if (previous_station[i]<joint)!=(-hub.z<joint):
 						seam_crossed.emit(i >> 1,abs(speed))
 		previous_station[i] = -hub.z
-		var grip = tire_grip(i)
+		unit.ground[i] = tire(i)
+		unit.loads[i] = load_n
 		var speed_at_tire = v.dot(fwd)
-		var resistance = wheel_gravel[i]*135.*clampf(speed_at_tire,-1.,1.)
+		var resistance = wheel_gravel[i]*55.*clampf(speed_at_tire,-1.,1.)
 		# Let grass slow the last few centimetres per second in gear.
 		var fade = .12 if gear!=0 and throttle==0. else 1.
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
@@ -323,7 +318,7 @@ func _physics_process(dt):
 		force_points[i] = arm-basis.y*.45
 		unit.rolling[i] = speed_at_tire
 		unit.cross_speed[i] = v.dot(right)
-		unit.capacity[i] = grip*load_n
+		unit.capacity[i] = unit.ground[i][Tire.PEAK]*load_n
 		unit.resistance[i] = minf(1.,load_n/500.)*resistance
 	unit.step(self,dt,brake)
 	for i in 4:

@@ -184,9 +184,6 @@ func _input(event):
 		KEY_PERIOD:
 			car.unit.wetness = 1. if car.unit.wetness==.4 else (0. if car.unit.wetness==1. else .4)
 			mood.notify_driver("Pavement   /   "+car.unit.condition())
-		KEY_COMMA:
-			car.traction_help = not car.traction_help
-			mood.notify_driver("Traction help   /   "+("On" if car.traction_help else "Off"))
 		KEY_BACKSLASH:
 			var stopping = car.telemetry.file!=null
 			var recording = car.telemetry.toggle()

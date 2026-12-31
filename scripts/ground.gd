@@ -153,9 +153,6 @@ class Contact:
 		return dirt+needles+mud
 	func sink():
 		return (.012*needles+.048*mud)*(1.-.62*pressed)+snow*(.34+.26*pressed)
-	func grip(base):
-		var bare = base*(1.-loose())+.65*dirt+.48*needles+.32*mud
-		return lerpf(bare,.445-.073*pressed-.062*slush,cover_fraction())
 	func drag():
 		return 87.*dirt+105.*needles+265.*mud+snow*540.*(1.-.62*pressed)+36.*slush
 

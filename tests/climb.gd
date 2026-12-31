@@ -1,5 +1,7 @@
 extends "res://tests/fork.gd"
 
+const Tire = preload("res://scripts/tire.gd")
+
 var climb
 var land
 
@@ -30,9 +32,9 @@ func check_route():
 	check(under.size()==3 and depth>.1,"Snow over pavement, gravel and grass")
 	var soil = land.sample(climb.point(climb.length-62.))
 	var resistance = soil.drag()
-	var grip = soil.grip(.58)
+	var grip = Tire.surface(soil,0.,0.,.4)[Tire.PEAK]
 	soil.pressed = .92
-	check(soil.drag()<resistance and soil.grip(.58)<grip,"Packed tracks roll easier and grip less")
+	check(soil.drag()<resistance and Tire.surface(soil,0.,0.,.4)[Tire.PEAK]<grip,"Packed tracks roll easier and grip less")
 
 func there_and_back():
 	game.mode = 1

@@ -15,9 +15,10 @@ the downshift, gravel stop and wheelspin on loose ground. Compare the
 with their impressions before changing the handling again.
 
 The player asked for a [physics pass](milestones/04_CONTACT_PATCH.md#physics-pass)
-before anything else. It lives on the `physics` branch. The test pad and
-throttle work are in and need a drive. Tires are next. Match measured cars
-and leave the grip numbers alone until then. More cars are coming.
+before anything else. It lives on the `physics` branch. The test pad, the
+throttle and new tires in `scripts/tire.gd` are in and need a drive. The
+player wants it too responsive before too tame, with no automatic help on
+the throttle. The body and suspension are next. More cars are coming.
 
 [0.5 Warm Idle](milestones/05_WARM_IDLE.md) is paused on the `warm-idle`
 branch, where a first sound pass is waiting for a listen.

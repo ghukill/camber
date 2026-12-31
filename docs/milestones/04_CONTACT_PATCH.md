@@ -138,57 +138,62 @@ in the car before using these values as tuning targets.
 
 ## Physics pass
 
-The off-road driving felt wrong in a way more grip would only have hidden.
-This pass works from measured cars. Drive each step before starting the next.
+The off-road driving felt wrong, and the player asked for a rework before
+anything else. Err on the side of too responsive. The driver modulates
+the throttle, never the game.
 
-- [x] A flat test pad with one Corolla per surface and published targets.
-- [x] Part-throttle torque and a gentler keyboard foot.
-- [ ] Tires. Port the TMeasy equations with separate values per surface.
+- [x] A flat test pad with one Corolla per surface, and a hill.
+- [x] Part-throttle torque. The key is the whole pedal and answers quickly.
+- [x] Tires with their own curve for every surface.
 - [ ] Body. Anti-roll bars, weight transfer and suspension.
 - [ ] One specification file per car.
 
 `bin/run --headless --fixed-fps 24 --script tests/pad.gd` runs the pad.
-LATER marks a target that waits on the tires. It does not fail the run.
+Tilting gravity makes its hill.
 
-### Engine and foot
+### Tires
+
+`scripts/tire.gd` follows the TMeasy handling model by Georg Rill. A tire
+builds to a peak, then settles to a sliding value. Pavement peaks early
+and lets go. Loose ground builds slowly, and a tire spinning under power
+digs in and keeps pulling. A locked or sideways tire skates on top.
+
+The old model took about 15% off a spinning tire on every surface. A
+front-wheel-drive car on a gravel hill had almost nothing left.
+
+| W held for 6 s up a 12% grade, from rest | Before | Now |
+| --- | ---: | ---: |
+| Damp asphalt | 24 mph | 29 mph |
+| Gravel | 11 mph | 24 mph |
+| Dirt | 16 mph | 25 mph |
+| Grass | 10 mph | 18 mph |
+| Snow | 7 mph | 17 mph |
+
+Before is 0.4. The asphalt gain comes from the engine and later shifts.
+On the real roads, four seconds on the lower gravel went from 10–12 mph
+to 19–20 mph, and on the upper snow from 5–6 mph to 13 mph.
+
+| Full braking from 40 km/h | 0.4 | Now | Measured cars, wheels sliding |
+| --- | ---: | ---: | ---: |
+| Gravel and dirt road | 0.50–0.55 g | 0.41–0.43 g | 0.35 g |
+| Dry grass | 0.46 g | 0.43 g | 0.36–0.38 g |
+| Snow | 0.38 g | 0.27 g | 0.20–0.25 g |
+
+The measured values are from [Cenek, Jamieson and McLarin](https://saferroadsconference.com/wp-content/uploads/2016/05/Peter-Cenek-Frictional-Characteristics-Roadside-Grass-Types.pdf),
+who also reproduce Noon’s 1994 table. Those sliding values guided the
+SLIDE column. The grip under power is tuned for the drive and has no
+measured source. Snow assumes winter tires. The model leaves out the
+lag as a tire builds side force and the self-centring torque.
+
+### Engine
 
 Torque used to follow the pedal in a straight line. An engine at low revs
 nearly fills its cylinders through a small opening, so half throttle now
 gives most of what full throttle does. Shift assist holds each gear to
 5,200 rpm with your foot flat, and still changes up early when you lift.
+On damp asphalt, half throttle to 20 mph went from 7.7 s to 3.1 s.
+Full throttle to 60 mph takes 12.3 s, against a rough 10–12 s published
+for a close relative of this engine.
 
-A key is all or nothing. With traction help, holding **W** eases the
-throttle when the driven tires pass about 20% slip and feeds it back as
-they bite. **Comma** turns it off. Analog pedals are never touched. **I**
-shows how much throttle the car is getting.
-
-| Pad, damp asphalt | Before | Now | Target |
-| --- | ---: | ---: | --- |
-| 0–20 mph, half throttle | 7.7 s | 3.1 s | |
-| 0–60 mph, full throttle | 15.0 s | 12.4 s | About 10–12 s |
-
-The 15.0 s figure already includes the new throttle. Full throttle was
-not timed to 60 mph before it.
-
-| Full throttle from rest | Wheelspin, help off | Wheelspin, help on |
-| --- | ---: | ---: |
-| Gravel | 169% | 19% |
-| Grass | 203% | 19% |
-| Snow | 264% | 19% |
-
-Wheelspin is the mean from 0.5 to 3 s, measured at the earlier shift
-point. A front-wheel-drive car is short of grip on loose ground, so the
-help tidies up the launch without making it much quicker.
-
-### What the tires have to match
-
-| Full braking from 40 km/h | Ours | Measured cars, wheels sliding |
-| --- | ---: | ---: |
-| Gravel and dirt road | 0.50–0.55 g | 0.35 g |
-| Dry grass | 0.46 g | 0.36–0.38 g |
-| Snow | 0.38 g | 0.20–0.25 g |
-
-Loose ground has too much grip today, not too little. The measured values
-are from [Cenek, Jamieson and McLarin](https://saferroadsconference.com/wp-content/uploads/2016/05/Peter-Cenek-Frictional-Characteristics-Roadside-Grass-Types.pdf),
-who also reproduce Noon’s 1994 table. A tire near its peak pulls harder
-than a sliding one, so keep the two apart in the new model.
+An automatic traction help was tried and removed. It held the snow climb
+to 14% throttle and pumped the pedal up to 11 times a second.

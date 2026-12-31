@@ -274,7 +274,7 @@ func ground_panel():
 		label(1301,y,"%3d mm"%roundi(1000*car.travel[i]),17,Color("eee4d5"))
 		label(1420,y,"%4d N"%roundi(car.wheel_load[i]),17,Color("eee4d5"))
 		if contact: snow.append("%d"%roundi(contact.snow*100.))
-	label(992,466,"%.1f mph    ·    %d rpm    ·    Clutch  %+.0f Nm    ·    Gas  %d%%"%[car.speed*2.23694,roundi(car.rpm),u.clutch_nm,roundi(u.pedal*100.)],17)
+	label(992,466,"%.1f mph     ·     %d rpm     ·     Clutch  %+.0f Nm"%[car.speed*2.23694,roundi(car.rpm),u.clutch_nm],17)
 	if game.ground_drive:
 		var soil = game.road.terrain.sample(car.position)
 		label(992,502,"Height  %.2f m     ·     Slope  %.1f°"%[soil.height,rad_to_deg(soil.normal.angle_to(Vector3.UP))],17)

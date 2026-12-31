@@ -136,7 +136,6 @@ behind you. Try turning the fan off for a moment.
 | Shift + W | Feather the throttle in first or reverse in Ground |
 | I | Show tire slip, travel, load and clutch torque on either drive |
 | Period | Cycle pavement grip through damp, wet and dry |
-| Comma | Toggle traction help for the keyboard throttle |
 | Backslash | Start or stop a CSV in Godot’s user data directory |
 | T / Y | Original mile — first / second turnout. Ground — verge / meadow |
 | Backspace / Enter | Recover on the road / restart this drive |
@@ -204,7 +203,8 @@ handling checks. [Warm Idle](docs/milestones/05_WARM_IDLE.md) is next.
 
 The main scene assembles its contents at runtime. Start at
 `scripts/mile.gd`. The route and its arc length are in `scripts/road.gd`,
-vehicle dynamics in `scripts/drive.gd`, and scenery in `scripts/coast.gd`.
+vehicle dynamics in `scripts/drive.gd`, grip for each surface in
+`scripts/tire.gd`, and scenery in `scripts/coast.gd`.
 Ground adds the highway junctions in `scripts/branch.gd`, the gravel
 curve in `scripts/fork.gd` and the shared terrain in `scripts/ground.gd`.
 The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.

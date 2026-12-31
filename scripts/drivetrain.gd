@@ -10,14 +10,15 @@ const RAD_PER_RPM = TAU/60.
 const PLAY = .041
 const EFFICIENCY = .87
 const STEPS = 8
-# Slip the assisted foot settles on, as a share of road speed. Close to
-# the most the driven tires can pull with.
-const EASY_SLIP = .2
+const Tire = preload("res://scripts/tire.gd")
 var omega = [0.,0.,0.,0.]
 var rolling = [0.,0.,0.,0.]
 var cross_speed = [0.,0.,0.,0.]
 var slip = [0.,0.,0.,0.]
 var capacity = [0.,0.,0.,0.]
+# What each tire is on, and the load it carries.
+var ground = [null,null,null,null]
+var loads = [0.,0.,0.,0.]
 var resistance = [0.,0.,0.,0.]
 var longitudinal = [0.,0.,0.,0.]
 var lateral = [0.,0.,0.,0.]
@@ -26,9 +27,6 @@ var lash = 0.
 var catching = false
 var engine = 850.*RAD_PER_RPM
 var clutch_input = 0.
-# Pedal position after the assisted foot. Shown in the contact panel.
-var pedal = 0.
-var foot = 1.
 var wetness = .4
 # Bits in FL, FR, RL, RR order. A vehicle can pull one cable or two.
 var parking_mask = 0b1100
@@ -41,7 +39,6 @@ func reset():
 	engine = 850.*RAD_PER_RPM
 	clutch_nm = 0.
 	lash = 0.
-	foot = 1.
 	for a in [omega,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
 
 func locked(i,lever):
@@ -58,15 +55,6 @@ func shift():
 func breathing(gas,rpm):
 	var supply = 2.4*pow(gas,1.5)*6000./maxf(rpm,700.)
 	return supply/pow(1.+supply*supply*supply,1./3.)*lerpf(1.,1.024,gas)
-
-# Hold the pedal down and the driver still lifts a little when the front
-# tires spin up, then feeds the power back in as they bite.
-func lift(gas,direction,dt):
-	var spin = 0.
-	for i in 2: spin = maxf(spin,slip[i]*direction/maxf(2.8,absf(rolling[i])))
-	var error = EASY_SLIP-spin
-	foot = clampf(foot+error*(22. if error<0. else 7.)*dt,.06,1.)
-	return minf(gas,foot)
 
 func motor(h,ratio,gas,engagement):
 	var rpm = engine/RAD_PER_RPM
@@ -102,9 +90,6 @@ func step(car,dt,brake):
 	# can drag a locked tire. A light pedal retains engine braking.
 	engagement *= 1.-smoothstep(.61,.97,brake)
 	var gas = car.throttle
-	if car.easing and ratio!=0.: gas = lift(gas,signf(ratio),dt)
-	else: foot = 1.
-	pedal = gas
 	# Soften the take-up in reverse and unload the flywheel during a shift.
 	if ratio<0.: gas *= .72
 	if ratio!=0.:
@@ -124,24 +109,19 @@ func step(car,dt,brake):
 			var speed = rolling[i]
 			var grip = capacity[i]
 			if hold: omega[i] = 0.
-			var delta = omega[i]*RADIUS-speed
-			# Low-speed creep regularises slip near rest. The stiffness limit
-			# also keeps a hard landing stable at this substep size.
-			var scale_speed = maxf(absf(speed),maxf(2.8,grip*.00086))
-			var demand = 10.5*delta/scale_speed
-			var fx = grip*demand/sqrt(1.+demand*demand)
-			var fy = -cross_speed[i]*minf(3900.,20600./maxf(1.,absf(speed)))
-			var scrub = smoothstep(.15,.95,absf(delta)/scale_speed)
-			var limit = grip*(1.-.155*scrub)
-			# Share a finite contact patch. A locked wheel slides in the
-			# direction of travel, including sideways on a handbrake turn.
-			var force = Vector2(fx-resistance[i],fy)
+			var force: Vector2
 			if hold:
+				# A cable holds until the tire breaks away, then it slides.
 				force = -Vector2(speed,cross_speed[i])*5200.
-			var magnitude = force.length()
-			if magnitude>limit*.78 and magnitude>0.:
-				var excess = (magnitude-.78*limit)/maxf(.01,.22*limit)
-				force *= limit*(.78+.22*excess/sqrt(1.+excess*excess))/magnitude
+				var limit = grip*lerpf(1.,ground[i][Tire.SLIDE]/ground[i][Tire.PEAK],smoothstep(.4,1.8,Vector2(speed,cross_speed[i]).length()))
+				var magnitude = force.length()
+				if magnitude>limit*.78 and magnitude>0.:
+					var excess = (magnitude-.78*limit)/maxf(.01,.22*limit)
+					force *= limit*(.78+.22*excess/sqrt(1.+excess*excess))/magnitude
+			else:
+				force = Tire.force(ground[i],loads[i],speed,cross_speed[i],omega[i]*RADIUS)
+				# Rolling drag comes from the ground, not from the axle.
+				force.x -= resistance[i]
 			longitudinal[i] += force.x/STEPS
 			lateral[i] += force.y/STEPS
 			if not hold:

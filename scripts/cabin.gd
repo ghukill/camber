@@ -117,9 +117,10 @@ func windshield():
 		line(center.x-136.,center.y+6.,center.x+136.,center.y-6.,Color(1.,.78,.53,flare*.44),1.4)
 	for i in 4:
 		draw_arc(Vector2(621,677),502+i*2.7,3.39,3.92,52,Color("ffdfc507"),.85,true)
-	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],"8e8990" if game.body==game.wagon else "502734")
-	line(268,613,740,602,"e4cbb1" if game.body==game.wagon else "a77377",2)
-	line(740,602,1310,604,"cec5c1" if game.body==game.wagon else "936570",2)
+	var hood = car.spec.bodies[1 if game.body==game.wagon else 0].hood
+	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],hood[0])
+	line(268,613,740,602,hood[1],2)
+	line(740,602,1310,604,hood[2],2)
 	for x in [297,1014]:
 		line(x,649,x+350,619,"100f16",8)
 		line(x+130,623,x+572,611,"0e0d11",5)

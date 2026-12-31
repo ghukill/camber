@@ -132,7 +132,7 @@ func update(game,dt):
 	var tire_center = Vector3.ZERO
 	var gravel_center = Vector3.ZERO
 	for i in 4:
-		var hub = car.to_global(car.HUBS[i]+Vector3.DOWN*car.travel[i])
+		var hub = car.to_global(car.spec.hubs[i]+Vector3.DOWN*car.travel[i])
 		var d = listener.distance_to(hub)
 		var weight = 1. if cabin else 1./(.35+d*d)
 		nearest = minf(nearest,d)
@@ -157,7 +157,7 @@ func update(game,dt):
 	grass /= total
 	gravel /= total
 	for axle in 2:
-		var center = car.to_global(Vector3(0,-.22,car.HUBS[axle*2].z))
+		var center = car.to_global(Vector3(0,-.22,car.spec.hubs[axle*2].z))
 		place(impacts[axle],center,cabin)
 	var tire_gain = presence(nearest,3.8)
 	var roll = minf(speed/29.,1.)*(.34 if cabin else .84*tire_gain)

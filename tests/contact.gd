@@ -73,7 +73,7 @@ func compare(action,ground):
 		for i in 4:
 			# Infer rolling slip from rendered tread rotation on both versions.
 			var tread = angle_difference(before[i],car.wheel_angles[i])*.29*120.
-			var v = car.linear_velocity+car.angular_velocity.cross(car.basis*(car.HUBS[i]+Vector3.DOWN*.48))
+			var v = car.linear_velocity+car.angular_velocity.cross(car.basis*(car.spec.hubs[i]+Vector3.DOWN*.48))
 			var heading = -car.basis.z.rotated(car.basis.y,-car.wheel_steer(i))
 			row.append_array(["%.3f"%(tread-v.dot(heading)),"%.1f"%(car.travel[i]*1000.)])
 		file.store_csv_line(row)

@@ -70,9 +70,9 @@ static func bump(on,p):
 # Force along and across the tread, in newtons. Speeds are at the contact
 # patch, with along positive forward and tread the speed of the rubber.
 # Dug runs from 0 on fresh ground to 1 in a polished hole.
-static func force(on,load_n,along,across,tread,dug):
+static func force(on,load_n,along,across,tread,dug,rated=LOAD):
 	if load_n<=0.: return Vector2.ZERO
-	var weight = load_n*clampf(1.-.07*(load_n/LOAD-1.),.78,1.07)
+	var weight = load_n*clampf(1.-.07*(load_n/rated-1.),.78,1.07)
 	# The floor keeps the last walking pace steady, and a hard landing stable.
 	var pace = maxf(maxf(absf(along),absf(tread)),maxf(2.8,weight*on[PEAK]*.00086))
 	var slip = Vector2(tread-along,-across/SIDEWAYS)/(pace*on[AT])

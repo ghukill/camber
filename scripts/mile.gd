@@ -64,16 +64,16 @@ func _ready():
 	get_window().size_changed.connect(render_scale)
 	add_child(car)
 	car.add_child(sedan)
-	sedan.build(car,"a13e34")
+	sedan.build(car,car.spec.bodies[0].paint,car.spec)
 	car.add_child(wagon)
-	wagon.build(car,"ded9cd")
+	wagon.build(car,car.spec.bodies[1].paint,car.spec)
 	sedan.hide()
 	wagon.hide()
 	if "--wagon" in OS.get_cmdline_user_args(): body = wagon
 	add_child(other)
-	other.build(null,"beb398")
+	other.build(null,"beb398",car.spec)
 	add_child(passer)
-	passer.build(null,"345665")
+	passer.build(null,"345665",car.spec)
 	passer.visible = false
 	add_child(camera)
 	camera.current = true
@@ -286,7 +286,7 @@ func _process(dt):
 	match mode:
 		0:
 			camera.fov = 59
-			camera.translate_object_local(Vector3(-.36,.68,-.24))
+			camera.translate_object_local(car.spec.seat)
 			head.seat(camera)
 			if glance:
 				camera.position.y += .16

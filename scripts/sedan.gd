@@ -22,7 +22,7 @@ func rod(a,b,width,color):
 	var part = box(self,(a+b)*.5,Vector3(width,width,a.distance_to(b)),color)
 	part.basis = Basis.looking_at((b-a).normalized(),Vector3.FORWARD if abs((b-a).normalized().y)>.98 else Vector3.UP)
 
-func build(car,paint):
+func build(car,paint,car_spec):
 	driver = car
 	var rubber = "16161c"
 	var chrome = "adb1b3"
@@ -67,11 +67,11 @@ func build(car,paint):
 		fronts.append(box(self,Vector3(.563*side,.12,-2.166),Vector3(.34,.15,.04),"ffe2ae",4.))
 		box(self,Vector3(.76*side,.12,-2.13),Vector3(.075,.15,.085),"fd8f26",1.)
 	build_rear(rubber)
-	for hub in preload("res://scripts/drive.gd").HUBS:
+	for hub in car_spec.hubs:
 		var wheel = Node3D.new()
 		add_child(wheel)
 		wheels.append(wheel)
-		wheel.position = hub+Vector3(sign(hub.x)*.065,-.22,0)
+		wheel.position = hub+Vector3(sign(hub.x)*car_spec.wheel_offset,-.22,0)
 		build_wheel(wheel,signf(hub.x))
 	if driver:
 		vapor = CPUParticles3D.new()

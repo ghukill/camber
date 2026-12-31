@@ -86,6 +86,9 @@ var shift_time = [.26,.12]
 # for a heavy one, and changes down below the third.
 var shift_points = [2550.,2650.,1570.]
 
+# How it sounds.
+var voice = "res://scripts/cars/corolla_voice.gd"
+
 # The driver’s eye, and the bodies to choose from. Hood colors are the
 # panel and its left and right edges as seen over the dash.
 var seat = Vector3(-.36,.68,-.24)

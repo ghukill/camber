@@ -92,6 +92,7 @@ func _ready():
 	dash.setup(self)
 	sound = preload("res://scripts/audio.gd").new()
 	add_child(sound)
+	sound.tune(load(car.spec.voice).new())
 	scrub = preload("res://scripts/scrub.gd").new()
 	add_child(scrub)
 	car.seam_crossed.connect(sound.hit_seam)

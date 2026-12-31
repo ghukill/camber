@@ -176,16 +176,19 @@ distance respond to driving. Fuel and temperature are illustrative.
 
 See the [development handoff](docs/HANDOFF.md#resume-here) for the current
 build and [Contact Patch](docs/milestones/04_CONTACT_PATCH.md) for the
-handling checks. [Warm Idle](docs/milestones/05_WARM_IDLE.md) is next.
+handling checks. [Warm Idle](docs/milestones/05_WARM_IDLE.md) is in progress.
 
 The main scene assembles its contents at runtime. Start at
 `scripts/mile.gd`. The highway is in `scripts/road.gd`, vehicle dynamics
 in `scripts/drive.gd`, grip for each surface in `scripts/tire.gd`, and
 scenery in `scripts/coast.gd` and `scripts/meadow.gd`. The Corolla’s own
 numbers are in `scripts/cars/corolla.gd`. To start another car, copy that
-file. The map is in `scripts/map.gd`. See also the highway junctions in `scripts/branch.gd`, the gravel
-curve in `scripts/fork.gd` and the shared terrain in `scripts/ground.gd`.
+file. The map is in `scripts/map.gd`. The highway junctions are in
+`scripts/branch.gd`, the gravel curve in `scripts/fork.gd` and the shared
+terrain in `scripts/ground.gd`.
 The two side roads are in `scripts/hollow.gd` and `scripts/climb.gd`.
+Shared sound is in `scripts/audio.gd` and the Corolla’s own in
+`scripts/cars/corolla_voice.gd`.
 The following checks run from the project directory using the launcher.
 
 ```sh
@@ -206,7 +209,10 @@ bin/run --headless --fixed-fps 60 --script tests/patch.gd
 bin/run --headless --fixed-fps 24 --script tests/contact.gd
 bin/run --headless --fixed-fps 24 --script tests/pad.gd
 bin/run --headless --fixed-fps 24 --script tests/spec.gd
+bin/run --headless --script tests/idle.gd
 ```
+
+The idle check listens in real time, so leave out `--fixed-fps`.
 
 The drive check uses a scripted driver. The controls check sends key events
 through the game. Run `bin/run --script tests/views.gd` on macOS to capture

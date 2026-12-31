@@ -8,7 +8,7 @@ back one more detail and leave some room for the player’s own memories.
 
 **Now playing** · [0.4 Contact Patch](milestones/04_CONTACT_PATCH.md)
 
-**In progress** · [Physics pass](milestones/04_CONTACT_PATCH.md#physics-pass) · [Development handoff](HANDOFF.md)
+**In progress** · [0.5 Warm Idle](milestones/05_WARM_IDLE.md#quiet-reference) · [Physics pass](milestones/04_CONTACT_PATCH.md#physics-pass) · [Development handoff](HANDOFF.md)
 
 | Milestone | Status | What comes back |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ back one more detail and leave some room for the player’s own memories.
 | [0.3.4 • Off the Pavement](milestones/03_BACKROADS.md#off-the-pavement) | Playable | We eased off the gravel, and the sound of the tires disappeared into the grass. |
 | [0.3.5 • The Climb](milestones/03_BACKROADS.md#the-climb) | Playable | The first snow was tucked under the firs. By the next bend it was on the road. |
 | [0.4 • Contact Patch](milestones/04_CONTACT_PATCH.md) | Playable | There was a dip just after the bend. The car took a moment to settle, and I knew exactly when to give it gas again. |
-| [0.5 • Warm Idle](milestones/05_WARM_IDLE.md) | Planned · sound priority | I remember turning the key off. For the first time I could hear the water dripping from the branches onto the roof. |
+| [0.5 • Warm Idle](milestones/05_WARM_IDLE.md) | In progress | I remember turning the key off. For the first time I could hear the water dripping from the branches onto the roof. |
 | [0.6 • Driver’s Seat](milestones/06_DRIVERS_SEAT.md) | Planned | I can see the place on the steering wheel where the grain had worn smooth. My left thumb settled into it without looking. |
 | [0.7 • County Line](milestones/07_COUNTY_LINE.md) | Planned | I know where we were. I’d know that cut in the rock even if the sign was gone. |
 | [0.8 • Open Road](milestones/08_OPEN_ROAD.md) | Planned | What comes back last is the drive home. It was getting light. We took the long way. |

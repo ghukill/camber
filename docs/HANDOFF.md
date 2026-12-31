@@ -35,8 +35,13 @@ its scenery and its checks are on `main` and at tag `v0.1`. The keys that
 jumped between places are gone. A location picker may come later. `visit()`
 in `scripts/mile.gd` can park the car anywhere on a route.
 
-[0.5 Warm Idle](milestones/05_WARM_IDLE.md) is paused on the `warm-idle`
-branch, where a first sound pass is waiting for a listen.
+The first [0.5 Warm Idle](milestones/05_WARM_IDLE.md#quiet-reference) sound
+pass is merged. Its levels were measured and nobody has judged it by ear
+yet. Get the player’s impressions before building key off. Keep the fan low
+and steady.
+
+Next, the player wants to build a second car. Start from
+[Cars and the map](#cars-and-the-map).
 
 ## First drive in a fresh session
 
@@ -60,9 +65,12 @@ See [controls](../README.md#take-the-corolla-out).
   `car.setup(road,spec)`. `driven` picks front, rear or all four wheels.
   Keep limits as lists. Godot rounds a Vector2 to 32 bits, which changes
   the drive slightly. `tests/spec.gd` drives a heavier rear-wheel-drive car.
-- The dash in `scripts/cabin.gd`, the sound and the winter tire on snow are
-  still the Corolla’s. The `warm-idle` branch already has a voice file for
-  each car. Bring the two together when that branch merges.
+- `scripts/cars/corolla_voice.gd` holds the engine, exhaust and blower
+  sounds and how much the cabin muffles. The spec names it in `voice`.
+  `scripts/scrub.gd` makes the tire warnings for every car. It skips the
+  cabin muffling on purpose, so you can hear grip going.
+- The dash in `scripts/cabin.gd`, the winter tires on snow and the key that
+  swaps bodies are still the Corolla’s. Choosing a car has no key yet.
 - `scripts/map.gd` paints the sheet from terrain heights, ground cover and
   the trees that were planted, so it follows any change to the land. It
   paints on a worker thread. Add place names in `places`.
@@ -233,8 +241,8 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All seventeen [headless checks](../README.md#development) passed, including
-a second car from its own numbers, both bodies on the meadow, the gentle slope hold,
+All eighteen [headless checks](../README.md#development) passed, including
+the parked idle, a second car from its own numbers, both bodies on the meadow, the gentle slope hold,
 the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.

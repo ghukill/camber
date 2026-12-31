@@ -1,86 +1,131 @@
 extends Node
 
 # A bank of seamless mono loops. Changing pitch preserves the engine orders.
+# The car's own sounds come from its voice. The rest belong to the place.
 const RATE = 24000
+const WORLD = ["road","pass","stones","grove","brush","crunch","spray"]
+const OPEN = 20000.
 var tracks = {}
 var impacts = []
-const ENGINE = Vector3(0,.08,-1.48)
-const PIPE = Vector3(-.51,-.29,2.16)
+var voice
+# Two paths into the cabin, through the firewall and through the glass.
+# Outside the car both are fully open.
+var firewall = make_path("Machine")
+var glass = make_path("World")
 var rng = RandomNumberGenerator.new()
+
+# Shared noise, smoothed to several depths for the recipes to draw from.
+class Air:
+	var n = 0.
+	var low = 0.
+	var mid = 0.
+	var rumble = 0.
+	var airflow = 0.
+	var grit = 0.
+	var spark = 0.
+
+	func breathe(noise,chance):
+		n = noise
+		spark = chance
+		low += .048*(n-low)
+		mid += .31*(n-mid)
+		rumble += .012*(n-rumble)
+
+	# An occasional small knock that dies away.
+	func knock(odds,least,most,fade):
+		if spark<odds: grit = remap(n,-1.,1.,least,most)
+		grit *= fade
+		return grit
 
 func _ready():
 	rng.seed = 198803
 	make_impacts()
-	for kind in ["motor","intake","fan","bearing","road","pass","stones","exhaust","grove","brush","crunch","spray"]:
-		var samples = PackedByteArray()
-		var count = RATE*(8 if kind=="grove" else 2)
-		samples.resize(count*2)
-		var low = 0.0
-		var mid = 0.0
-		var rumble = 0.0
-		var grit = 0.0
-		var airflow = 0.0
-		for i in count:
-			var t = float(i)/RATE
-			var a = TAU*t
-			var n = rng.randf_range(-1,1)
-			low += .048*(n-low)
-			mid += .31*(n-mid)
-			rumble += .012*(n-rumble)
-			var v = 0.0
-			match kind:
-				"motor":
-					var phase = a*40+.046*sin(10*a)+.023*cos(3*a)
-					v = .35*sin(phase)+.22*sin(2*phase+.67)+.13*cos(phase*3)+.085*sin(phase*5)+.08*sin(1.5*phase)+low*.08
-				"exhaust":
-					# A softer second firing order, with uneven pulses at idle.
-					var pulse = 40*a+.07*sin(10*a)+.03*sin(3*a)
-					v = (.34*sin(pulse+.45)+.27*sin(2*pulse-.5)+.09*cos(3*pulse)+.65*rumble)*(.84+.13*cos(10*a))
-				"grove":
-					# Long, low swells through the trees. Reject the bright noise.
-					airflow += .11*(low-airflow)
-					v = (airflow-rumble)*(.62+.21*sin(a*.375)+.14*cos(a*.875))
-				"intake":
-					v = (.24*sin(120*a)+.17*sin(160*a+.6)+.13*cos(200*a)+.09*sin(280*a)+.51*low)*(.78+.2*cos(40*a))
-				"fan":
-					# A second low-pass stage softens the air coming through the vents.
-					airflow += .095*(low-airflow)
-					v = airflow*.85+.022*sin(182*a)+.006*sin(364*a)
-				"bearing": v = .19*sin(397*a+.12*cos(a*2))+.047*sin(794*a)
-				"stones":
-					if rng.randf()<.0011: grit = rng.randf_range(.18,.88)
-					grit *= .977
-					v = grit*(.55*sin(a*816)+.38*n+.24*cos(a*410))
-				"crunch":
-					if rng.randf()<.0026: grit = rng.randf_range(.17,.84)
-					grit *= .991
-					v = (.73*low+.19*mid+.18*rumble)*(.13+grit*2.2)*(.63+.15*sin(11*a)+.11*cos(7*a))
-				"spray":
-					airflow += .22*(mid-airflow)
-					v = (airflow-low)*(.72+.17*cos(a*1.5)+.09*sin(a*8))
-				"brush":
-					if rng.randf()<.00046: grit = rng.randf_range(.18,.78)
-					grit *= .9975
-					v = (.31*low+.13*mid)*(.5+grit*5.)*(.64+.23*cos(3.*a)+.13*sin(7.*a))
-				"road": v = .99*rumble+.36*mid+.054*n
-				"pass": v = low+.32*mid+.13*sin(98*a)+.12*sin(147*a)+.09*cos(196*a)
-			var fade = min(1.,min(i,count-1-i)/120.0)
-			samples.encode_s16(2*i,int(clampf(v,-1,1)*32767*fade))
-		var wav = AudioStreamWAV.new()
-		wav.mix_rate = RATE
-		wav.format = AudioStreamWAV.FORMAT_16_BITS
-		wav.data = samples
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_end = count
-		var player = AudioStreamPlayer.new() if kind in ["fan","bearing"] else make_speaker()
-		player.stream = wav
-		add_child(player)
-		player.volume_db = -65
-		if DisplayServer.get_name() != "headless": player.play()
-		tracks[kind] = player
+	for kind in WORLD: add_loop(kind,wave,make_speaker("World"),8 if kind=="grove" else 2)
 
-func make_speaker():
+# Give the driver a different car. Replaces only the sounds it brought along.
+func tune(next):
+	if voice:
+		for kind in voice.LOOPS:
+			tracks[kind].free()
+			tracks.erase(kind)
+	voice = next
+	for kind in voice.LOOPS:
+		add_loop(kind,voice.wave,AudioStreamPlayer.new() if kind in voice.VENTS else make_speaker("Machine"))
+
+func add_loop(kind,recipe,player,seconds=2):
+	player.stream = make_loop(kind,recipe,seconds)
+	add_child(player)
+	player.volume_db = -65
+	if DisplayServer.get_name() != "headless": player.play()
+	tracks[kind] = player
+
+func make_loop(kind,recipe,seconds):
+	var count = RATE*seconds
+	var noise = PackedFloat32Array()
+	var chance = PackedFloat32Array()
+	noise.resize(count)
+	chance.resize(count)
+	for i in count:
+		noise[i] = rng.randf_range(-1,1)
+		chance[i] = rng.randf()
+	var samples = PackedByteArray()
+	samples.resize(count*2)
+	var air = Air.new()
+	# Run the end of the loop first so the smoothed noise is already in the
+	# state it will be left in. The last sample then leads into the first.
+	for i in range(-6000,count):
+		var j = posmod(i,count)
+		air.breathe(noise[j],chance[j])
+		var v = recipe.call(kind,float(j)/RATE,air)
+		if i>=0: samples.encode_s16(2*i,int(clampf(v,-1,1)*32767))
+	var wav = AudioStreamWAV.new()
+	wav.mix_rate = RATE
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.data = samples
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = count
+	return wav
+
+func wave(kind,t,air):
+	var a = TAU*t
+	match kind:
+		"grove":
+			# Long, low swells through the trees. Reject the bright noise.
+			air.airflow += .11*(air.low-air.airflow)
+			return (air.airflow-air.rumble)*(.62+.21*sin(a*.375)+.14*cos(a*.875))
+		"stones":
+			return air.knock(.0011,.18,.88,.977)*(.55*sin(a*816)+.38*air.n+.24*cos(a*410))
+		"crunch":
+			return (.73*air.low+.19*air.mid+.18*air.rumble)*(.13+air.knock(.0026,.17,.84,.991)*2.2)*(.63+.15*sin(11*a)+.11*cos(7*a))
+		"spray":
+			air.airflow += .22*(air.mid-air.airflow)
+			return (air.airflow-air.low)*(.72+.17*cos(a*1.5)+.09*sin(a*8))
+		"brush":
+			return (.31*air.low+.13*air.mid)*(.5+air.knock(.00046,.18,.78,.9975)*5.)*(.64+.23*cos(3.*a)+.13*sin(7.*a))
+		"road": return .99*air.rumble+.36*air.mid+.054*air.n
+		"pass": return air.low+.32*air.mid+.13*sin(98*a)+.12*sin(147*a)+.09*cos(196*a)
+	return 0.
+
+# Buses outlive the scene, so pick up an existing one by name.
+func make_path(title):
+	var bus = AudioServer.get_bus_index(title)
+	if bus<0:
+		bus = AudioServer.bus_count
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(bus,title)
+		var muffle = AudioEffectLowPassFilter.new()
+		muffle.db = AudioEffectFilter.FILTER_12DB
+		muffle.cutoff_hz = OPEN
+		AudioServer.add_bus_effect(bus,muffle)
+	return AudioServer.get_bus_effect(bus,0)
+
+# Move by ratio, the way pitch is heard.
+func muffle_to(path,cutoff,dt):
+	path.cutoff_hz *= pow(cutoff/path.cutoff_hz,1.-exp(-14*dt))
+
+func make_speaker(path):
 	var source = AudioStreamPlayer3D.new()
+	source.bus = path
 	# Godot pans relative to the active lens. We shape the falloff below,
 	# retaining enough low end in chase and avoiding near-field gain spikes.
 	source.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
@@ -104,20 +149,17 @@ func update(game,dt):
 	var gas = car.throttle
 	var speed = abs(car.speed)
 	var fan = game.heat/3.0 if cabin else 0.
-	var rpm = car.rpm/1200.
 	var listener = game.camera.global_position
-	var engine = car.to_global(ENGINE)
-	var pipe = car.to_global(PIPE)
-	place(tracks.motor,engine,cabin)
-	place(tracks.intake,engine,cabin)
-	place(tracks.exhaust,pipe,cabin)
+	muffle_to(firewall,voice.firewall(car.rpm,gas) if cabin else OPEN,dt)
+	muffle_to(glass,voice.GLASS if cabin else OPEN,dt)
+	var engine = car.to_global(voice.ENGINE)
+	var pipe = car.to_global(voice.PIPE)
+	for kind in voice.LOOPS:
+		if kind not in voice.VENTS: place(tracks[kind],pipe if kind=="exhaust" else engine,cabin)
 	var nose = presence(listener.distance_to(engine),2.8)
 	var tail = presence(listener.distance_to(pipe),2.5)
-	mix_loop("motor",(.19+gas*.08) if cabin else (.39+gas*.08)*nose,rpm,dt)
-	mix_loop("intake",(.04+gas*.26)*(1. if cabin else 1.48*nose),rpm,dt)
-	mix_loop("exhaust",0. if cabin else (.31+.16*gas)*tail,rpm,dt)
-	mix_loop("fan",fan*.23,.71+fan*.42,dt)
-	mix_loop("bearing",fan*(.012+.034*gas),.68+fan*.29+.02*rpm+.035*gas,dt)
+	var levels = voice.mix(car.rpm,gas,fan,cabin,nose,tail)
+	for kind in levels: mix_loop(kind,levels[kind][0],levels[kind][1],dt)
 	# Weight each tire by ear distance. A single tire on gravel should be
 	# easy to pick out beside that wheel, even if the other three are on tar.
 	var grass = 0.
@@ -200,7 +242,8 @@ func make_impacts():
 		data.encode_s16(i*2,int(32767*v))
 	sample.data = data
 	for axle in 2:
-		var speaker = make_speaker()
+		# Felt through the body, so it takes the same path as the engine.
+		var speaker = make_speaker("Machine")
 		speaker.stream = sample
 		speaker.pitch_scale = 1. if axle==0 else .82
 		add_child(speaker)

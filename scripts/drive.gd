@@ -4,6 +4,10 @@ const Tire = preload("res://scripts/tire.gd")
 # Per tire in newtons. A little more force to get rolling than to keep rolling.
 const GRASS_RESISTANCE = 120.
 const GRASS_BREAKAWAY = 145.
+# Share of roll and pitch stiffness taken out of the springs. The body leans
+# into corners, dives and squats further while the ride height stays put.
+const LEAN = .06
+const DIVE = .24
 const RATIOS = [0.0,3.55,2.05,1.39,1.03,0.82,0.68]
 const HUBS = [Vector3(-0.71,0,-1.22), Vector3(0.71,0,-1.22), Vector3(-0.71,0,1.20), Vector3(0.71,0,1.20)]
 var road
@@ -206,7 +210,7 @@ func shift(g):
 	# A new selection interrupts the clutch, even during a previous shift.
 	unit.shift()
 	gear = g
-	shift_time = 0.0 if g == 0 else (0.33 if automatic else 0.12)
+	shift_time = 0.0 if g == 0 else (0.26 if automatic else 0.12)
 
 func _physics_process(dt):
 	if pending_pose != null: return
@@ -258,9 +262,13 @@ func _physics_process(dt):
 	rear_locked = parked or (not test_driver and (controls.handbrake or Input.is_key_pressed(KEY_SPACE)))
 	braking = brake > 0
 	throttle = move_toward(throttle,gas,dt*(8. if gas>throttle else 12.))
-	var limit = 0.53/(1+0.014*speed*speed)
+	var limit = 0.53/(1+0.0105*speed*speed)
+	# Into a slide the wheel can go further, as far as the tail has come out.
+	# The driver still has to steer there.
+	var slide = atan2(linear_velocity.dot(basis.x),maxf(3.,absf(speed)))
+	if speed>3. and turn*slide>0.: limit = minf(.53,limit+absf(slide))
 	effort = maxf(throttle,effort-dt*.8)
-	steer = move_toward(steer,turn*limit,dt*limit*(3.2 if turn else 3.65+1.6*smoothstep(2.,18.,absf(speed))))
+	steer = move_toward(steer,turn*limit,dt*limit*(5.4 if turn else 5.2+2.*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)
 	var coupled = speed*ratio(gear)*133*sign(gear)
 	if automatic and gear > 0 and shift_time <= 0:
@@ -268,6 +276,8 @@ func _physics_process(dt):
 		elif coupled < 1570 and gear > 1: shift(gear-1)
 	var drag = (.42*speed*speed+130.)*clampf(speed,-1.,1.)
 	apply_central_force(-forward*drag)
+	var arms = [null,null,null,null]
+	var lengths = [0.,0.,0.,0.]
 	for i in 4:
 		var arm = basis*HUBS[i]
 		var hub = position+arm
@@ -297,12 +307,23 @@ func _physics_process(dt):
 			wheel_gravel[i] = road.gravel(road.offset(hub))
 			wheel_patch[i] = road.repair_at(-hub.z).x
 			unit.ground[i] = tire(i)
-		var v = linear_velocity+angular_velocity.cross(arm-basis*center_of_mass-basis.y*0.48)
 		travel[i] = clampf(length,0.08,0.36)
+		arms[i] = arm
+		lengths[i] = length
+		normals[i] = normal
+	var pitch = .25*(travel[2]+travel[3]-travel[0]-travel[1])
+	for i in 4:
+		var arm = arms[i]
+		var hub = position+arm
+		var normal = normals[i]
+		var length = lengths[i]
+		var v = linear_velocity+angular_velocity.cross(arm-basis*center_of_mass-basis.y*0.48)
 		var rate = v.dot(normal)
 		var spring = 21650. if i<2 else 15950.
-		var damping = (1810. if rate<0. else 2240.)*(1.09 if i<2 else .91)
-		var load_n = clampf((.355-travel[i])*spring-damping*rate,0.,8500.)
+		var damping = (1810. if rate<0. else 2240.)*(.96 if i<2 else .8)
+		var lean = .5*(travel[i^1]-travel[i])
+		var squash = .355-travel[i]-LEAN*lean-DIVE*(pitch if i<2 else -pitch)
+		var load_n = clampf(squash*spring-damping*rate,0.,8500.)
 		if road.terrain:
 			if length>.36: load_n = 0.
 			elif length<.08: load_n += minf(25000.,(.08-length)*82000.)
@@ -328,8 +349,7 @@ func _physics_process(dt):
 		resistance += wheel_grass[i]*GRASS_RESISTANCE*clampf(speed_at_tire/fade,-1.,1.)
 		if road.terrain: resistance += contacts[i].drag()*clampf(speed_at_tire,-1.,1.)
 		headings[i] = fwd
-		normals[i] = normal
-		force_points[i] = arm-basis.y*.45
+		force_points[i] = arm-basis.y*.5
 		unit.rolling[i] = speed_at_tire
 		unit.cross_speed[i] = v.dot(right)
 		unit.capacity[i] = unit.ground[i][Tire.PEAK]*load_n

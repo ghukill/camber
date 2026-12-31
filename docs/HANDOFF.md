@@ -20,7 +20,8 @@ throttle and new tires in `scripts/tire.gd` are in and need a drive. The
 player wants it too responsive before too tame. No traction control, ever.
 Spinning the tires and fluttering **W** to find grip is part of the drive.
 Err toward much less sliding at low speed, and let inertia break the tires
-loose at high speed. The body and suspension are next. More cars are coming.
+loose at high speed. Exaggerate everything a bit and let the driver’s
+restraint make it real. One specification file per car is next.
 
 [0.5 Warm Idle](milestones/05_WARM_IDLE.md) is paused on the `warm-idle`
 branch, where a first sound pass is waiting for a listen.

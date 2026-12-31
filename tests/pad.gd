@@ -154,7 +154,7 @@ func settle():
 	var spot = cars.asphalt.position
 	for i in 240: await physics_frame
 	print("Stop from 20 mph. Nose dives %.2f degrees, rocks back %.2f" % [dive,-back])
-	check(dive>1.5 and back< -.2 and cars.asphalt.position==spot,"The body rocks over planted tires, then rests")
+	check(dive>2.8 and dive<5. and back< -.3 and cars.asphalt.position==spot,"The body rocks over planted tires, then rests")
 
 func turn():
 	await roll_in(13.4)
@@ -162,15 +162,23 @@ func turn():
 	for soil in cars:
 		cars[soil].test_steer = 1.
 		held[soil] = [0.,0.]
+	var lean = 0.
+	var swing = []
 	for i in 180:
 		await physics_frame
+		lean = maxf(lean,absf(rad_to_deg(cars.asphalt.basis.x.y)))
+		swing.append(absf(cars.asphalt.angular_velocity.y))
 		for soil in cars:
 			var car = cars[soil]
 			if i>=90: held[soil][0] += absf(car.angular_velocity.y)*car.linear_velocity.length()/9.81/90.
 			held[soil][1] = maxf(held[soil][1],absf(rad_to_deg(atan2(car.linear_velocity.dot(car.basis.x),maxf(1.,car.speed)))))
 	print("Full lock from 30 mph")
 	for soil in cars: print("  %-8s %.2f g   body slides %4.1f degrees" % [soil,held[soil][0],held[soil][1]])
-	check(held.asphalt[0]>.7 and held.asphalt[0]<.95,"Asphalt corners like an ordinary car")
+	var answer = 0
+	while swing[answer]<.8*swing.max(): answer += 1
+	print("  Answers the wheel in %.2f s and leans %.1f degrees" % [answer/120.,lean])
+	check(answer<36 and lean>7. and lean<10.5,"Turns in at once and leans into it")
+	check(held.asphalt[0]>.8 and held.asphalt[0]<1.05,"Asphalt corners harder than the real car, but not like a racer")
 	check(held.gravel[1]>held.asphalt[1]+2. and held.gravel[1]<25.,"Gravel slides wider without spinning around")
 
 # Hold W, or tap it about three times a second, up a hill for six seconds.
@@ -189,11 +197,38 @@ func flutter():
 	for soil in ["grass","needles","snow"]:
 		check(result[soil+"tap"]>result[soil+"hold"]*1.3,"%s rewards fluttering" % soil.capitalize())
 
+# Pull the handbrake for 0.4 s mid-turn, then steer into the slide with the
+# reactions of a person. The tail should come out and come back.
+func flick():
+	await roll_in(13.4)
+	var seen = {}
+	var out = {}
+	var left = {}
+	for soil in cars:
+		seen[soil] = []
+		out[soil] = 0.
+	for i in 420:
+		for soil in cars:
+			var car = cars[soil]
+			var tail = rad_to_deg(atan2(car.linear_velocity.dot(car.basis.x),maxf(1.,car.speed)))
+			out[soil] = maxf(out[soil],absf(tail))
+			left[soil] = absf(tail)
+			seen[soil].append(tail+rad_to_deg(car.angular_velocity.y)*.25)
+			var noticed = seen[soil][maxi(0,i-24)]
+			car.test_steer = 1. if i<72 else (0. if absf(noticed)<5. else signf(noticed))
+			car.launch_hold = false
+			car.parked = i>=18 and i<66
+		await physics_frame
+	for soil in ["asphalt","gravel","grass"]:
+		print("  %-8s tail comes out %.0f degrees, ends at %.0f" % [soil,out[soil],left[soil]])
+		check(out[soil]>12. and out[soil]<60. and left[soil]<8.,"%s lets you flick it and catch it" % soil.capitalize())
+
 func review():
 	await physics_frame
 	var floored = await launch(1.,16.)
 	var half = await launch(.5,8.)
-	check(floored.asphalt.t60>9.5 and floored.asphalt.t60<13.,"An ordinary 1.6, 0 to 60 mph in 10 to 12 s or so")
+	# The real car took a rough 10 to 12 s. Ours sits at the eager end.
+	check(floored.asphalt.t60>8.5 and floored.asphalt.t60<11.,"A keen 1.6, 0 to 60 mph in about 10 s")
 	check(half.asphalt.t20<floored.asphalt.t20*1.6,"Half throttle moves off like it means it")
 	check(floored.values().all(func(run): return not run.lifted),"Nothing lifts the pedal but the driver")
 	for soil in LOOSE: check(floored[soil].slip>.25,"%s spins the front tires with W held" % soil.capitalize())
@@ -208,4 +243,5 @@ func review():
 	await stop()
 	await settle()
 	await turn()
+	await flick()
 	quit(1 if failed else 0)

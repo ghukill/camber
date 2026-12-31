@@ -9,16 +9,16 @@ enum {PEAK,SLIDE,SPIN,AT,SHAPE,HOLD,BUMP}
 # slip at the peak, and how sharply it builds (2 is the softest). Then the
 # grip of a locked tire at a crawl, with the weight of the car pressing it
 # into the ground, and the height in metres of bumps too small for the mesh.
-const DRY = [1.,.8,.82,.13,2.2,1.02,0.]
-const WET = [.8,.62,.64,.12,2.2,.84,0.]
-const GRAVEL = [.66,.35,.525,.27,3.4,.84,.006]
-const DIRT = [.69,.34,.545,.25,3.4,.88,.009]
-const GRASS = [.63,.35,.505,.25,3.2,.86,.014]
-const NEEDLES = [.6,.34,.475,.27,3.2,.82,.01]
-const MUD = [.56,.3,.46,.36,3.,.78,.009]
+const DRY = [1.12,.864,.886,.13,2.2,1.142,0.]
+const WET = [.896,.67,.691,.12,2.2,.941,0.]
+const GRAVEL = [.726,.35,.562,.27,3.4,.874,.006]
+const DIRT = [.759,.34,.583,.25,3.4,.915,.009]
+const GRASS = [.693,.35,.54,.25,3.2,.894,.014]
+const NEEDLES = [.71,.34,.508,.27,3.2,.853,.01]
+const MUD = [.66,.3,.492,.36,3.,.811,.009]
 # A Peninsula wagon wears winter tires.
-const SNOW = [.6,.22,.455,.3,3.2,.7,.006]
-const SLUSH = [.5,.2,.39,.32,3.,.6,.006]
+const SNOW = [.71,.22,.487,.3,3.2,.728,.006]
+const SLUSH = [.58,.2,.417,.32,3.,.624,.006]
 # Load on a tire of the parked car. Grip per newton fades a little above it.
 const LOAD = 2500.
 const SIDEWAYS = 1.15

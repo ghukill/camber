@@ -139,14 +139,15 @@ in the car before using these values as tuning targets.
 ## Physics pass
 
 The off-road driving felt wrong, and the player asked for a rework before
-anything else. Err on the side of too responsive. The driver modulates
-the throttle, never the game.
+anything else. Exaggerate everything a bit. The car should have more in it
+than you normally use and answer at once, so that holding back is what
+makes it feel real. The driver supplies the restraint, never the game.
 
 - [x] A flat test pad with one Corolla per surface, and a hill.
 - [x] Part-throttle torque. The key is the whole pedal and answers quickly.
 - [x] Tires with their own curve for every surface.
 - [x] Weight. Tires bite at a crawl and skim at speed, and the body settles.
-- [ ] Body. Anti-roll bars, weight transfer and suspension.
+- [x] Body. Lean, dive and squat, and a livelier car all round.
 - [ ] One specification file per car.
 
 `bin/run --headless --fixed-fps 24 --script tests/pad.gd` runs the pad.
@@ -168,11 +169,11 @@ is gone.
 
 | Six seconds from rest | 0.4, W held | Now, W held | Now, fluttered |
 | --- | ---: | ---: | ---: |
-| Gravel, 12% grade | 11 mph | 20 mph | 19 mph |
-| Snow, 12% grade | 7 mph | 14 mph | 19 mph |
-| Gravel, 18% grade | 4 mph | 10 mph | 13 mph |
-| Grass, 18% grade | 3 mph | 5 mph | 10 mph |
-| Snow, 18% grade | 1 mph | 6 mph | 13 mph |
+| Gravel, 12% grade | 11 mph | 21 mph | 22 mph |
+| Snow, 12% grade | 7 mph | 17 mph | 22 mph |
+| Gravel, 18% grade | 4 mph | 11 mph | 17 mph |
+| Grass, 18% grade | 3 mph | 7 mph | 14 mph |
+| Snow, 18% grade | 1 mph | 7 mph | 18 mph |
 
 Fluttered means W down for 0.2 s and up for 0.1 s, repeated without
 looking at the wheels.
@@ -187,32 +188,55 @@ Three things were behind it.
   builds. Half the bite is gone by 6 m/s. HOLD and SLIDE are the two ends.
 - **The car froze when it stopped.** The hold used to lock the body in the
   middle of its dive. The tires now stay planted while the body swings over
-  them. From 20 mph the nose dips 2.2 degrees, rocks back 0.3 and rests.
+  them. From 20 mph the nose dips 3.8 degrees, rocks back 0.5 and rests.
 - **Perfectly smooth ground.** BUMP adds clumps and stones up to about 2 cm
   that only the suspension feels. The visible mesh is unchanged.
 
 | Every brake on, 10 mph down a 30% grade | Before | Now |
 | --- | ---: | ---: |
-| Gravel | 12.2 m | 2.3 m |
-| Grass | 10.6 m | 2.2 m |
-| Snow | Did not stop in 6 s | 3.4 m |
+| Gravel | 12.2 m | 2.2 m |
+| Grass | 10.6 m | 2.1 m |
+| Snow | Did not stop in 6 s | 3.2 m |
 
 A quarter of the open grass and snow is steeper than 31%. On fourteen real
 slopes from 8% to 47%, the car stops from 10 mph within 4 m and holds.
 
 | Wheels locked at speed | Now, first second from 60 mph | Measured cars, whole stop from 40 km/h |
 | --- | ---: | ---: |
-| Gravel and dirt road | 0.43–0.45 g | 0.35 g |
-| Dry grass | 0.44 g | 0.36–0.38 g |
-| Snow | 0.30 g | 0.20–0.25 g |
+| Gravel and dirt road | 0.42 g | 0.35 g |
+| Dry grass | 0.43 g | 0.36–0.38 g |
+| Snow | 0.29 g | 0.20–0.25 g |
 
 The measured values are from [Cenek, Jamieson and McLarin](https://saferroadsconference.com/wp-content/uploads/2016/05/Peter-Cenek-Frictional-Characteristics-Roadside-Grass-Types.pdf),
 who also reproduce Noon’s 1994 table. Their cars did grip better at walking
 pace, 0.42 g against 0.36 g on long dry grass. Ours goes much further, up to
-about 0.86 g, because it feels right on these hills. The grip under power,
+about 0.9 g, because it feels right on these hills. The grip under power,
 the digging and the bumps are tuned for the drive too. Snow assumes winter
 tires. The model leaves out the lag as a tire builds side force and the
 self-centring torque.
+
+### Lively
+
+| Damp asphalt | Before this step | Now |
+| --- | ---: | ---: |
+| Time to answer the wheel at 30 mph | 0.34 s | 0.25 s |
+| Lean at full lock, 30 mph | 5.8 degrees | 8.6 degrees |
+| Nose dive from 30 mph | 2.2 degrees | 3.8 degrees |
+| Squat under full throttle | 1.0 degree | 1.7 degrees |
+| Cornering at full lock, 30 mph | 0.83 g | 0.91 g |
+| 0–60 mph | 12.1 s | 10.3 s |
+
+LEAN and DIVE in `scripts/drive.gd` soften the body’s roll and pitch
+without lowering the car. EAGER in `scripts/drivetrain.gd` is the extra
+engine torque. VACUUM is the drag of a closed throttle, so a lift bites,
+tips the nose and brings spinning wheels back sooner. In a slide the wheel
+turns further toward the slide, as far as the tail has come out. You still
+have to steer there. A 0.4 s pull on the handbrake at 30 mph swings the
+tail out about 20 degrees and can be caught. Hold it longer and the car
+goes around.
+
+More power was tried. At 1.25 the wheels ran to the limiter on loose
+ground and quick taps could not bring them back.
 
 ### Engine
 
@@ -220,8 +244,8 @@ Torque used to follow the pedal in a straight line. An engine at low revs
 nearly fills its cylinders through a small opening, so half throttle now
 gives most of what full throttle does. Shift assist holds each gear to
 5,200 rpm with your foot flat, and still changes up early when you lift.
-On damp asphalt, half throttle to 20 mph went from 7.7 s to 3.1 s.
-Full throttle to 60 mph takes 12.1 s, against a rough 10–12 s published
+On damp asphalt, half throttle to 20 mph went from 7.7 s to 2.6 s.
+Full throttle to 60 mph takes 10.3 s, against a rough 10–12 s published
 for a close relative of this engine.
 
 An automatic traction help was tried and removed. It held the snow climb

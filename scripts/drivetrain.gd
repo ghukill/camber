@@ -3,8 +3,11 @@ extends RefCounted
 # SI throughout. The two front wheels share equal differential torque.
 # Resolve the small rotating masses faster than the 120 Hz chassis.
 const RADIUS = .29
-const FLYWHEEL = .145
-const WHEEL = 1.12
+const FLYWHEEL = .115
+# A little more than the car in the driveway. Holding back is up to the driver.
+const EAGER = 1.14
+const VACUUM = 44.
+const WHEEL = .9
 const FINAL_DRIVE = 4.04
 const RAD_PER_RPM = TAU/60.
 const PLAY = .041
@@ -56,10 +59,14 @@ func breathing(gas,rpm):
 
 func motor(h,ratio,gas,engagement):
 	var rpm = engine/RAD_PER_RPM
-	var idle = clampf((905.-rpm)*.19,0.,76.)
-	var output = maxf(0.,118.-.0000042*pow(rpm-3900.,2))
-	var friction = 8.2+.00265*rpm
-	var combustion = (output+friction)*breathing(gas,rpm)*(1.-smoothstep(6320.,6690.,rpm))
+	var idle = clampf((905.-rpm)*.25,0.,76.)
+	var output = EAGER*maxf(0.,118.-.0000042*pow(rpm-3900.,2))
+	var friction = 10.4+.0035*rpm
+	# A closed throttle makes the engine pull against its own vacuum. Lifting
+	# drags the revs down and tips the car onto its nose.
+	var filled = breathing(gas,rpm)
+	friction += VACUUM*(1.-minf(filled,1.))*smoothstep(1300.,4200.,rpm)
+	var combustion = (output+friction)*filled*(1.-smoothstep(6320.,6690.,rpm))
 	engine += (idle+combustion-friction)*h/FLYWHEEL
 	if ratio==0. or engagement<=0.:
 		clutch_nm = 0.
@@ -75,14 +82,14 @@ func motor(h,ratio,gas,engagement):
 	var transfer = EFFICIENCY if contact_speed>=0. else 1./EFFICIENCY
 	var inverse = 1./FLYWHEEL+transfer*ratio*ratio/(2.*WHEEL)
 	var assist = smoothstep(865.,1060.+gas*425.,rpm) if mismatch>0. else 1.
-	var limit = 174.*engagement*assist
+	var limit = 215.*engagement*assist
 	clutch_nm = clampf(contact_speed/(h*inverse),-limit,limit)
 	engine -= clutch_nm*h/FLYWHEEL
 	return .5*ratio*clutch_nm*transfer
 
 func step(car,dt,brake):
 	var ratio = car.ratio(car.gear)*signf(car.gear)*FINAL_DRIVE
-	var duration = .33 if car.automatic else .12
+	var duration = .26 if car.automatic else .12
 	var engagement = (1.-clutch_input)*(1.-smoothstep(0.,duration,car.shift_time))
 	# Depress the assisted clutch during a hard stop before the flywheel
 	# can drag a locked tire. A light pedal retains engine braking.
@@ -121,7 +128,7 @@ func step(car,dt,brake):
 			if not hold:
 				var reaction = (force.x+resistance[i])*RADIUS
 				omega[i] += h*((axle if i<2 else 0.)-reaction)/WHEEL
-				var brake_nm = brake*(843. if i<2 else 497.)
+				var brake_nm = brake*(1010. if i<2 else 590.)
 				omega[i] = move_toward(omega[i],0.,brake_nm*h/WHEEL)
 				car.wheel_angles[i] = fmod(car.wheel_angles[i]+omega[i]*h,TAU)
 			slip[i] = omega[i]*RADIUS-speed

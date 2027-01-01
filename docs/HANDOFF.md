@@ -30,9 +30,10 @@ the extra power, the faster steering and the camera movement. Treat that
 feel as the baseline and refine it in small steps. The Corolla’s numbers
 have since moved to `scripts/cars/corolla.gd` without changing the drive.
 
-There is one world now, the one that was called Ground. The original mile,
+The fictional world is the one that was called Ground. The original mile,
 its scenery and its checks are at tag `v0.1`. The keys that
-jumped between places are gone. A location picker may come later. `visit()`
+jumped between places are gone. The [drive picker](milestones/07_COUNTY_LINE.md#the-drive-picker)
+chooses between that world, now called the sandbox, and real roads. `visit()`
 in `scripts/mile.gd` can park the car anywhere on a route.
 
 The first [0.5 Warm Idle](milestones/05_WARM_IDLE.md#quiet-reference) sound
@@ -60,6 +61,13 @@ photos, hubcaps off. They asked for its real three-speed automatic, the first
 in the game. They haven’t driven or heard it yet. Ask whether the rainbow
 sparkles in the glass are as faint as they remember, and for a photo of the
 dash. The Eagle and Camry were automatics too and could use the same gearbox.
+
+On December 31, 2026 the player asked for long stretches of the real 101 and
+for weather and times of day. The plan is [County Line](milestones/07_COUNTY_LINE.md).
+The first two miles of Lake Crescent are playable. They drove it, liked it, and
+asked for cruise control, lane keeping and the drive picker. All three are in
+and not driven yet. They are less sure about slowing for bends. Ask about it.
+See [Cruise and the lane](milestones/07_COUNTY_LINE.md#cruise-and-the-lane).
 
 ## First drive in a fresh session
 
@@ -375,6 +383,14 @@ bin/run --headless --fixed-fps 24 --script tests/spec.gd
 bin/run --headless --fixed-fps 60 --script tests/key.gd
 bin/run --headless --fixed-fps 60 --script tests/postcards.gd
 bin/run --headless --script tests/idle.gd
+bin/run --headless --fixed-fps 60 --script tests/lake.gd -- ground
+bin/run --headless --fixed-fps 60 --script tests/lake.gd -- west
+bin/run --headless --fixed-fps 60 --script tests/lake.gd -- east
+bin/run --headless --fixed-fps 60 --script tests/lake.gd -- edges
+bin/run --headless --fixed-fps 60 --script tests/drives.gd
+bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- corolla rules
+bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- eagle lake 40 out
+bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- beretta sandbox 50 back
 ```
 
 The idle check listens in real time, so leave out `--fixed-fps`.

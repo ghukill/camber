@@ -304,7 +304,7 @@ func update(game,dt):
 	mix_loop("road",roll*(1.-.36*patch+gravel*.64-.66*grass-damp/total),(.58+minf(speed/45.,.95))*(1.-.18*patch-.25*grass),dt)
 	mix_loop("stones",gravel*minf(.43,speed*.051)*(1. if cabin else 1.5*tire_gain),.62+minf(.75,speed*.052),dt)
 	# The uphill tree line stays on the bank as the listener circles the car.
-	var station = -listener.z
+	var station = game.road.station(listener)
 	var grove = game.road.point(station,-9.,4.)
 	place(tracks.grove,grove,cabin)
 	var wind = (.07+.21*game.coast.canopy(station))*presence(listener.distance_to(grove),10.)

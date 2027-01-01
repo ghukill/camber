@@ -65,6 +65,10 @@ func poll(car,bus=Input):
 	if pressed(bus,id,"assist",JOY_BUTTON_Y): car.automatic = not car.automatic
 	if pressed(bus,id,"reverse",JOY_BUTTON_X): car.shift(1 if car.gear<0 else -1)
 	if pressed(bus,id,"neutral",JOY_BUTTON_B): car.shift(0)
+	if pressed(bus,id,"cruise",JOY_BUTTON_DPAD_UP): car.cruise.toggle(car)
+	if pressed(bus,id,"lane",JOY_BUTTON_DPAD_DOWN): car.cruise.keep_lane(car)
+	if pressed(bus,id,"slower",JOY_BUTTON_DPAD_LEFT): car.cruise.nudge(-1)
+	if pressed(bus,id,"faster",JOY_BUTTON_DPAD_RIGHT): car.cruise.nudge(1)
 	var selected = 0
 	for gear in [-1,1,2,3,4,5,6]:
 		if held(bus,id,"reverse_gate" if gear<0 else "gear"+str(gear)):

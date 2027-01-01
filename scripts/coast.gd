@@ -15,6 +15,15 @@ var reflection_env: Environment
 var ridges = ShaderMaterial.new()
 var mist = ShaderMaterial.new()
 var woods = RandomNumberGenerator.new()
+var mist_spots = [116,203,267,538,580]
+# Share of the trees to show, from the Forest slider.
+var forest = 100./140.
+
+# How far there is anything to see.
+var sight = 1250.
+
+# A place that loads as you go does it here.
+func follow(_p): pass
 
 func build_environment(track):
 	road = track
@@ -54,7 +63,7 @@ func build_environment(track):
 	ridges.set_shader_parameter("grain",texture)
 	mist.shader = preload("res://shaders/mist.gdshader")
 	mist.set_shader_parameter("grain",texture)
-	for s in [116,203,267,538,580]:
+	for s in mist_spots:
 		var volume = FogVolume.new()
 		volume.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
 		volume.size = Vector3(40,rng.randf_range(4.2,9.8),rng.randf_range(61,103))

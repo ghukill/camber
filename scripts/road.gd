@@ -10,6 +10,9 @@ const PULLOFF = 348.
 const START = -210
 const END = 610
 const STEP = .5
+# Where a drive starts, and the middle of a lane for other cars.
+var home = 56.
+var lane = 1.83
 var profiles := PackedVector4Array()
 var patches := PackedVector2Array()
 
@@ -65,6 +68,9 @@ func frame(s):
 func turnout(s):
 	return 1.0 - smoothstep(22,55,absf(s-PULLOFF))
 
+func station(p):
+	return -p.z
+
 func offset(p):
 	var row = profile(-p.z)
 	return (p.x-row.x)/row.z
@@ -82,6 +88,12 @@ func elevation(s,t,row,repair):
 	var surface = seam*(1.-rough)
 	var ditch = .23*clampf((-t-4.55)/.65,0.,1.)*(1.-smoothstep(5.2,6.7,-t))
 	return row.y+bank+crown+surface-ditch+rough*(.011*sin(s*3.4)+.013*cos(t*4.5+s*2.4))
+
+# Send oncoming cars round again when they reach the end. Way is which way
+# along the road they drive.
+func next_traffic(at,_s,way=-1):
+	if way>0: return terrain.START_PAVING if at>terrain.END_PAVING else at
+	return terrain.END_PAVING if at<terrain.START_PAVING else at
 
 func height(p):
 	return terrain.sample(p).height

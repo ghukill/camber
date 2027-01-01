@@ -3,6 +3,9 @@ extends Node3D
 var road = preload("res://scripts/road.gd").new()
 const Meadow = preload("res://scripts/meadow.gd")
 const Ground = preload("res://scripts/ground.gd")
+# Real roads, by the name that goes on the command line.
+const STRETCHES = {"lake":"lake_crescent"}
+var stretch = ""
 var coast
 var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
@@ -27,6 +30,8 @@ var passing_s = -100.0
 var passing = false
 var last_turnout = -300.0
 var traffic = 245.0
+# Which way along the road the other car drives.
+var traffic_way = -1
 var headlights = true
 var high_beam = false
 var heat = 2
@@ -38,6 +43,12 @@ var backup = SpotLight3D.new()
 var sag = 1.
 var map
 var postcards
+var drives
+# Start with the cards and the map. Checks and review scripts drive right away.
+var ask_first = not Engine.get_main_loop().get_script()
+# False until there is a world to drive in.
+var arrived = false
+var layer = CanvasLayer.new()
 var sound
 var board = preload("res://scripts/sound_board.gd").new("" if Engine.get_main_loop().get_script() else "user://engine-sound.cfg")
 var elapsed = 0.0
@@ -69,6 +80,8 @@ func render_scale():
 func _ready():
 	get_window().size_changed.connect(render_scale)
 	add_child(car)
+	car.add_child(backup)
+	car.cruise.said.connect(mood.notify_driver)
 	for spec in garage:
 		var shape = load(spec.body).new()
 		car.add_child(shape)
@@ -81,6 +94,8 @@ func _ready():
 		if "--"+garage[i].name.to_lower() in OS.get_cmdline_user_args():
 			chosen = i
 			named = true
+	for name in STRETCHES:
+		if "--"+name in OS.get_cmdline_user_args(): stretch = STRETCHES[name]
 	body = bodies[chosen]
 	add_child(other)
 	other.build(null,"beb398",garage[0])
@@ -90,7 +105,6 @@ func _ready():
 	add_child(camera)
 	camera.current = true
 	camera.near = .045
-	camera.far = 1250
 	mirror.size = Vector2i(432,104)
 	mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(mirror)
@@ -98,7 +112,6 @@ func _ready():
 	rear.fov = 19
 	rear.far = 270
 	rear.current = true
-	var layer = CanvasLayer.new()
 	add_child(layer)
 	for spec in garage:
 		var panel = load(spec.dash).new()
@@ -111,27 +124,70 @@ func _ready():
 	scrub = preload("res://scripts/scrub.gd").new()
 	add_child(scrub)
 	car.seam_crossed.connect(sound.hit_seam)
-	load_drive()
-	map = preload("res://scripts/map.gd").new()
-	layer.add_child(map)
-	map.setup(self)
+	# Start with the cards out, then the map. The world is only built once you
+	# pick a drive.
+	var picking = not named and ask_first
+	if not picking: load_drive()
 	postcards = preload("res://scripts/postcards.gd").new()
 	layer.add_child(postcards)
 	postcards.setup(self)
+	drives = preload("res://scripts/drives.gd").new()
+	layer.add_child(drives)
+	drives.setup(self)
 	add_child(free_camera)
 	free_camera.setup(self)
-	# Start with the cards out. Checks and review scripts drive right away.
-	if not named and not Engine.get_main_loop().get_script():
-		for i in 4: await get_tree().process_frame
-		postcards.open()
+	if picking: postcards.open()
+
+# A car is picked and there is nowhere to drive it yet.
+func set_off():
+	if stretch: travel(stretch,1)
+	else: drives.open()
+
+# Go to another road, or back to the start of this one. Only one world is
+# ever loaded.
+func travel(where,way):
+	if arrived and where!=stretch: leave_drive()
+	stretch = where
+	car.way = way
+	if not arrived: load_drive()
+	else:
+		look.reset()
+		car.restart()
+		if coast.ferry: coast.ferry.travel = 0.
+	begin_trip()
+
+func begin_trip():
+	passing = false
+	passing_s = -100.
+	last_turnout = -300.
+	traffic_way = -car.way
+	traffic = road.home+(400. if stretch else 189.)
+	if car.way<0: traffic = road.terrain.END_PAVING-(400. if stretch else 213.)
+
+func leave_drive():
+	arrived = false
+	for beam in coast.lamps: beam.free()
+	# Out of the tree first. They wait there for their work on other threads.
+	for old in [map,coast]:
+		old.get_parent().remove_child(old)
+		old.free()
+	car.contacts.fill(null)
+	road = load("res://scripts/road.gd").new()
 
 func load_drive():
 	render_scale()
 	look.reset()
-	road.terrain = Ground.new(road)
-	coast = Meadow.new()
+	if stretch:
+		road = load("res://scripts/highway/route.gd").new(load("res://scripts/highway/pack.gd").new(stretch))
+		road.terrain = load("res://scripts/highway/land.gd").new(road)
+		coast = load("res://scripts/highway/shore.gd").new()
+		begin_trip()
+	else:
+		road.terrain = Ground.new(road)
+		coast = Meadow.new()
 	add_child(coast)
 	coast.build(road)
+	camera.far = coast.sight
 	rear.environment = coast.env.duplicate()
 	coast.reflection_env = rear.environment
 	rear.environment.volumetric_fog_enabled = false
@@ -153,11 +209,17 @@ func load_drive():
 	backup.spot_attenuation = 1.4
 	backup.light_energy = 2.4
 	backup.light_color = Color("fff6e8")
-	car.add_child(backup)
 	take(chosen)
 	car.transform = car.pending_pose
-	sound.rehearse(garage.map(func(spec): return spec.voice))
+	if stretch: coast.fill(car.position)
+	if sound.rehearsal<0: sound.rehearse(garage.map(func(spec): return spec.voice))
 	mood.apply(coast)
+	map = load("res://scripts/highway/chart.gd" if stretch else "res://scripts/map.gd").new()
+	layer.add_child(map)
+	# Under the cards and the drive map, if they are out.
+	if postcards: layer.move_child(map,postcards.get_index())
+	map.setup(self)
+	arrived = true
 
 # Get into a car. Everything that belongs to it comes along.
 func take(which):
@@ -240,6 +302,12 @@ func _input(event):
 			board.opened = false
 			help = false
 			postcards.open()
+		KEY_0:
+			map.visible = false
+			mood.opened = false
+			board.opened = false
+			help = false
+			drives.open()
 		KEY_Y:
 			if car.lock_center(): mood.notify_driver("Center diff   /   "+("Lock" if car.unit.asked else "Open"))
 			elif not car.spec.four_wheel: mood.notify_driver("Front-wheel drive only")
@@ -279,25 +347,27 @@ func _input(event):
 		KEY_E,KEY_Q:
 			car.automatic = false
 			car.shift(car.gear+(1 if event.keycode==KEY_E else -1))
+		KEY_O: car.cruise.toggle(car)
+		KEY_U: car.cruise.keep_lane(car)
+		KEY_MINUS: car.cruise.nudge(-1)
+		KEY_EQUAL: car.cruise.nudge(1)
 		KEY_N: car.shift(0)
 		KEY_R: car.shift(1 if car.gear < 0 else -1)
 		KEY_P: car.toggle_parking_brake()
 		KEY_HOME,KEY_ENTER:
 			look.reset()
 			car.restart()
-			passing = false
-			last_turnout = -300.
-			traffic = 245.0
-			coast.ferry.travel = 0.
+			begin_trip()
+			if coast.ferry: coast.ferry.travel = 0.
 		KEY_BACKSPACE:
 			look.reset()
 			car.recover()
 
 func _process(dt):
 	elapsed += dt
-	coast.ferry.update_route(dt)
+	if coast.ferry: coast.ferry.update_route(dt)
 	dash.queue_redraw()
-	traffic -= dt*15.8
+	traffic += traffic_way*dt*15.8
 	glance = int(Input.is_key_pressed(KEY_X))-int(Input.is_key_pressed(KEY_Z))
 	if not glance: glance = look.glance
 	for beam in coast.lamps:
@@ -310,7 +380,7 @@ func _process(dt):
 		finish.set_shader_parameter("aim",-car.basis.z)
 		finish.set_shader_parameter("reach",102. if high_beam else 59.)
 		finish.set_shader_parameter("intensity",mood.values[3]*.01 if headlights else 0.)
-	var s = -car.position.z
+	var s = road.station(car.position)
 	# Let eyes settle in the shade over a few seconds. The cabin instruments
 	# stay at constant brightness, independent of outdoor exposure.
 	var cover = road.terrain.sample(car.position).cover
@@ -319,18 +389,17 @@ func _process(dt):
 	road.terrain.tracks.flush()
 	coast.stems.set_shader_parameter("car",car.position)
 	coast.stems.set_shader_parameter("aim",-car.basis.z)
-	if not passing and road.offset(car.position)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90 and s<455.:
+	if not passing and road.offset(car.position)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90 and s<road.terrain.END_PAVING-25.:
 		passing = true
 		last_turnout = s
-		passing_s = maxf(-85.,s-104)
+		passing_s = maxf(road.terrain.START_PAVING+3.,s-104)
 	if passing:
 		passing_s += dt*16.8
 		passing = passing_s < s+140 and passing_s > s-180
-		passer.transform = Transform3D(road.frame(passing_s),road.point(passing_s,1.83,.51))
-	if passing_s>480.: passing = false
+		passer.transform = Transform3D(road.frame(passing_s),road.point(passing_s,road.lane,.51))
+	if passing_s>road.terrain.END_PAVING: passing = false
 	passer.visible = passing
-	if traffic < -88.: traffic = 480.
-	other.transform = Transform3D(road.frame(traffic).rotated(Vector3.UP,PI),road.point(traffic,-1.83,.51))
+	meet(s)
 	coast.surf.set_shader_parameter("car",car.position)
 	coast.surf.set_shader_parameter("aim",-car.basis.z)
 	var nearest = other
@@ -347,6 +416,7 @@ func _process(dt):
 		coast.surf.set_shader_parameter("lamp_power",mood.values[3]*.01*sag)
 		for beam in coast.lamps: beam.light_energy = 9.*mood.values[3]*.01*sag
 	coast.surf.set_shader_parameter("backing",backup.visible)
+	coast.follow(car.position)
 	body.visible = mode != 0
 	body.animate()
 	for light in body.fronts: light.material_override = body.mat("ffe2ae",4.0 if headlights else 0.0)
@@ -398,6 +468,20 @@ func _process(dt):
 		camera.position.y = maxf(camera.position.y,road.height(camera.position)+.11)
 	sound.update(self,dt)
 	scrub.update(self,dt)
+
+# The other car comes toward you, whichever way you are headed. It only turns
+# around at the end of its run, and never right in front of you.
+func meet(s):
+	var next = road.next_traffic(traffic,s,traffic_way)
+	if next!=traffic:
+		var toward = -1 if (-car.basis.z).dot(road.direction(s))>=0. else 1
+		if toward!=traffic_way: next = road.next_traffic(toward*1e6,s,toward)
+		if absf(next-s)>=160.:
+			traffic_way = toward
+			traffic = next
+	other.visible = traffic>=road.terrain.START_PAVING-5. and traffic<=road.terrain.END_PAVING+5.
+	var facing = road.frame(traffic)
+	other.transform = Transform3D(facing.rotated(Vector3.UP,PI) if traffic_way<0 else facing,road.point(traffic,traffic_way*road.lane,.51))
 
 func metres():
 	return car.trip_metres

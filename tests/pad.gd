@@ -34,7 +34,9 @@ class Pad:
 
 class Track:
 	const RESURFACED = []
+	var home = 56.
 	var terrain = Pad.new()
+	func station(p): return -p.z
 	func offset(_p): return 0.
 	func height(_p): return 0.
 	func frame(_s): return Basis.IDENTITY

@@ -10,6 +10,7 @@ var spec = preload("res://scripts/cars/corolla.gd").new()
 var burden = 1.
 var road
 var controls = preload("res://scripts/analog.gd").new()
+var cruise = preload("res://scripts/cruise.gd").new()
 var telemetry = preload("res://scripts/telemetry.gd").new()
 var unit = preload("res://scripts/drivetrain.gd").new()
 var force_points = [null,null,null,null]
@@ -21,6 +22,8 @@ var wheel_grass = [0.,0.,0.,0.]
 var wheel_load = [0.,0.,0.,0.]
 var contacts = [null,null,null,null]
 var trip_metres = 0.
+# Which way along the road a trip begins.
+var way = 1
 var shell: CollisionShape3D
 var wheel_patch = [0.,0.,0.,0.]
 var previous_station = [0.,0.,0.,0.]
@@ -78,7 +81,10 @@ func restart():
 	trip_metres = 0.
 	contacts.fill(null)
 	wheel_grass.fill(0.)
-	reset(56.)
+	if way>0: reset(road.home)
+	else:
+		reset(road.terrain.END_PAVING-24.,-1.85)
+		pending_pose.basis = pending_pose.basis*Basis(Vector3.UP,PI)
 
 # Put the car back on the road. If the engine was off, it stays off.
 func recover():
@@ -93,7 +99,7 @@ func hush():
 	rpm = 0.
 
 func settle_on_road():
-	var station = -position.z
+	var station = road.station(position)
 	var route = road.terrain.nearest(position,road.offset(position))
 	if route:
 		var fork = route[0]
@@ -111,6 +117,7 @@ func reset(s,lane=1.85):
 	place(Transform3D(road.frame(s),road.point(s,lane,0.51)))
 
 func place(pose):
+	cruise.off()
 	unit.reset()
 	pending_pose = pose
 	road.terrain.tracks.last.fill(null)
@@ -253,7 +260,6 @@ func _physics_process(dt):
 	if pending_pose != null: return
 	var forward = -basis.z
 	speed = linear_velocity.dot(forward)
-	var s = -position.z
 	var side = road.offset(position)
 	trip_metres += absf(speed)*dt
 	apply_central_force(road.terrain.edge_force(position,linear_velocity)*burden)
@@ -279,6 +285,10 @@ func _physics_process(dt):
 		brake = maxf(brake,controls.brake)
 		if not turn: turn = controls.steering
 		unit.clutch_input = controls.clutch
+	if cruise.on:
+		var pedals = cruise.drive(self,gas,brake,turn,dt)
+		gas = pedals.x
+		brake = pedals.y
 	# Feather the clutch in first or reverse. Never add power on release.
 	if abs(gear)==1 and (test_creep if test_driver else Input.is_key_pressed(KEY_SHIFT)):
 		gas *= clampf(.34+.42*(1.45-speed*sign(gear)),0.,.66)
@@ -293,6 +303,7 @@ func _physics_process(dt):
 	# The driver still has to steer there.
 	var slide = atan2(linear_velocity.dot(basis.x),maxf(3.,absf(speed)))
 	if speed>3. and turn*slide>0.: limit = minf(spec.lock,limit+absf(slide))
+	if cruise.steering: turn = clampf(cruise.angle/limit,-1.,1.)
 	effort = maxf(throttle,effort-dt*.8)
 	steer = move_toward(steer,turn*limit,dt*limit*(spec.steer_in if turn else spec.steer_back+spec.steer_back_fast*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)

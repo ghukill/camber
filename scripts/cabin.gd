@@ -203,9 +203,9 @@ func _draw():
 		label(94,515,"U   Save     O   Recall     ,   Close",17)
 		label(94,556,game.mood.message if Time.get_ticks_msec()<game.mood.message_until else "Each car has its own save slot.",16,Color("d9cabe"))
 	elif game.help:
-		panel(99,92,578,702,"101018f5",21)
+		panel(99,92,578,740,"101018f5",21)
 		label(132,147,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","C   /   1–7    Cameras     ·     8    Change cars","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  4WD or diff lock   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","O   /   U        Cruise   /   keep the lane     ·     −   =    Speed","C   /   1–7    Cameras     ·     8    Cars     ·     0    Drives","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  4WD or diff lock   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
 		for i in rows.size(): label(132,195+i*37,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
@@ -216,7 +216,7 @@ func _draw():
 	elif car.parked and game.mode==0 and not game.glance:
 		panel(103,78,655 if car.unit.running else 560,86,"0c0b12d9",12)
 		label(126,113,"CAMBER     /     OLYMPIC PENINSULA",19)
-		label(126,144,("W   Drive   ·   K   Engine off   ·   8   Change cars   ·   M   Map   ·   H   Controls" if car.unit.running else "K   Hold to start   ·   8   Change cars   ·   M   Map   ·   H   Controls"),17,Color("f9e7cf"))
+		label(126,144,("W   Drive   ·   K   Engine off   ·   8   Cars   ·   0   Drives   ·   M   Map   ·   H   Controls" if car.unit.running else "K   Hold to start   ·   8   Cars   ·   0   Drives   ·   M   Map   ·   H   Controls"),17,Color("f9e7cf"))
 	elif game.mode!=0:
 		var drive = "" if not car.spec.four_wheel else ("    /    4WD" if car.unit.four else "    /    2WD")
 		if car.spec.center_lock: drive = "    /    LOCK" if car.unit.joined else "    /    AWD"
@@ -226,8 +226,20 @@ func _draw():
 		if car.unit.box: shown = car.unit.box.lever(car)
 		label(72,846,"%02d mph    /    %s %s    /    %.2f mi%s"%[abs(car.speed)*2.23694,"GEAR" if car.unit.box else ("AUTO" if car.automatic else "MAN"),shown,game.metres()/1609.344,drive],19)
 
+	if car.cruise.on and not (game.help or game.mood.opened or game.board.opened): cruise_lamp()
 	if game.inspect_ground and not game.help and not game.mood.opened:
 		ground_panel()
+
+# Green while it holds the speed. The lane half dims while you steer.
+func cruise_lamp():
+	var set_to = car.cruise
+	var x = 103 if game.mode==0 else 52
+	var y = 78 if game.mode==0 else 764
+	if game.mode==0 and Time.get_ticks_msec()<game.mood.message_until: y = 142
+	var green = Color("9fe6a0")
+	panel(x,y,262 if set_to.lane else 168,40,"0c0b12d9",10)
+	label(x+18,y+27,"CRUISE  %d"%set_to.mph(),18,green)
+	if set_to.lane: label(x+168,y+27,"LANE",18,green if set_to.steering else Color(green,.35))
 
 func ground_panel():
 	var u = car.unit

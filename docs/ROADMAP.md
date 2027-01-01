@@ -28,16 +28,17 @@ back one more detail and leave some room for the player’s own memories.
 | [0.4 • Contact Patch](milestones/04_CONTACT_PATCH.md) | Playable | There was a dip just after the bend. The car took a moment to settle, and I knew exactly when to give it gas again. |
 | [0.5 • Warm Idle](milestones/05_WARM_IDLE.md) | In progress | I remember turning the key off. For the first time I could hear the water dripping from the branches onto the roof. |
 | [0.6 • Driver’s Seat](milestones/06_DRIVERS_SEAT.md) | Planned | I can see the place on the steering wheel where the grain had worn smooth. My left thumb settled into it without looking. |
-| [0.7 • County Line](milestones/07_COUNTY_LINE.md) | Planned | I know where we were. I’d know that cut in the rock even if the sign was gone. |
+| [0.7 • County Line](milestones/07_COUNTY_LINE.md) | Next | I know where we were. I’d know that cut in the rock even if the sign was gone. |
 | [0.8 • Open Road](milestones/08_OPEN_ROAD.md) | Planned | What comes back last is the drive home. It was getting light. We took the long way. |
 
 ## How we work
 
-There is one world. Drive the same loop again after each change,
+There are two places to drive today, the sandbox and two miles of Lake Crescent. The real [Highway 101 loop](milestones/07_COUNTY_LINE.md)
+comes next to it, a stretch at a time. Drive the same loop again after each change,
 check the same views and keep the details that make us want to stay.
 Follow the [art direction](DIRECTION.md). Each numbered note holds
 the work list and a drive to judge it by. Keep smaller passes in the
-same chapter. Build Backroads on fictional ground. Real roads are an
-option for County Line.
+same chapter. Backroads stays on fictional ground. County Line uses real
+roads.
 
 **Low Beam** stays in reserve as a possible title for an extension.

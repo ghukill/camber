@@ -70,8 +70,10 @@ func open():
 func close():
 	visible = false
 	get_tree().paused = false
+	if not game.arrived: game.set_off()
 
 func pick():
+	if not game.arrived: game.chosen = selected
 	close()
 	if selected!=game.chosen: game.swap(selected)
 
@@ -156,4 +158,4 @@ func _draw():
 	words(66,"CAMBER     /     PICK A CAR",19,amber)
 	words(772,spec.title,32,Color("f9e7cf",ready))
 	words(808,facts(spec),18,Color("d9cabe",ready))
-	words(858,"A   /   D   Look through       ·       W   "+("Stay in this one" if selected==game.chosen and game.metres()>1. else "Drive this one")+"       ·       Esc   Put them away",17,amber)
+	words(858,"A   /   D   Look through       ·       W   "+("Take this one" if not game.arrived else ("Stay in this one" if selected==game.chosen and game.metres()>1. else "Drive this one"))+("       ·       Esc   Put them away" if game.arrived else ""),17,amber)

@@ -43,9 +43,12 @@ func notify_driver(text):
 	message = text
 	message_until = Time.get_ticks_msec()+2200
 
-func cycle(coast):
-	look = (look+1)%LOOKS.size()
+func choose(which):
+	look = which
 	values = session[look]
+
+func cycle(coast):
+	choose((look+1)%LOOKS.size())
 	apply(coast)
 	notify_driver(LOOKS[look])
 
@@ -96,6 +99,7 @@ func apply(coast):
 	for light in coast.lamps:
 		light.light_energy = 9*lamps
 		light.light_color = Color("fff2da").lerp(Color("ffb16f"),(warmth-.55)/.9)
+	coast.forest = values[5]/140.
 	for trees in coast.stands:
 		trees.visible_instance_count = roundi(trees.instance_count*values[5]/140.)
 	coast.sync_trunks()

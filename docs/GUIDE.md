@@ -7,6 +7,22 @@
 particular car, use `bin/run -- --corolla`, `-- --eagle`,
 `-- --camry` or `-- --beretta`.
 
+A named car starts in the sandbox. `bin/run -- --lake` goes to Lake Crescent
+once you pick a car, or right away with both, as in `-- --lake --eagle`.
+
+## Pick a drive
+
+After the car comes a map of the Olympic Peninsula. The stretches of Highway
+101 that are built are inked in red, and the rest of the loop is a pencil line.
+The sandbox, the made-up world, has its own corner.
+
+![The map, with Lake Crescent picked](drives.png)
+
+**A** and **D** change the place, **S** turns you around, **Tab** changes the
+sky and **W** goes. Everything can be clicked too. Camber remembers your last
+drive. Press **0** to bring the map out anywhere. Going somewhere else takes a
+few seconds and restarts the trip.
+
 ## Every key
 
 | Keys | Action |
@@ -22,7 +38,11 @@ particular car, use `bin/run -- --corolla`, `-- --eagle`,
 | F / L / J | Cycle blower / toggle lights / switch low and high beams |
 | Z / X | Hold to look left / right in the cabin |
 | C | Cycle cameras |
+| O | Cruise control: hold this speed, or switch it off |
+| U | With cruise on, keep the lane, or stop |
+| − / = | Cruise one mph slower / faster |
 | 8 | Pick a car from the postcards. It’s parked in place and keeps the trip |
+| 0 | Pick a drive from the map |
 | Y | In the Eagle, switch between 2WD and 4WD while stopped. In the Camry, lock or open the center differential |
 | Right drag | Orbit in exterior views, or glance left or right in the cabin |
 | Scroll outside | Move closer or farther away |
@@ -131,6 +151,24 @@ spot, facing the same way. **Esc** puts them away.
 ![The Eagle in the same spot](eagle.png)
 
 ![The Beretta, hubcaps off](beretta.png)
+
+## Cruise and lane keeping
+
+Get above 10 mph and press **O** to hold that speed. The gas still works, and
+the car settles back when you let go. The brake, the handbrake, neutral and the
+key all switch it off. It only works the gas, so it can pick up speed downhill,
+and in too high a gear it sags on a climb.
+
+Then press **U** and it keeps the lane too. Steer whenever you like. The LANE
+lamp dims while you do, and it eases back once you let go. Leave the road and
+it gives up the lane. It slows for a bend only when it has to, and it stops
+before the pavement ends. It works on both highways. The Fork and the other
+back roads have no lane to keep.
+
+It steers through the same tires as you, so it can still run wide on ice.
+
+On a gamepad, the D-pad has cruise up, lane keeping down, and the speed left
+and right.
 
 ## Turn the key
 

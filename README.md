@@ -40,6 +40,13 @@ and press **F5**. It has mostly been played on a Mac.
 
 ![The Camry pulled over on the shoulder](docs/camry.png)
 
+## Pick a drive
+
+![A paper map of the Olympic Peninsula](docs/drives.png)
+
+Two miles of the real Highway 101 along Lake Crescent, or the sandbox, which is
+made up. The pencil line is the rest of the loop, still to come.
+
 ## Controls
 
 | Keys | |
@@ -53,7 +60,8 @@ and press **F5**. It has mostly been played on a Mac.
 | **Y** | 4WD or diff lock, in the cars that have it |
 | **C** | Change the camera. Right-drag to look around |
 | **M** | Map |
-| **8** | Change cars |
+| **O** | Cruise control. Then **U** keeps the lane, and **−** / **=** change the speed |
+| **8** / **0** | Change cars / pick another drive |
 | **Tab** | Change the light |
 | **Backspace** | Get back on the road |
 | **H** | Show every other key |
@@ -65,3 +73,6 @@ Arrow keys and gamepads work too.
 The [driver’s guide](docs/GUIDE.md) has places to go, every key and the
 picture settings. To work on the game, start with the
 [development handoff](docs/HANDOFF.md) and the [roadmap](docs/ROADMAP.md).
+
+Road and shoreline data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+More on the [baked roads](roads/README.md).

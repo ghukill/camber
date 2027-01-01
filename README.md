@@ -36,6 +36,7 @@ and press **F5**. It has mostly been played on a Mac.
 | **1988 Toyota Corolla** | White wagon, front-wheel drive, five-speed. Light and eager. |
 | **1983 AMC Eagle** | Cream over copper brown, with a lazy straight six. **Y** switches between two and four driven wheels. |
 | **1989 Toyota Camry LE All-Trac** | Black sedan with a moonroof. All-wheel drive all the time, and **Y** locks the center differential when it’s really slick. |
+| **1996 Chevrolet Beretta** | Hot plum coupe on bare steel wheels, with rainbow sparkles in the glass. A real three-speed automatic, so it creeps when you let off the brake. |
 
 ![The Camry pulled over on the shoulder](docs/camry.png)
 
@@ -46,7 +47,7 @@ and press **F5**. It has mostly been played on a Mac.
 | **W** / **S** | Gas / brake |
 | **A** / **D** | Steer |
 | **Space** | Handbrake |
-| **E** / **Q** | Shift up / down. **T** goes back to automatic shifting |
+| **E** / **Q** | Shift up / down. **T** goes back to automatic shifting, or to D |
 | **R** / **N** | Reverse / neutral |
 | **K** | Tap to switch the engine off, hold to start it |
 | **Y** | 4WD or diff lock, in the cars that have it |

@@ -104,7 +104,7 @@ func windshield():
 	var reflection = Vector2(482,556)
 	var amber = Color(1.,.56,.21,[.044,.074,.014][game.mood.look])
 	draw_arc(reflection,102,3.55,5.7,60,amber,2.4,true)
-	var angle = deg_to_rad(143.+254.*absf(car.rpm)/tach_top)
+	var angle = deg_to_rad(143.+254.*reflected())
 	draw_line(reflection,reflection+Vector2.from_angle(-angle)*77.,amber,3.,true)
 	var passing = game.other.position-game.camera.position
 	var d = passing.length()
@@ -117,6 +117,7 @@ func windshield():
 		line(center.x-136.,center.y+6.,center.x+136.,center.y-6.,Color(1.,.78,.53,flare*.44),1.4)
 	for i in 4:
 		draw_arc(Vector2(621,677),502+i*2.7,3.39,3.92,52,Color("ffdfc507"),.85,true)
+	sun_band()
 	var hood = car.spec.hood
 	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],hood[0])
 	line(268,613,740,602,hood[1],2)
@@ -134,12 +135,21 @@ func windshield():
 	panel(1008,63,472,144,"100f14",26)
 	panel(1019,74,450,120,"05060a",18)
 	draw_texture_rect(game.mirror.get_texture(),Rect2(1028,81,-432,104),false)
+	back_glass()
 	panel(1195,194,97,14,"1b1921",5)
 	for i in 27:
 		var p = Vector2(1034+(i*173)%419,86+(i*37)%93)
 		draw_circle(p,1+i%3,Color("ecdeca26"))
 	line(1335,181,1358,153,"ffeded4a",1)
 	line(1050,103,1084,88,"ebeefd35",1)
+
+# The needle that shows in the windshield, from 0 to 1. Usually the tach.
+func reflected(): return absf(car.rpm)/tach_top
+
+# Tinted glass along the top of the windshield, and whatever the mirror sees
+# of the back window, for a car that had something there.
+func sun_band(): pass
+func back_glass(): pass
 
 # Each car draws its own dash and steering wheel here.
 func instruments():
@@ -211,7 +221,10 @@ func _draw():
 		var drive = "" if not car.spec.four_wheel else ("    /    4WD" if car.unit.four else "    /    2WD")
 		if car.spec.center_lock: drive = "    /    LOCK" if car.unit.joined else "    /    AWD"
 		panel(52,812,435 if drive else 355,52,"0c0b12d9",10)
-		label(72,846,"%02d mph    /    %s %s    /    %.2f mi%s"%[abs(car.speed)*2.23694,"AUTO" if car.automatic else "MAN",str(car.gear) if car.gear>0 else ("R" if car.gear<0 else "N"),game.metres()/1609.344,drive],19)
+		var shown = str(car.gear) if car.gear>0 else ("R" if car.gear<0 else "N")
+		# A real automatic says where the lever is.
+		if car.unit.box: shown = car.unit.box.lever(car)
+		label(72,846,"%02d mph    /    %s %s    /    %.2f mi%s"%[abs(car.speed)*2.23694,"GEAR" if car.unit.box else ("AUTO" if car.automatic else "MAN"),shown,game.metres()/1609.344,drive],19)
 
 	if game.inspect_ground and not game.help and not game.mood.opened:
 		ground_panel()

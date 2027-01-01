@@ -106,6 +106,8 @@ var four_wheel = false
 # Full-time all-wheel drive can have a button that locks the center
 # differential. See camry.gd.
 var center_lock = false
+# A torque converter makes the car a real automatic. See beretta.gd.
+var converter = {}
 var ratios = [0.0,3.55,2.05,1.39,1.03,0.82]
 var reverse_ratio = 3.32
 var final_drive = 4.04

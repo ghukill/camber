@@ -53,7 +53,7 @@ func review():
 	var eagle = game.bodies[1]
 	var camry = game.bodies[2]
 	var asked = OS.get_cmdline_user_args()
-	check(game.car.spec.name==("Eagle" if "--eagle" in asked else ("Camry" if "--camry" in asked else "Corolla")),"Launch car")
+	check(game.car.spec.name==("Eagle" if "--eagle" in asked else ("Camry" if "--camry" in asked else ("Beretta" if "--beretta" in asked else "Corolla"))),"Launch car")
 	while game.chosen!=0: trade()
 	await frames()
 	check(not corolla.visible and not eagle.visible,"Cabin hides both exteriors")
@@ -110,7 +110,7 @@ func review():
 	tap(KEY_ENTER)
 	await frames()
 	check(game.chosen==1 and game.body==eagle,"Restart keeps the car")
-	for n in 3:
+	for n in 4:
 		# Once around the garage.
 		var lenses = game.body.backups
 		var dark = lenses.size()>=2 and not game.backup.visible and lenses.all(func(lens): return not lens.material_override.emission_enabled)
@@ -139,6 +139,29 @@ func review():
 	tap(KEY_Y)
 	for i in 4: await physics_frame
 	check(game.car.unit.joined,"Y locks the center differential")
+	trade()
+	await frames()
+	var box = game.car.unit.box
+	check(game.chosen==3 and game.dashes[3].visible and box and box.lever(game.car)=="P","Then the Beretta, in park")
+	game.car.test_gas = .4
+	game.car.test_brake = 0.
+	await frames(60)
+	check(box.lever(game.car)=="D" and game.car.speed>1.,"Gas takes it out of park and into D")
+	game.car.test_gas = 0.
+	tap(KEY_E)
+	check(box.lever(game.car)=="2","E holds second")
+	tap(KEY_T)
+	check(box.lever(game.car)=="D","And T goes back to D")
+	tap(KEY_2)
+	await frames()
+	var beretta = game.bodies[3]
+	check(beretta.visible and beretta.tails.size()==8 and beretta.fronts.size()==2 and beretta.backups.size()==2,"With all its lamps")
+	var asleep = beretta.tails[0].material_override.emission_energy_multiplier
+	game.car.test_brake = 1.
+	await frames(4)
+	check(asleep<.1 and beretta.tails[0].material_override.emission_energy_multiplier>2.,"Its smoked lamps light up for the brake")
+	game.car.test_brake = 0.
+	tap(KEY_1)
 	trade()
 	await frames()
 	check(game.car.spec.ratios.size()==6 and not game.car.unit.asked,"The Corolla is a five-speed, and the button stays behind")

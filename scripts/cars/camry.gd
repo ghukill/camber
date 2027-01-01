@@ -84,6 +84,7 @@ var flare_fade = 1.
 var driven = [0,1,2,3]
 var four_wheel = false
 var center_lock = true
+var converter = {}
 var ratios = [0.0,3.538,2.045,1.333,1.028,.82]
 var reverse_ratio = 3.583
 var final_drive = 4.2

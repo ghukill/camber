@@ -4,7 +4,8 @@
 
 `bin/run` opens a centered window that fits within 80% of the screen. Use
 `bin/run --maximized` for a larger view. To skip the postcards and start in a
-particular car, use `bin/run -- --corolla`, `-- --eagle` or `-- --camry`.
+particular car, use `bin/run -- --corolla`, `-- --eagle`,
+`-- --camry` or `-- --beretta`.
 
 ## Every key
 
@@ -118,10 +119,18 @@ spot, facing the same way. **Esc** puts them away.
   **Y** for DIFF LOCK. The lamp blinks until the front and rear shafts turn at
   nearly the same speed, so ease off the gas to let it in. With the lock on,
   the handbrake drags the front wheels too. [Camry notes](CAMRY.md)
+- **Beretta.** A raspberry 1996 Chevrolet Beretta coupe with a real three-speed
+  automatic. It waits in park until you give it gas. In D it creeps by itself,
+  so stay on the brake at a stop. Keep the gas down to make it kick down a
+  gear. **E** and **Q** hold a gear, **T** goes back to D and **P** at a stop is
+  park. Look for the sparkles along the top of the windshield.
+  [Beretta notes](BERETTA.md)
 
 ![The Corolla on the shoulder](corolla.png)
 
 ![The Eagle in the same spot](eagle.png)
+
+![The Beretta, hubcaps off](beretta.png)
 
 ## Turn the key
 

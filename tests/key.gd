@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Turn the key every way a person might, in both cars, then listen to what
+# Turn the key every way a person might, in three cars, then listen to what
 # the live engine makes of it.
 const Live = preload("res://scripts/engine.gd")
 var game
@@ -78,6 +78,14 @@ func review():
 	car.reset(148.,4.69)
 	var slow = await on_the_key("The Eagle")
 	check(slow>quick+.4,"The Eagle needs more coaxing")
+	# Two cars on, past the Camry, is the automatic.
+	game.swap(3)
+	await seconds(.5)
+	car.reset(148.,4.69)
+	await on_the_key("The Beretta")
+	check(car.unit.box.lever(car)=="P","And it waits in park")
+	game.swap(1)
+	await seconds(.5)
 	key(KEY_K)
 	key(KEY_K,false)
 	await seconds(2.)
@@ -142,7 +150,7 @@ func quiet():
 
 # Render the engine by itself and look at the numbers.
 func listen():
-	for title in ["corolla","eagle","camry"]:
+	for title in ["corolla","eagle","camry","beretta"]:
 		var voice = load("res://scripts/cars/%s_voice.gd" % title).LIVE
 		var live = Live.new()
 		live.tune(voice)

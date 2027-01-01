@@ -85,6 +85,7 @@ var flare_fade = .6
 var driven = [2,3]
 var four_wheel = true
 var center_lock = false
+var converter = {}
 var coupling = 95.
 var coupling_fade = 3.
 var ratios = [0.0,4.03,2.37,1.50,1.00,.86]

@@ -64,7 +64,7 @@ from secondary sources.
 - The lock changes little when every wheel has the same grip. With the front
   wheels in a slick ditch, the open center spins them and the locked one lets
   the back wheels push the car out. `tests/camry.gd` checks both.
-- The real automatic would need a torque converter, as the Eagle’s would.
+- Its real automatic could use `scripts/automatic.gd`, as the Beretta’s does.
 
 ## Sources
 

@@ -145,6 +145,8 @@ func place(pose):
 
 func can_rest(state):
 	if gear!=0 and throttle>0. and unit.running: return false
+	# An automatic in gear creeps until something holds it.
+	if unit.box and unit.box.creeping(self) and not braking and not rear_locked: return false
 	# The body may still be rocking on its springs after a stop.
 	if state.angular_velocity.length()>=.6: return false
 	var velocity = state.linear_velocity.length()
@@ -174,7 +176,7 @@ func can_rest(state):
 
 # Newtons that slow one rolling tire once the car is nearly stopped.
 func settling(i,pace):
-	if gear==0: return 0.
+	if gear==0 or (unit.box and unit.box.creeping(self)): return 0.
 	var bite = tire(i)[Tire.HOLD]/Tire.DRY[Tire.HOLD]
 	# Wait out a quick lift, so fluttering the gas costs nothing.
 	var lifted = (1.-smoothstep(0.,.12,throttle))*(1.-smoothstep(.55,.85,effort))
@@ -241,6 +243,7 @@ func lock_center():
 
 func shift(g):
 	if g < -1 or g >= spec.ratios.size() or g == gear: return
+	if unit.box and not unit.box.allows(g): return
 	# A new selection interrupts the clutch, even during a previous shift.
 	unit.shift()
 	gear = g
@@ -293,8 +296,14 @@ func _physics_process(dt):
 	effort = maxf(throttle,effort-dt*.8)
 	steer = move_toward(steer,turn*limit,dt*limit*(spec.steer_in if turn else spec.steer_back+spec.steer_back_fast*smoothstep(2.,18.,absf(speed))))
 	shift_time = max(0,shift_time-dt)
+	if unit.box:
+		unit.box.choose(self,dt)
+		# You put it in park to take the key out.
+		if not unit.running and not parked and absf(speed)<.1 and (braking or rear_locked or gear!=0):
+			parked = true
+			launch_hold = true
 	var coupled = speed*ratio(gear)*unit.revs*sign(gear)
-	if automatic and gear > 0 and shift_time <= 0:
+	if automatic and not unit.box and gear > 0 and shift_time <= 0:
 		if coupled > spec.shift_points[0]+spec.shift_points[1]*effort: shift(gear+1)
 		elif coupled < spec.shift_points[2] and gear > 1: shift(gear-1)
 	var drag = (spec.air_drag*speed*speed+spec.rolling_drag)*clampf(speed,-1.,1.)

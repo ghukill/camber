@@ -55,6 +55,12 @@ haven’t driven or heard it yet, and there is no photo of theirs to check the
 body against. They also corrected the Corolla to a five-speed. It lost the
 invented sixth gear and nothing else changed.
 
+The fourth car is a [1996 Chevrolet Beretta](BERETTA.md) from the player’s
+photos, hubcaps off. They asked for its real three-speed automatic, the first
+in the game. They haven’t driven or heard it yet. Ask whether the rainbow
+sparkles in the glass are as faint as they remember, and for a photo of the
+dash. The Eagle and Camry were automatics too and could use the same gearbox.
+
 ## First drive in a fresh session
 
 Run `bin/run` from the project root. The launcher finds Godot in
@@ -100,6 +106,11 @@ See [controls](GUIDE.md#every-key).
 - The Camry’s center is open until **Y** presses DIFF LOCK. `lock_center()`
   sets `asked`, and `slide_collar()` in `scripts/drivetrain.gd` sets `joined`
   once the two shafts nearly match. Only a car with `center_lock` has it.
+- `scripts/automatic.gd` is the torque converter and its gearbox. A car gets
+  one by filling in `converter` in its spec, as `beretta.gd` does. It has its
+  own shift program, so `clutch`, `bite` and `shift_points` don’t apply.
+- `sun_band()`, `back_glass()` and `reflected()` in `scripts/cabin.gd` are empty
+  or ordinary unless a dash overrides them. The Beretta’s does.
 - `burden` in `scripts/drive.gd` scales drag and thumps for heavier cars. It
   is 1 for the Corolla, whose drive is unchanged from `4b25fa8` until you
   touch the brake.
@@ -297,8 +308,8 @@ Use the [art direction](DIRECTION.md) and [roadmap](ROADMAP.md) as guides.
 
 ## Checks and player review
 
-All twenty-two [headless checks](#development) passed, including the parked
-idle, the key in all three cars, a car from its own numbers, the gentle
+All twenty-three [headless checks](#development) passed, including the parked
+idle, the key in all four cars, a car from its own numbers, the gentle
 slope hold, the gravel loop in both directions, the hollow and the full climb.
 In 0.3.5 the rendered wagon made the lake turn and returned under power. The
 three lighting studies were checked for glare and road visibility.
@@ -348,6 +359,7 @@ bin/run --headless --fixed-fps 60 --script tests/look_around.gd
 bin/run --headless --fixed-fps 60 --script tests/garage.gd
 bin/run --headless --fixed-fps 24 --script tests/eagle.gd
 bin/run --headless --fixed-fps 24 --script tests/camry.gd
+bin/run --headless --fixed-fps 24 --script tests/beretta.gd
 bin/run --headless --fixed-fps 24 --script tests/ride.gd
 bin/run --headless --fixed-fps 24 --script tests/crossing.gd
 bin/run --headless --fixed-fps 24 --script tests/ground.gd

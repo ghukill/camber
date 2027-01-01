@@ -25,7 +25,7 @@ static func facts(spec):
 	var gears = spec.ratios.size()-1
 	var wheels = "2WD / 4WD" if spec.four_wheel else ("Front-wheel drive" if spec.driven==[0,1] else ("Rear-wheel drive" if spec.driven==[2,3] else "All-wheel drive"))
 	var pounds = str(roundi(spec.mass*.220462)*10)
-	return "%s     ·     %s-speed     ·     %s,%s lb" % [wheels,COUNT.get(gears,str(gears)),pounds.left(-3),pounds.right(3)]
+	return "%s     ·     %s-speed%s     ·     %s,%s lb" % [wheels,COUNT.get(gears,str(gears))," automatic" if spec.converter else "",pounds.left(-3),pounds.right(3)]
 
 func setup(scene):
 	game = scene

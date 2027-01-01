@@ -69,7 +69,8 @@ brochure and full-line catalog. Everything else is marked.
   4WD, next to 10.3 s for our Corolla.
 - Six seconds of full gas up an 18% snow grade reaches about 30 mph in 4WD
   and single digits in 2WD. On a 45% mud bank all four wheels spin.
-- An automatic would need a torque converter. `tests/eagle.gd` checks the rest.
+- Its real automatic could use `scripts/automatic.gd`, as the Beretta’s does.
+  `tests/eagle.gd` checks the rest.
 
 ## Sources
 

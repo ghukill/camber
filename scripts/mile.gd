@@ -7,7 +7,7 @@ var coast
 var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
 # The cars you can drive, each with a body and a dash of its own.
-var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new(),preload("res://scripts/cars/camry.gd").new()]
+var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new(),preload("res://scripts/cars/camry.gd").new(),preload("res://scripts/cars/beretta.gd").new()]
 var bodies = []
 var dashes = []
 var chosen = 0

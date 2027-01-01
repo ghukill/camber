@@ -49,6 +49,8 @@ var heat = 1.
 var knock = 0.
 # The gas that reaches the engine, less during a shift.
 var pedal = 0.
+# The torque converter and its gearbox, on a car that has one.
+var box
 var luck = RandomNumberGenerator.new()
 # Bits in FL, FR, RL, RR order. A vehicle can pull one cable or two.
 var parking_mask = 0b1100
@@ -60,6 +62,10 @@ func setup(car_spec):
 	asked = false
 	joined = false
 	select(spec.four_wheel)
+	box = null
+	if spec.converter:
+		box = preload("res://scripts/automatic.gd").new()
+		box.setup(self)
 
 # Join or release the front axle of a car that has the choice.
 func select(all):
@@ -78,6 +84,7 @@ func reset():
 	knock = 0.
 	clutch_nm = 0.
 	lash = 0.
+	if box: box.reset()
 	for a in [omega,dug,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
 
 # Turn the key off. The flywheel carries on for a second.
@@ -143,6 +150,7 @@ func coast(h,ratio,engagement):
 
 # Pass torque through the clutch and the slack in the gears.
 func couple(h,ratio,gas,engagement,rpm):
+	if box: return box.couple(h)
 	if ratio==0. or engagement<=0.:
 		clutch_nm = 0.
 		return 0.
@@ -204,11 +212,13 @@ func step(car,dt,brake):
 	if cranking or (flare>0. and car.throttle<.05): engagement = 0.
 	var gas = car.throttle
 	# Soften the take-up in reverse and unload the flywheel during a shift.
+	# An automatic keeps the power on.
 	if ratio<0.: gas *= .72
-	if ratio!=0.:
+	if ratio!=0. and not box:
 		gas *= 1.-smoothstep(0.,duration,car.shift_time)
 	pedal = gas if running else 0.
 	for i in 4: dug[i] = Tire.wear(dug[i],rolling[i],omega[i]*radius,dt)
+	if box: box.select(car,ratio,dt)
 	var h = dt/STEPS
 	longitudinal.fill(0.)
 	lateral.fill(0.)

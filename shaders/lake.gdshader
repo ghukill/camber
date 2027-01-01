@@ -5,6 +5,7 @@ render_mode unshaded,cull_disabled,depth_draw_never;
 uniform int hour;
 uniform float brightness = 1.;
 uniform float warmth = 1.;
+uniform float overcast = 0.;
 uniform vec3 fog_tint;
 uniform float fog_density = .001;
 uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
@@ -32,6 +33,11 @@ vec3 sky_at(vec3 d){
 		moon=normalize(vec3(.55,.133,-1.)); glow=vec3(1.,.64,.27); gain=1.5;
 	}
 	float r=distance(d,moon);
+	if(overcast>0.){
+		vec3 lid=hour==1?vec3(.0065,.0095,.016):(hour==2?vec3(.15,.168,.192):vec3(.052,.071,.108));
+		base=mix(base,lid*(1.-.28*h),overcast);
+		gain*=1.-overcast;
+	}
 	return (base+glow*gain*(.16*exp(-r*9.)+1.3*exp(-r*r*900.)))*brightness;
 }
 void fragment(){
@@ -40,7 +46,7 @@ void fragment(){
 	float d=distance(pos,eye);
 	// Wind lanes, with fine ripple close by.
 	vec2 p=pos.xz;
-	float calm=texture(grain,p*.0016+vec2(.0006)*TIME).r;
+	float calm=texture(grain,p*.002+vec2(.0006)*TIME).r;
 	vec2 a=p*.061+vec2(.011,.019)*TIME;
 	vec2 b=p*.23-vec2(.024,.013)*TIME;
 	float e=.012;

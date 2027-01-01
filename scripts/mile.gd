@@ -4,8 +4,11 @@ var road = preload("res://scripts/road.gd").new()
 const Meadow = preload("res://scripts/meadow.gd")
 const Ground = preload("res://scripts/ground.gd")
 # Real roads, by the name that goes on the command line.
-const STRETCHES = {"lake":"lake_crescent"}
+const STRETCHES = {"lake":"olympic"}
 var stretch = ""
+# Where on it to begin, in metres, or less than 0 for the near end. The
+# second is for setting off the other way.
+var begin_at = [-1.,-1.]
 var coast
 var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
@@ -21,6 +24,7 @@ var head = preload("res://scripts/head.gd").new()
 var scrub
 var free_camera = preload("res://scripts/free_camera.gd").new()
 var look = preload("res://scripts/look_around.gd").new()
+var weather = preload("res://scripts/weather.gd").new()
 var mode = 0:
 	set(value):
 		look.reset()
@@ -95,7 +99,9 @@ func _ready():
 			chosen = i
 			named = true
 	for name in STRETCHES:
-		if "--"+name in OS.get_cmdline_user_args(): stretch = STRETCHES[name]
+		if "--"+name in OS.get_cmdline_user_args():
+			stretch = STRETCHES[name]
+			begin_at = [103928.,-1.]
 	body = bodies[chosen]
 	add_child(other)
 	other.build(null,"beb398",garage[0])
@@ -123,6 +129,8 @@ func _ready():
 	add_child(sound)
 	scrub = preload("res://scripts/scrub.gd").new()
 	add_child(scrub)
+	mood.storm = weather
+	add_child(weather)
 	car.seam_crossed.connect(sound.hit_seam)
 	# Start with the cards out, then the map. The world is only built once you
 	# pick a drive.
@@ -145,16 +153,45 @@ func set_off():
 
 # Go to another road, or back to the start of this one. Only one world is
 # ever loaded.
-func travel(where,way):
+func travel(where,way,from=[-1.,-1.]):
 	if arrived and where!=stretch: leave_drive()
 	stretch = where
+	begin_at = from
 	car.way = way
 	if not arrived: load_drive()
 	else:
 		look.reset()
+		set_start()
 		car.restart()
+		if stretch: settle_in()
 		if coast.ferry: coast.ferry.travel = 0.
 	begin_trip()
+
+# Where this trip begins, whichever way it goes.
+func set_start():
+	if stretch:
+		road.home = begin_at[0] if begin_at[0]>=0. else road.pack.head.open[0]+24.
+		car.away = maxf(0.,begin_at[1])
+
+# Have the ground ready under a car that has jumped along the road.
+func settle_in():
+	recenter(car.pending_pose.origin if car.pending_pose!=null else car.position)
+	if car.pending_pose!=null: car.transform = car.pending_pose
+	coast.fill(car.position)
+
+# Numbers get coarse far from zero, so on a long road zero comes along.
+func recenter(p):
+	var move = road.astray(p)
+	if move==Vector3.ZERO: return
+	road.east += move.x
+	road.south += move.z
+	coast.rebase()
+	car.shift_by(move)
+	head.last_position -= move
+	camera.position -= move
+
+func _physics_process(_dt):
+	if arrived and stretch and maxf(absf(car.position.x),absf(car.position.z))>1400.: recenter(car.position)
 
 func begin_trip():
 	passing = false
@@ -162,7 +199,7 @@ func begin_trip():
 	last_turnout = -300.
 	traffic_way = -car.way
 	traffic = road.home+(400. if stretch else 189.)
-	if car.way<0: traffic = road.terrain.END_PAVING-(400. if stretch else 213.)
+	if car.way<0: traffic = (road.station(car.pending_pose.origin if car.pending_pose!=null else car.position)-400.) if stretch else road.terrain.END_PAVING-213.
 
 func leave_drive():
 	arrived = false
@@ -181,7 +218,7 @@ func load_drive():
 		road = load("res://scripts/highway/route.gd").new(load("res://scripts/highway/pack.gd").new(stretch))
 		road.terrain = load("res://scripts/highway/land.gd").new(road)
 		coast = load("res://scripts/highway/shore.gd").new()
-		begin_trip()
+		set_start()
 	else:
 		road.terrain = Ground.new(road)
 		coast = Meadow.new()
@@ -211,7 +248,9 @@ func load_drive():
 	backup.light_color = Color("fff6e8")
 	take(chosen)
 	car.transform = car.pending_pose
-	if stretch: coast.fill(car.position)
+	if stretch:
+		settle_in()
+		begin_trip()
 	if sound.rehearsal<0: sound.rehearse(garage.map(func(spec): return spec.voice))
 	mood.apply(coast)
 	map = load("res://scripts/highway/chart.gd" if stretch else "res://scripts/map.gd").new()
@@ -315,7 +354,16 @@ func _input(event):
 			else: mood.notify_driver("Stop to change 2WD / 4WD")
 		KEY_I:
 			inspect_ground = not inspect_ground
+		KEY_SEMICOLON:
+			weather.choose((weather.kind+1)%weather.KINDS.size())
+			mood.notify_driver(weather.name_now())
+		KEY_APOSTROPHE:
+			weather.wipers = (weather.wipers+1)%3
+			mood.notify_driver("Wipers   /   "+["Auto","Off","On"][weather.wipers])
 		KEY_PERIOD:
+			if weather.soak>0.:
+				mood.notify_driver("Wet from the rain")
+				return
 			car.unit.wetness = 1. if car.unit.wetness==.4 else (0. if car.unit.wetness==1. else .4)
 			mood.notify_driver("Pavement   /   "+car.unit.condition())
 		KEY_BACKSLASH:
@@ -357,6 +405,7 @@ func _input(event):
 		KEY_HOME,KEY_ENTER:
 			look.reset()
 			car.restart()
+			if stretch: settle_in()
 			begin_trip()
 			if coast.ferry: coast.ferry.travel = 0.
 		KEY_BACKSPACE:
@@ -389,14 +438,14 @@ func _process(dt):
 	road.terrain.tracks.flush()
 	coast.stems.set_shader_parameter("car",car.position)
 	coast.stems.set_shader_parameter("aim",-car.basis.z)
-	if not passing and road.offset(car.position)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90 and s<road.terrain.END_PAVING-25.:
+	if not passing and road.offset(car.position)-road.extra(s)>5.4 and abs(car.speed)<7 and abs(s-last_turnout)>90 and s<road.terrain.END_PAVING-25.:
 		passing = true
 		last_turnout = s
 		passing_s = maxf(road.terrain.START_PAVING+3.,s-104)
 	if passing:
 		passing_s += dt*16.8
 		passing = passing_s < s+140 and passing_s > s-180
-		passer.transform = Transform3D(road.frame(passing_s),road.point(passing_s,road.lane,.51))
+		passer.transform = Transform3D(road.frame(passing_s),road.point(passing_s,road.lane_at(passing_s),.51))
 	if passing_s>road.terrain.END_PAVING: passing = false
 	passer.visible = passing
 	meet(s)
@@ -453,7 +502,7 @@ func _process(dt):
 			camera.look_at(car.position)
 		6:
 			var station = floor(s/65)*65+47
-			camera.position = road.point(station,4.73,1.32)
+			camera.position = road.point(station,4.73+road.extra(station),1.32)
 			var route = road.terrain.nearest(car.position,road.offset(car.position))
 			if route:
 				var fork = route[0]
@@ -468,6 +517,7 @@ func _process(dt):
 		camera.position.y = maxf(camera.position.y,road.height(camera.position)+.11)
 	sound.update(self,dt)
 	scrub.update(self,dt)
+	weather.update(self,dt)
 
 # The other car comes toward you, whichever way you are headed. It only turns
 # around at the end of its run, and never right in front of you.
@@ -481,7 +531,7 @@ func meet(s):
 			traffic = next
 	other.visible = traffic>=road.terrain.START_PAVING-5. and traffic<=road.terrain.END_PAVING+5.
 	var facing = road.frame(traffic)
-	other.transform = Transform3D(facing.rotated(Vector3.UP,PI) if traffic_way<0 else facing,road.point(traffic,traffic_way*road.lane,.51))
+	other.transform = Transform3D(facing.rotated(Vector3.UP,PI) if traffic_way<0 else facing,road.point(traffic,traffic_way*road.lane_at(traffic),.51))
 
 func metres():
 	return car.trip_metres

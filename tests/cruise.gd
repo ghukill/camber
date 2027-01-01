@@ -4,7 +4,9 @@ extends SceneTree
 # by side. A part is a car and a place, with a speed in mph and maybe grip:
 #   bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- corolla lake 35
 #   ... -- eagle sandbox 40 wet        ... -- corolla rules
-# Add out or back to drive only one way.
+#   ... -- camry highway 55 out 40000-54000        ... -- corolla lanes
+# Add out or back to drive only one way. The highway is long, so give it the
+# stations to drive between. Without them it starts at the lake.
 const Cruise = preload("res://scripts/cruise.gd")
 const MPH = Cruise.MPH
 var game
@@ -12,6 +14,8 @@ var car
 var road
 var failed = 0
 var heard = ""
+# The stretch to drive, from the low station to the high one.
+var part = [-INF,INF]
 
 func check(ok,text):
 	print("PASS " if ok else "FAIL ",text)
@@ -20,7 +24,10 @@ func check(ok,text):
 func _initialize():
 	var asked = OS.get_cmdline_user_args()
 	game = load("res://mile.tscn").instantiate()
-	if "lake" in asked: game.stretch = "lake_crescent"
+	for word in asked:
+		if word in ["lake","highway","lanes"]: game.stretch = "olympic"
+		if word.contains("-"): part = [float(word.get_slice("-",0)),float(word.get_slice("-",1))]
+	if "lake" in asked: part = [103948.,INF]
 	root.add_child(game)
 	begin.call_deferred(asked)
 
@@ -28,12 +35,15 @@ func begin(asked):
 	for i in 4: await physics_frame
 	car = game.car
 	road = game.road
+	if part[0]<road.terrain.START_PAVING+30.: part[0] = -INF
+	if part[1]>road.terrain.END_PAVING-30.: part[1] = INF
 	for i in game.garage.size():
 		if game.garage[i].name.to_lower() in asked and game.chosen!=i: game.take(i)
 	car.cruise.said.connect(func(text): heard = text)
 	car.test_driver = true
 	if "wet" in asked: car.unit.wetness = 1.
 	if "rules" in asked: await rules()
+	elif "lanes" in asked: await lanes()
 	else:
 		var mph = 35.
 		for word in asked:
@@ -46,12 +56,13 @@ func seconds(t): for i in int(t*Engine.physics_ticks_per_second): await physics_
 
 func start(way,mph,side=1.):
 	var land = road.terrain
-	var s = maxf(road.home,land.START_PAVING+20.) if way>0 else land.END_PAVING-24.
+	var s = maxf(part[0],maxf(road.home if not game.stretch else 0.,land.START_PAVING+20.)) if way>0 else minf(part[1],land.END_PAVING-24.)
 	car.test_gas = 0.
 	car.test_brake = 0.
 	car.test_steer = 0.
-	car.reset(s,road.lane*way*side)
+	car.reset(s,road.lane_at(s)*way*side)
 	if way<0: car.pending_pose.basis = car.pending_pose.basis*Basis(Vector3.UP,PI)
+	if game.stretch: game.settle_in()
 	await physics_frame
 	await physics_frame
 	car.parked = false
@@ -85,19 +96,29 @@ func tour(way,mph):
 	var ticks = 0
 	var end = 0.
 	var worst = 0.
-	while car.cruise.on and ticks<rate*420:
+	var light = 0
+	var lifted = 0.
+	var slowest = 0.
+	while car.cruise.on and ticks<rate*900:
 		await physics_frame
 		ticks += 1
 		var s = road.station(car.position)
 		end = (road.terrain.END_PAVING-s) if way>0 else s-road.terrain.START_PAVING
+		if (s>part[1] if way>0 else s<part[0]): break
 		if ticks<rate*3: continue
-		var off = absf(road.offset(car.position)*way-road.lane)
+		for load_n in car.wheel_load:
+			if load_n<=0.:
+				light += 1
+				lifted = s
+		var off = absf(road.offset(car.position)*way-road.lane_at(s,car.cruise.slot))
 		if off>wide:
 			wide = off
 			worst = s
 		top = maxf(top,car.speed)
 		if car.cruise.goal==car.cruise.target: low = minf(low,car.speed)
-		if end>150.: slow = minf(slow,car.speed)
+		if end>150. and car.speed<slow:
+			slow = car.speed
+			slowest = s
 		if car.gear!=gear: shifts += 1
 		gear = car.gear
 		if ticks>rate*3 and car.cruise.on: tug = maxf(tug,absf(car.steer-last)*rate)
@@ -110,8 +131,12 @@ func tour(way,mph):
 			swing = car.cruise.pedal
 	var what = "%s %s at %d mph"%[car.spec.name,"out" if way>0 else "back",mph]
 	check(wide<.6,"%s: at most %.2f m off line, at %d m"%[what,wide,worst])
-	check(top<(mph+4.)*MPH,"%s: %.1f mph at most, %.1f at least, %.1f when nothing was in the way"%[what,top/MPH,slow/MPH,low/MPH])
+	check(top<(mph+4.)*MPH,"%s: %.1f mph at most, %.1f at least at %d, %.1f when nothing was in the way"%[what,top/MPH,slow/MPH,slowest,low/MPH])
+	check(light<30,"%s: wheels stay on the road, %d ticks light, at %d"%[what,light,lifted])
 	check(tug<.7,"%s: the wheel never jerks, %.2f rad/s. %d shifts, %d changes of pedal in %d s"%[what,tug,shifts,nods,ticks/rate])
+	if is_finite(part[1 if way>0 else 0]):
+		check(car.cruise.on and car.cruise.lane,"%s: still going after %.1f km. %s"%[what,absf(part[1]-part[0])*.001,heard])
+		return
 	check(heard=="End of the road" and end>12. and end<30.,"%s: pulls up %.0f m short. %s"%[what,end,heard])
 	await seconds(2.)
 	check(absf(car.speed)<.1 and car.parked,"%s: and stays there"%what)
@@ -131,7 +156,30 @@ func cruising(mph,lane=false,side=1.):
 	tap(KEY_O)
 	if lane: tap(KEY_U)
 
-func out(): return road.offset(car.position)-road.lane
+func out(): return road.offset(car.position)-road.lane_at(road.station(car.position))
+
+# Two lanes each way. It keeps whichever one you leave it in.
+func lanes():
+	var cruise = car.cruise
+	part = [57000.,INF]
+	check(road.extra(57000.)>3. and road.lane_at(57000.,1)-road.lane_at(57000.,0)>3.,"Two lanes each way here")
+	await cruising(50,true)
+	await seconds(2.)
+	check(cruise.slot==1 and absf(out())<.3,"It keeps the right-hand lane")
+	for to_left in [true,false]:
+		car.test_steer = -.05 if to_left else .05
+		var slot = 0 if to_left else 1
+		var ticks = 0
+		while ticks<1200:
+			await physics_frame
+			ticks += 1
+			var t = road.offset(car.position)
+			var s = road.station(car.position)
+			if absf(t-road.lane_at(s,slot))<1.2: break
+		car.test_steer = 0.
+		await seconds(7.)
+		var s = road.station(car.position)
+		check(cruise.lane and cruise.slot==slot and absf(road.offset(car.position)-road.lane_at(s,slot))<.35,"Steer to the %s lane and it keeps that one, %.2f m off"%["left" if to_left else "right",absf(road.offset(car.position)-road.lane_at(s,slot))])
 
 func rules():
 	var cruise = car.cruise

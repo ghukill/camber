@@ -4,6 +4,10 @@ uniform sampler2D cloud_map : repeat_enable, filter_linear_mipmap;
 uniform int hour;
 uniform float brightness = 1.;
 uniform float warmth = 1.;
+// A lid of cloud, and fog over that. Air is the color the fog is.
+uniform float overcast = 0.;
+uniform float murk = 0.;
+uniform vec3 air;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p,vec2(41.31,153.7)))*43758.5453);
@@ -52,6 +56,14 @@ void sky() {
 		base=mix(base,vec3(.124,.133,.18)+vec3(.29,.112,.056)*exp(-h*6.),cover*.8);
 		base+=vec3(1.,.64,.27)*exp(-east*9.)*.48;
 		base+=vec3(2.5,1.7,1.1)*(1.-smoothstep(.019,.022,east));
+	}
+	if(overcast>0.||murk>0.){
+		vec3 lid=hour==1?vec3(.0065,.0095,.016):(hour==2?vec3(.15,.168,.192):vec3(.052,.071,.108));
+		float folds=.62*veil+.38*detail;
+		lid*=mix(.66,1.34,smoothstep(.28,.72,folds))*(1.-.28*h);
+		lid+=(hour==2?vec3(.03,.022,.016):vec3(.035,.014,.008)*(hour==0?1.:.2))*warmth*west*exp(-h*9.);
+		base=mix(base,lid,overcast);
+		base=mix(base,air/max(brightness,.01),murk*(1.-.14*smoothstep(.1,.9,h)));
 	}
 	COLOR = base * brightness;
 }

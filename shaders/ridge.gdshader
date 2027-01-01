@@ -4,6 +4,10 @@ uniform int hour;
 uniform float brightness = 1.;
 uniform float warmth = 1.;
 uniform float haze = 1.;
+// Weather closing in, and the color of the air.
+uniform float murk = 0.;
+uniform float overcast = 0.;
+uniform vec3 air;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 pos;
 void vertex() {
@@ -21,5 +25,7 @@ void fragment() {
 	if(hour==1) ridge = ridge*vec3(.07,.135,.23)+vec3(.001,.003,.009)*mist;
 	if(hour==2) ridge = ridge*.57+mix(vec3(.019,.042,.062),vec3(.19,.139,.11),depth)
 			+vec3(.108,.102,.11)*haze*mist;
-	ALBEDO = ridge * brightness;
+	ridge *= 1.-.35*overcast;
+	float far=murk>0.?1.-exp(-distance_km*(1.2+22.*murk*murk)*smoothstep(0.,.3,murk)):0.;
+	ALBEDO = mix(ridge * brightness,air,far);
 }

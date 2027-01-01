@@ -13,6 +13,7 @@ var font = ThemeDB.fallback_font
 var droplets = []
 var droplet: ImageTexture
 var wheel = Vector2(656,1040)
+var glass = preload("res://scripts/glass.gd").new()
 # Where the tach in the reflection runs out, in rpm.
 var tach_top = 8000.
 # The gauges wake with the key and drop when it goes off, from 0 to 1.
@@ -88,6 +89,9 @@ func windshield():
 		var p = Vector2(drop.x,drop.y)
 		var extent = Vector2.ONE*drop.z*1.24
 		draw_texture_rect(droplet,Rect2(p-extent,extent*2.),false)
+	for bead in glass.beads:
+		var extent = Vector2.ONE*bead.z*1.24
+		draw_texture_rect(droplet,Rect2(Vector2(bead.x,bead.y)-extent,extent*2.),false)
 	if game.glance:
 		panel(-8,694,1616,216,"1c1720")
 		panel(-8,682,1616,20,"38313b",6)
@@ -122,7 +126,14 @@ func windshield():
 	poly([Vector2(0,650),Vector2(260,613),Vector2(720,602),Vector2(1310,604),Vector2(1600,616),Vector2(1600,723),Vector2(0,723)],hood[0])
 	line(268,613,740,602,hood[1],2)
 	line(740,602,1310,604,hood[2],2)
-	for x in [297,1014]:
+	for pivot in glass.PIVOTS if glass.moving() else []:
+		var blade = Vector2.from_angle(glass.angle)
+		var off = blade.orthogonal()
+		var tip = pivot+blade*glass.OUTER
+		line(pivot.x,pivot.y,pivot.x+blade.x*350,pivot.y+blade.y*350,"100f16",8)
+		line(pivot.x+blade.x*120,pivot.y+blade.y*120,tip.x,tip.y,"0e0d11",6)
+		line(pivot.x+blade.x*120-off.x*3,pivot.y+blade.y*120-off.y*3,tip.x-off.x*3,tip.y-off.y*3,"3c3c44",1)
+	for x in [] if glass.moving() else [297,1014]:
 		line(x,649,x+350,619,"100f16",8)
 		line(x+130,623,x+572,611,"0e0d11",5)
 		line(x+130,621,x+572,609,"60606b",1)
@@ -161,6 +172,7 @@ func warning(x,y):
 
 func _draw():
 	wake = move_toward(wake,1. if car.unit.running or car.unit.cranking else 0.,get_process_delta_time()*1.8)
+	glass.update(game.weather,absf(car.speed),get_process_delta_time())
 	if game.mode==0:
 		windshield()
 		if not game.glance: instruments()
@@ -205,8 +217,8 @@ func _draw():
 	elif game.help:
 		panel(99,92,578,740,"101018f5",21)
 		label(132,147,"CAMBER    /    DRIVER’S GUIDE",24)
-		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams","O   /   U        Cruise   /   keep the lane     ·     −   =    Speed","C   /   1–7    Cameras     ·     8    Cars     ·     0    Drives","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  4WD or diff lock   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
-		for i in rows.size(): label(132,195+i*37,rows[i],19,Color("f5ddc3"))
+		var rows = ["W   /   S        Accelerate   /   brake","A   /   D        Steer     ·     Arrow keys also work","Q   /   E        Shift down   /   up    ·    Auto clutch","T   /   N   /   R     Shift assist   /   neutral   /   reverse","K                  Engine off   ·   Hold to start","P                  Rear lock   ·   Space to hold","F   /   L   /   J    Fan   /   lights   /   high beams",";   /   '          Weather   /   wipers","O   /   U        Cruise   /   keep the lane     ·     −   =    Speed","C   /   1–7    Cameras     ·     8    Cars     ·     0    Drives","Backspace    Recover here     ·     Enter to restart","Z / X    Glance left / right     ·     M    Map","Y                  4WD or diff lock   ·   V    "+["Clean","Soft CRT","Heavy CRT"][game.display_mode],"Right drag    Orbit outside   /   glance inside","Scroll    Distance     ·     Esc or middle click    Reset","G                  Pause and use free camera","I    Tires     ·     .    Wet grip     ·     \\    Record","Tab   /   B   /   ,   /   H    Light   /   tune   /   sound   /   close"]
+		for i in rows.size(): label(132,192+i*35,rows[i],19,Color("f5ddc3"))
 	elif Time.get_ticks_msec()<game.mood.message_until:
 		panel(103,78,275,58,"0c0b12d9",11)
 		label(106,115,game.mood.message,19,lamp,269)

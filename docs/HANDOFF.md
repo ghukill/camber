@@ -64,10 +64,18 @@ dash. The Eagle and Camry were automatics too and could use the same gearbox.
 
 On December 31, 2026 the player asked for long stretches of the real 101 and
 for weather and times of day. The plan is [County Line](milestones/07_COUNTY_LINE.md).
-The first two miles of Lake Crescent are playable. They drove it, liked it, and
-asked for cruise control, lane keeping and the drive picker. All three are in
-and not driven yet. They are less sure about slowing for bends. Ask about it.
+They drove the first two miles of Lake Crescent, liked it, and asked for cruise
+control, lane keeping and the drive picker. They are less sure about slowing
+for bends. Ask about it.
 See [Cruise and the lane](milestones/07_COUNTY_LINE.md#cruise-and-the-lane).
+
+On January 1, 2027 they asked for a lot more road, east to Port Townsend, and
+for weather. They want roads, distance and weather, two lanes each way where
+they occur, and next to nothing in the towns. The
+[long road](milestones/07_COUNTY_LINE.md#the-long-road) and
+[the weather](milestones/08_OPEN_ROAD.md#weather) are in and the player hasn’t
+driven either yet. Ask how the rain sounds. They chose to leave the state’s
+lidar survey for later.
 
 ## First drive in a fresh session
 
@@ -383,15 +391,22 @@ bin/run --headless --fixed-fps 24 --script tests/spec.gd
 bin/run --headless --fixed-fps 60 --script tests/key.gd
 bin/run --headless --fixed-fps 60 --script tests/postcards.gd
 bin/run --headless --script tests/idle.gd
-bin/run --headless --fixed-fps 60 --script tests/lake.gd -- ground
-bin/run --headless --fixed-fps 60 --script tests/lake.gd -- west
-bin/run --headless --fixed-fps 60 --script tests/lake.gd -- east
-bin/run --headless --fixed-fps 60 --script tests/lake.gd -- edges
+bin/run --headless --fixed-fps 60 --script tests/highway.gd -- ground 0
+bin/run --headless --fixed-fps 60 --script tests/highway.gd -- edges
+bin/run --headless --fixed-fps 60 --script tests/highway.gd -- shift
+bin/run --headless --fixed-fps 60 --script tests/highway.gd -- places
+bin/run --headless --fixed-fps 60 --script tests/weather.gd
 bin/run --headless --fixed-fps 60 --script tests/drives.gd
 bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- corolla rules
 bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- eagle lake 40 out
 bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- beretta sandbox 50 back
+bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- corolla lanes
+bin/run --headless --fixed-fps 60 --script tests/cruise.gd -- camry highway 55 out 40000-47000 wet
 ```
+
+The ground check goes from 0 to 7, an eighth of the long road each. To drive
+all of the road, give the cruise check 7 km at a time and run eight side by
+side. `bin/run --script tests/trip.gd` measures frame times in a window.
 
 The idle check listens in real time, so leave out `--fixed-fps`.
 

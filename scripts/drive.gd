@@ -24,6 +24,8 @@ var contacts = [null,null,null,null]
 var trip_metres = 0.
 # Which way along the road a trip begins.
 var way = 1
+# Where a trip the other way begins, or 0 for the far end of the road.
+var away = 0.
 var shell: CollisionShape3D
 var wheel_patch = [0.,0.,0.,0.]
 var previous_station = [0.,0.,0.,0.]
@@ -81,9 +83,10 @@ func restart():
 	trip_metres = 0.
 	contacts.fill(null)
 	wheel_grass.fill(0.)
-	if way>0: reset(road.home)
+	if way>0: reset(road.home,1.85+road.extra(road.home))
 	else:
-		reset(road.terrain.END_PAVING-24.,-1.85)
+		var end = minf(road.terrain.END_PAVING-24.,away) if away else road.terrain.END_PAVING-24.
+		reset(end,-1.85-road.extra(end))
 		pending_pose.basis = pending_pose.basis*Basis(Vector3.UP,PI)
 
 # Put the car back on the road. If the engine was off, it stays off.
@@ -110,7 +113,8 @@ func settle_on_road():
 		return
 	station = clampf(station,road.terrain.START_PAVING+8,road.terrain.END_PAVING-8)
 	var south = (-basis.z).dot(road.direction(station))<0.
-	reset(station,-1.85 if south else 1.85)
+	var t = 1.85+road.extra(station)
+	reset(station,-t if south else t)
 	if south: pending_pose.basis = pending_pose.basis*Basis(Vector3.UP,PI)
 
 func reset(s,lane=1.85):
@@ -149,6 +153,12 @@ func place(pose):
 	steer = 0
 	throttle = 0
 	effort = 0.
+
+# The scene's zero has moved. Come along without noticing.
+func shift_by(move):
+	position -= move
+	if pending_pose!=null: pending_pose.origin -= move
+	if parked_pose!=null: parked_pose.origin -= move
 
 func can_rest(state):
 	if gear!=0 and throttle>0. and unit.running: return false

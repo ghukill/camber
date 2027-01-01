@@ -39,6 +39,7 @@ class Track:
 	func station(p): return -p.z
 	func offset(_p): return 0.
 	func height(_p): return 0.
+	func extra(_s): return 0.
 	func frame(_s): return Basis.IDENTITY
 	func point(s,t=0.,h=0.): return Vector3(t,h,-s)
 

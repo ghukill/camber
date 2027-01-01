@@ -14,7 +14,7 @@ const SLOW_FOR_BENDS = true
 # how firmly it brakes for one in m/s². High, so it only slows when it must.
 const LEAN = .5
 const EASE = 1.9
-# Metres it may be from the centre line and still find a lane.
+# Metres it may be past the centre line and still find a lane.
 const WIDEST = 5.3
 # Where it pulls up before the pavement ends.
 const SHORT = 22.
@@ -35,6 +35,8 @@ var pedal = 0.
 # Seconds since the driver let go of the wheel.
 var idle = 0.
 var wait = 0
+# Which lane it keeps. 1 is the right-hand one, 0 the one by the centre.
+var slot = 1
 var limit = INF
 
 func toggle(car):
@@ -67,6 +69,7 @@ func keep_lane(car):
 		trim = 0.
 		angle = car.steer
 		wait = 0
+		choose_lane(car,find(car))
 		limit = INF
 		said.emit("Keeping the lane")
 
@@ -88,7 +91,7 @@ func find(car):
 	var road = car.road
 	var s = road.station(car.position)
 	if s<road.terrain.START_PAVING or s>road.terrain.END_PAVING: return 0
-	if absf(road.offset(car.position))>WIDEST: return 0
+	if absf(road.offset(car.position))>WIDEST+road.extra(s): return 0
 	var facing = (-car.basis.z).dot(road.direction(s))
 	return 0 if absf(facing)<.55 else (1 if facing>0. else -1)
 
@@ -169,20 +172,35 @@ func hold_lane(car,way,turn,dt):
 	if not steering:
 		angle = car.steer
 		trim = 0.
+		choose_lane(car,way)
 		return
 	# Drift back to the middle of the lane no faster than a slow walk.
-	var wide = way*road.offset(car.position)-road.lane
-	var drift = clampf(-wide*.9,-.85,.85)
+	var wide = way*road.offset(car.position)-road.lane_at(s,slot)
+	# Where the road gains or loses a lane the paint moves over, so go with it.
+	var next = s+way*pace*.22
+	var ahead = road.lane_at(next+way*10.,slot)
+	var behind = road.lane_at(next-way*10.,slot)
+	var drift = clampf(-wide*.9,-.85,.85)+(ahead-behind)/20.*pace
 	var along = road.direction(s)*way
 	var course = (-car.basis.z).lerp(car.linear_velocity/pace,smoothstep(2.,8.,car.speed))
 	var astray = wrapf(heading(course)-heading(along),-PI,PI)
-	var curve = way*bend(road,s+way*pace*.22)+2.1*(asin(clampf(drift/pace,-.3,.3))-astray)/pace
+	var curve = way*bend(road,next)+(ahead+behind-2.*road.lane_at(next,slot))/100.+2.1*(asin(clampf(drift/pace,-.3,.3))-astray)/pace
 	var most = .8*grip(car)*9.81/(pace*pace)
 	curve = clampf(curve,-most,most)
 	# The tires slip a little, so wind on more until the car turns enough.
 	var turning = -car.angular_velocity.dot(car.basis.y)/pace
 	trim = clampf(trim+(curve-turning)*car.spec.wheelbase*2.2*dt,-.09,.09)
 	angle = move_toward(angle,atan(car.spec.wheelbase*curve)+trim,dt*.6)
+
+# Whichever lane you leave it in. Where there is only one, the right-hand one
+# is next when the road widens.
+func choose_lane(car,way):
+	var road = car.road
+	var s = road.station(car.position)
+	var t = way*road.offset(car.position)
+	var near = road.lane_at(s,0)
+	var far = road.lane_at(s,1)
+	slot = 0 if far-near>2. and absf(t-near)<absf(t-far) else 1
 
 func grip(car):
 	var least = INF

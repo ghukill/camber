@@ -19,9 +19,15 @@ The sandbox, the made-up world, has its own corner.
 ![The map, with Lake Crescent picked](drives.png)
 
 **A** and **D** change the place, **S** turns you around, **Tab** changes the
-sky and **W** goes. Everything can be clicked too. Camber remembers your last
+sky, **Q** and **E** the weather, and **W** goes. Everything can be clicked too. Camber remembers your last
 drive. Press **0** to bring the map out anywhere. Going somewhere else takes a
 few seconds and restarts the trip.
+
+The places on the red line are all on one road. It’s 66 miles from Port
+Townsend to Lake Crescent and you can drive it without a stop, a little under
+an hour and a half at the limits. It closes at both ends. Between Sequim and
+Port Angeles the highway has two lanes each way, with grass between them for
+much of it. The towns are only their streets and signs for now.
 
 ## Every key
 
@@ -55,6 +61,8 @@ few seconds and restarts the trip.
 | Backslash | Start or stop a CSV in Godot’s user data directory |
 | Backspace / Enter | Recover on the road / restart the trip |
 | Tab | Change lighting, including in free camera |
+| ; | Change the weather |
+| ’ | Wipers: auto, off or on |
 | B | Open or close tuning. Use [ and ] to select, − and = to adjust |
 | 9 | Switch between the live engine and the old loops |
 | Comma | Open or close the engine sound sliders. Same keys as tuning |
@@ -162,13 +170,26 @@ and in too high a gear it sags on a climb.
 Then press **U** and it keeps the lane too. Steer whenever you like. The LANE
 lamp dims while you do, and it eases back once you let go. Leave the road and
 it gives up the lane. It slows for a bend only when it has to, and it stops
-before the pavement ends. It works on both highways. The Fork and the other
+before the pavement ends. Where there are two lanes it keeps the one you leave
+it in, so steer across to change. It works on both highways. The Fork and the other
 back roads have no lane to keep.
 
 It steers through the same tires as you, so it can still run wide on ice.
 
 On a gamepad, the D-pad has cruise up, lane keeping down, and the speed left
 and right.
+
+## Weather
+
+**;** goes through clear, drizzle, rain, fog and changing, which drifts from
+one to the next every few minutes. It works everywhere, and it comes on and
+clears up gradually.
+
+Rain soaks the road, and a soaked road is as slippery as it looks. Stopping
+from 45 mph takes about an eighth longer than on a damp evening. It dries over
+a minute or so once the rain stops. The wipers look after themselves. **’**
+turns them off, or keeps them on. Outside of rain, **.** still sets the grip
+by hand.
 
 ## Turn the key
 

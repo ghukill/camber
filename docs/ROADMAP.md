@@ -33,7 +33,7 @@ back one more detail and leave some room for the player’s own memories.
 
 ## How we work
 
-There are two places to drive today, the sandbox and two miles of Lake Crescent. The real [Highway 101 loop](milestones/07_COUNTY_LINE.md)
+There are two places to drive today, the sandbox and 66 miles of real road from Port Townsend to Lake Crescent. The real [Highway 101 loop](milestones/07_COUNTY_LINE.md)
 comes next to it, a stretch at a time. Drive the same loop again after each change,
 check the same views and keep the details that make us want to stay.
 Follow the [art direction](DIRECTION.md). Each numbered note holds

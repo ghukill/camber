@@ -8,6 +8,8 @@ uniform sampler2DArray notes : filter_linear,repeat_disable;
 uniform float res = 1.;
 uniform float samples = 131.;
 instance uniform int layer = 0;
+// The nearest water. Far below where there is none.
+instance uniform float level = -1000.;
 varying vec3 pos;
 varying vec3 uv;
 void vertex(){
@@ -24,6 +26,9 @@ void fragment(){
 	float dx=textureLod(heights,uv+vec3(e,0.,0.),0.).r-textureLod(heights,uv-vec3(e,0.,0.),0.).r;
 	float dz=textureLod(heights,uv+vec3(0.,e,0.),0.).r-textureLod(heights,uv-vec3(0.,e,0.),0.).r;
 	vec3 n=normalize(vec3(-dx,2.*res,-dz));
-	float cover=texture(notes,uv).g;
-	ALBEDO=forest_floor(pos,n,cover,beams(pos),distance(pos,CAMERA_POSITION_WORLD));
+	vec4 note=texture(notes,uv);
+	float beam=beams(pos);
+	vec3 c=forest_floor(pos,n,note.g,beam,level,note.b);
+	if(note.a>.02) c=mix(c,side_street(pos.xz,skylight()+tungsten()*beam,wetness),smoothstep(.3,.7,note.a));
+	ALBEDO=c;
 }

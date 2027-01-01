@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.14"
 # dependencies = ["numpy", "scipy", "rasterio", "pyproj", "pillow"]
 # ///
 """Print the paper map of the peninsula that the drive picker uses.
@@ -11,7 +11,8 @@ the whole loop and the stretches that are built, in pixels on that sheet. Run
 it again after baking a new stretch. The roads and lakes come from
 OpenStreetMap, the height of the land from the USGS 1/3 arc-second model.
 """
-import argparse, heapq, json, os, pathlib, struct, urllib.parse, urllib.request, zlib
+import argparse, heapq, json, os, pathlib, struct, urllib.parse, urllib.request
+from compression import zstd
 
 os.environ.update(GDAL_HTTP_USERAGENT="camber-bake/1.0", GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR")
 import numpy as np
@@ -37,8 +38,8 @@ LAKES = "^(Lake Crescent|Lake Sutherland|Lake Quinault|Ozette Lake|Lake Ozette|L
 # The loop, town by town, counterclockwise. Port Townsend is out and back.
 LOOP = [
     ("Olympia", -122.9386, 47.0405), ("Shelton", -123.1170, 47.2100), ("Hoodsport", -123.1409, 47.4060),
-    ("Quilcene", -122.8757, 47.8235), ("Discovery Bay", -122.8890, 47.9915), ("Port Townsend", -122.7600, 48.1130),
-    ("Discovery Bay", -122.8890, 47.9915), ("Sequim", -123.1010, 48.0790), ("Port Angeles", -123.4300, 48.1170),
+    ("Quilcene", -122.8757, 47.8235), ("Discovery Bay", -122.8857, 47.9905), ("Port Townsend", -122.7600, 48.1130),
+    ("Discovery Bay", -122.8857, 47.9905), ("Sequim", -123.0850, 48.0660), ("Port Angeles", -123.4300, 48.1120),
     ("Lake Crescent", -123.8000, 48.0570), ("Sappho", -124.2760, 48.0720), ("Forks", -124.3855, 47.9500),
     ("Kalaloch", -124.3740, 47.6060), ("Lake Quinault", -123.8900, 47.4600), ("Humptulips", -123.9570, 47.2320),
     ("Hoquiam", -123.8880, 46.9800), ("Aberdeen", -123.8157, 46.9757), ("Elma", -123.4070, 47.0060),
@@ -166,12 +167,17 @@ def built():
         raw = path.read_bytes()
         size = struct.unpack("<I", raw[4:8])[0]
         head = json.loads(raw[8:8 + size])
-        start, packed, _ = head["line"]
-        table = np.frombuffer(zlib.decompress(raw[8 + size + start:8 + size + start + packed]), "<f4").reshape(-1, 10)
-        origin = head["origin"]
-        rows = table[int(head["open"][0]):int(head["open"][1]) + 1]
-        line = np.column_stack([origin[0] + rows[:, 0], origin[1] - rows[:, 2]])
-        roads[path.stem] = {"title": head["title"], "miles": round((head["open"][1] - head["open"][0]) / 1609.34, 1), "line": on_sheet(simpler(line, 20))}
+
+        def whole(entry, kind):
+            start, packed, _ = entry
+            return np.frombuffer(zstd.decompress(raw[8 + size + start:8 + size + start + packed]), kind)
+
+        row = head["row"]
+        table = whole(head["line"], "<f4").reshape(-1, len(row))
+        near = whole(head["anchors"], "<i4").reshape(-1, 2)[np.arange(len(table)) // head["anchor"]]
+        line = np.column_stack([head["origin"][0] + table[:, row.index("east")] + near[:, 0], head["origin"][1] - table[:, row.index("south")] - near[:, 1]])
+        a, b = head["open"]
+        roads[path.stem] = {"title": head["title"], "miles": round((b - a) / 1609.34, 1), "open": [a, b], "line": on_sheet(simpler(line[a:b + 1], 25))}
     return roads
 
 

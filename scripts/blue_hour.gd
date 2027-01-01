@@ -15,6 +15,8 @@ var opened = false
 var message = ""
 var message_until = 0
 var path: String
+# The weather over all of this, once there is some.
+var storm
 
 func _init(settings_path = SAVE_PATH):
 	path = settings_path
@@ -73,6 +75,14 @@ func adjust(key, coast):
 	return true
 
 func apply(coast):
+	tint(coast)
+	coast.forest = values[5]/140.
+	for trees in coast.stands:
+		trees.visible_instance_count = roundi(trees.instance_count*values[5]/140.)
+	coast.sync_trunks()
+
+# Everything but the trees. Changing weather calls this every frame.
+func tint(coast):
 	var sky = values[0]*.01
 	var haze = values[1]*.01
 	var warmth = values[2]*.01
@@ -99,7 +109,31 @@ func apply(coast):
 	for light in coast.lamps:
 		light.light_energy = 9*lamps
 		light.light_color = Color("fff2da").lerp(Color("ffb16f"),(warmth-.55)/.9)
-	coast.forest = values[5]/140.
-	for trees in coast.stands:
-		trees.visible_instance_count = roundi(trees.instance_count*values[5]/140.)
-	coast.sync_trunks()
+	if storm: cover(coast,sky,haze)
+	coast.air_changed()
+
+# Cloud, rain and fog on top of whatever the sky was doing.
+func cover(coast,sky,haze):
+	var rain = storm.rain
+	var murk = storm.murk
+	var cloud = storm.cloud
+	var gray = [Color("3b4656"),Color("121a28"),Color("747c86")][look]
+	var gloom = 1.-[.22,.3,.3][look]*cloud
+	coast.sun.light_energy *= 1.-.85*cloud
+	for environment in [coast.env,coast.reflection_env]:
+		environment.ambient_light_energy *= gloom
+		environment.ambient_light_color = environment.ambient_light_color.lerp(Color("bcc4cc"),.6*cloud)
+		environment.fog_density += .0021*rain+.0135*murk*murk
+		environment.fog_light_color = environment.fog_light_color.lerp(gray,cloud)
+	coast.env.volumetric_fog_density = .0028*murk*murk+.0006*rain
+	coast.env.volumetric_fog_emission = coast.env.fog_light_color*.5*cloud
+	for material in [coast.surf,coast.env.sky.sky_material,coast.ridges]:
+		material.set_shader_parameter("overcast",cloud)
+	coast.surf.set_shader_parameter("brightness",sky*gloom)
+	coast.surf.set_shader_parameter("rain",rain)
+	coast.surf.set_shader_parameter("soak",storm.soak)
+	coast.surf.set_shader_parameter("wetness",values[4]*.01+.75*storm.soak)
+	var air = coast.env.fog_light_color.srgb_to_linear()*sky
+	for material in [coast.env.sky.sky_material,coast.ridges]:
+		material.set_shader_parameter("murk",clampf(murk*1.05+.12*rain,0.,1.))
+		material.set_shader_parameter("air",Vector3(air.r,air.g,air.b))

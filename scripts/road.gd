@@ -31,6 +31,11 @@ func _init():
 			patch.y = maxf(patch.y,1.-smoothstep(0.,1.,d))
 		patches.append(patch)
 
+# The middle of a lane, and how much farther out the edge is than on two
+# lanes. Real roads answer these differently as they widen.
+func lane_at(_s,_slot=1): return lane
+func extra(_s): return 0.
+
 func x(s):
 	return 36*sin(s/104.0) - 13*cos(s/53.0) + 5*sin(s/39.0)
 

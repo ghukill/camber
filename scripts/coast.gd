@@ -25,6 +25,11 @@ var sight = 1250.
 # A place that loads as you go does it here.
 func follow(_p): pass
 
+# The fog or the light has changed. Some materials keep their own copy.
+func air_changed(): pass
+# There are more or fewer trees now.
+func sync_trunks(): pass
+
 func build_environment(track):
 	road = track
 	rng.seed = 1988

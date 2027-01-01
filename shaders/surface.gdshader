@@ -14,9 +14,13 @@ uniform int hour;
 uniform float brightness = 1.;
 uniform float warmth = 1.;
 uniform float wetness = 1.;
+// How hard it is raining, and how soaked the pavement is.
+uniform float rain = 0.;
+uniform float soak = 0.;
 uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
 uniform sampler2D town : repeat_disable,filter_linear;
 #include "tracks.gdshaderinc"
+#include "drops.gdshaderinc"
 varying vec4 soil;
 varying vec3 pos;
 void vertex(){
@@ -89,8 +93,8 @@ void fragment(){
 		float joint = smoothstep(.76,.96,UV2.y+.08*(q-.5));
 		float rut=abs(abs(abs(t)-1.87)-.73);
 		float tire_track=1.-smoothstep(.05,.36,rut);
-		float wet=smoothstep(.34,.64,n+.17*(w-.5)-.085*tire_track);
-		float pool=smoothstep(.61,.68,n+.105*(q-.5));
+		float wet=smoothstep(.34,.64,n+.17*(w-.5)-.085*tire_track+.34*soak);
+		float pool=smoothstep(.61,.68,n+.105*(q-.5)+.05*soak+.075*soak*tire_track);
 		float reflection=pow(1.-clamp(abs(VIEW.y),0.,1.),6.);
 		c=vec3(.046,.055,.074)*(.39+q)*light*(1.-.32*wet);
 		vec3 sky=mix(vec3(.036,.071,.14),vec3(.24*warmth,.136,.146),smoothstep(14.,88.,dist));
@@ -98,6 +102,7 @@ void fragment(){
 		if(hour==2) sky=vec3(.22,.21,.24);
 		c+=sky*brightness*open_sky*wetness*reflection*(.065+wet*.71+pool*.61)*(.45+w);
 		c+=tungsten*beam*wetness*pool*.052*w;
+		if(rain>0.) c+=drops(p,dist)*rain*(light*.5+sky*brightness*.28)*(.3+.7*pool);
 		float aa=clamp(fwidth(t),.003,.12);
 		// Old patch boundaries and occasional meandering tar seams.
 		float crack=abs(fract(p.y*.078+.026*n+.004*q)-.5);

@@ -26,7 +26,7 @@ func _initialize():
 	game = load("res://mile.tscn").instantiate()
 	for word in asked:
 		if word in ["lake","highway","lanes"]: game.stretch = "olympic"
-		if word.contains("-"): part = [float(word.get_slice("-",0)),float(word.get_slice("-",1))]
+		if word.contains("-") and word.get_slice("-",0).is_valid_float(): part = [float(word.get_slice("-",0)),float(word.get_slice("-",1))]
 	if "lake" in asked: part = [103948.,INF]
 	root.add_child(game)
 	begin.call_deferred(asked)
@@ -38,7 +38,7 @@ func begin(asked):
 	if part[0]<road.terrain.START_PAVING+30.: part[0] = -INF
 	if part[1]>road.terrain.END_PAVING-30.: part[1] = INF
 	for i in game.garage.size():
-		if game.garage[i].name.to_lower() in asked and game.chosen!=i: game.take(i)
+		if game.garage[i].name.to_lower().replace(" ","-") in asked and game.chosen!=i: game.take(i)
 	car.cruise.said.connect(func(text): heard = text)
 	car.test_driver = true
 	if "wet" in asked: car.unit.wetness = 1.

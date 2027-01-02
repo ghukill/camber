@@ -87,7 +87,7 @@ func select(car,wanted,dt):
 		hold = move_toward(hold,1.,dt/parts.engage)
 	else: hold = move_toward(hold,0.,dt*9.)
 	freewheel = car.gear==1 and car.automatic
-	var steady = held and car.gear==spec.ratios.size()-1 and car.shift_time<=0. and governor>parts.lock and not car.braking
+	var steady = held and car.gear>=parts.get("from",spec.ratios.size()-1) and car.shift_time<=0. and governor>parts.lock and not car.braking
 	if floored>0. and floored<1.5: steady = false
 	lockup = move_toward(lockup,1. if steady else 0.,dt*(1.8 if steady else 6.))
 

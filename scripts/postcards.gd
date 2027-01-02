@@ -7,7 +7,7 @@ const CARD = Vector2i(1800,1200)
 const MIDDLE = Vector2(800,420)
 const BIG = .49
 const INK = Color("3a2c25")
-const COUNT = {3:"Three",4:"Four",5:"Five",6:"Six",7:"Seven"}
+const COUNT = {3:"Three",4:"Four",5:"Five",6:"Six",7:"Seven",8:"Eight"}
 var game
 var pictures = []
 var selected = 0

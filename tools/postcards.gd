@@ -35,7 +35,7 @@ func work():
 	var wanted = OS.get_cmdline_user_args()
 	for i in game.garage.size():
 		var spec = game.garage[i]
-		if wanted and spec.name.to_lower() not in wanted: continue
+		if wanted and spec.name.to_lower().replace(" ","-") not in wanted: continue
 		if spec.postcard.is_empty(): continue
 		if game.chosen!=i: game.take(i)
 		var photo = await shoot(spec.postcard)

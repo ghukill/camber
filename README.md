@@ -37,6 +37,12 @@ and press **F5**. It has mostly been played on a Mac.
 | **1983 AMC Eagle** | Cream over copper brown, with a lazy straight six. **Y** switches between two and four driven wheels. |
 | **1989 Toyota Camry LE All-Trac** | Black sedan with a moonroof. All-wheel drive all the time, and **Y** locks the center differential when it’s really slick. |
 | **1996 Chevrolet Beretta** | Hot plum coupe on bare steel wheels, with rainbow sparkles in the glass. A real three-speed automatic, so it creeps when you let off the brake. |
+| **1982 Volvo 240 DL** | Ivory wagon with a tan dash and a St. Christopher on the mirror. Rear-wheel drive, in no hurry, and it turns around almost anywhere. |
+| **1993 Volvo 940 Turbo** | Red sedan with 294,025 miles and a mirror strapped on. Rear-wheel drive, and a turbo that thinks about it first. |
+| **2005 Subaru Forester XS** | Silver, with a moonroof, a five-speed and all-wheel drive. At home above the snow line. |
+| **1994 Subaru Impreza** | Blue hatchback with a touch of green. Small, light, automatic and all-wheel drive. |
+| **1979 Chevy Van** | Charcoal panel van with a big V8, the shifter on the column and an empty back. |
+| **2022 Volkswagen Tiguan** | Dark gray SEL R-Line with eight speeds and all-wheel drive. The quiet, modern one. |
 
 ![The Camry pulled over on the shoulder](docs/camry.png)
 

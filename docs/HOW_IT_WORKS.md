@@ -69,10 +69,12 @@ to a CSV in Godot’s user folder and prints the path.
 1. Copy a specification in `scripts/cars/`, such as `corolla.gd`, and change the
    numbers. `driven` picks the front, rear or all four wheels. Fill in
    `converter` for an automatic, as `beretta.gd` does, or `center_lock` for a
-   diff lock, as the Camry does.
+   diff lock, as the Camry does. `turbo` adds one, as in `volvo940.gd`, and
+   `coupling` ties the axles together all the time, as in `forester.gd`.
 2. Give it a body, a dash and a voice, and name them in `body`, `dash` and
    `voice`. `scripts/body.gd` draws a body from outline tables. In the voice,
-   `LIVE` holds the engine’s sound.
+   `LIVE` holds the engine’s sound. The later cars share more: outlines, glass
+   and lamps in `coach.gd`, gauges in `console.gd` and sounds in `voice.gd`.
 3. Add it to `garage` in `scripts/mile.gd`.
 4. Fill in `postcard` with a place to park, the light and the camera. Then print
    its card. The lettering needs the fonts on a Mac, but the game doesn’t.
@@ -84,8 +86,8 @@ bin/run --audio-driver Dummy --script tools/postcards.gd -- eagle
 Keep limits as lists. Godot rounds a `Vector2` to 32 bits, which slightly
 changes the drive.
 
-The notes on the [Eagle](EAGLE.md), [Camry](CAMRY.md) and [Beretta](BERETTA.md)
-say what each was modeled from.
+The notes on the [Eagle](EAGLE.md), [Camry](CAMRY.md), [Beretta](BERETTA.md) and
+[the six after them](SIX_CARS.md) say what each was modeled from.
 
 ## The real roads
 
@@ -120,8 +122,9 @@ Measured on an M2 Max in a 2560 by 1440 window, gliding down the road at
 7,386 took longer than 16.7 ms.
 
 Cruise control works the driver’s own gas, brake and wheel and adds no grip.
-Across every car at 25 to 65 mph it stayed within 0.45 m of the middle of the
-lane. `SLOW_FOR_BENDS` in `scripts/cruise.gd` switches off the slowing, and
+In the sandbox every car stayed within 0.2 m of the middle of the lane at up to
+50 mph. At 65 the tightest bend carried them 0.3 to 0.8 m wide, and the 240 went
+widest. `SLOW_FOR_BENDS` in `scripts/cruise.gd` switches off the slowing, and
 `LEAN` sets how much grip a bend may use first.
 
 ## Sound, weather and picture
@@ -151,7 +154,7 @@ bin/run --headless --fixed-fps 24 --script tests/drive.gd
 
 | `--fixed-fps` | Checks in `tests/` |
 | --- | --- |
-| 24 | `drive` `eagle` `camry` `beretta` `ride` `crossing` `ground` `fork` `hollow` `climb` `contact` `pad` `spec` |
+| 24 | `drive` `eagle` `camry` `beretta` `stable` `ride` `crossing` `ground` `fork` `hollow` `climb` `contact` `pad` `spec` |
 | 60 | `look_around` `garage` `patch` `key` `postcards` `weather` `drives` |
 | 120 | `controls` `forest` `hillside` |
 | Leave it out | `analog` `idle` |

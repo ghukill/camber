@@ -53,7 +53,9 @@ func review():
 	var eagle = game.bodies[1]
 	var camry = game.bodies[2]
 	var asked = OS.get_cmdline_user_args()
-	check(game.car.spec.name==("Eagle" if "--eagle" in asked else ("Camry" if "--camry" in asked else ("Beretta" if "--beretta" in asked else "Corolla"))),"Launch car")
+	var wanted = "Corolla"
+	for spec in game.garage: if "--"+spec.name.to_lower().replace(" ","-") in asked: wanted = spec.name
+	check(game.car.spec.name==wanted,"Launch car")
 	while game.chosen!=0: trade()
 	await frames()
 	check(not corolla.visible and not eagle.visible,"Cabin hides both exteriors")
@@ -110,7 +112,7 @@ func review():
 	tap(KEY_ENTER)
 	await frames()
 	check(game.chosen==1 and game.body==eagle,"Restart keeps the car")
-	for n in 4:
+	for n in game.garage.size():
 		# Once around the garage.
 		var lenses = game.body.backups
 		var dark = lenses.size()>=2 and not game.backup.visible and lenses.all(func(lens): return not lens.material_override.emission_enabled)
@@ -162,6 +164,12 @@ func review():
 	check(asleep<.1 and beretta.tails[0].material_override.emission_energy_multiplier>2.,"Its smoked lamps light up for the brake")
 	game.car.test_brake = 0.
 	tap(KEY_1)
+	while game.chosen!=game.garage.size()-1:
+		trade()
+		await frames()
+		var spec = game.car.spec
+		check(game.dash==game.dashes[game.chosen] and game.dash.visible and game.sound.voice.get_script().resource_path==spec.voice,"Then the %s, with its own dash and voice" % spec.title)
+		check(game.body.tails.size()>=2 and game.body.fronts.size()>=2 and absf(game.car.mass-spec.mass)<.1 and game.car.parked,"With all its lamps")
 	trade()
 	await frames()
 	check(game.car.spec.ratios.size()==6 and not game.car.unit.asked,"The Corolla is a five-speed, and the button stays behind")

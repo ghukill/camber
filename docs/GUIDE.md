@@ -5,7 +5,8 @@
 `bin/run` opens a centered window that fits within 80% of the screen. Use
 `bin/run --maximized` for a larger view. To skip the postcards and start in a
 particular car, use `bin/run -- --corolla`, `-- --eagle`,
-`-- --camry` or `-- --beretta`.
+`-- --camry`, `-- --beretta`, `-- --240`, `-- --940`, `-- --forester`,
+`-- --impreza`, `-- --chevy-van` or `-- --tiguan`.
 
 A named car starts in the sandbox. `bin/run -- --lake` goes to Lake Crescent
 once you pick a car, or right away with both, as in `-- --lake --eagle`.
@@ -153,6 +154,24 @@ spot, facing the same way. **Esc** puts them away.
   gear. **E** and **Q** hold a gear, **T** goes back to D and **P** at a stop is
   park. Look for the sparkles along the top of the windshield.
   [Beretta notes](BERETTA.md)
+- **240.** An ivory 1982 Volvo 240 DL wagon with a three-speed automatic. It
+  drives the back wheels, leans a lot and holds on. Its front wheels turn so far
+  that you can swing it around in the road.
+- **940.** A red 1993 Volvo 940 Turbo. Floor it and wait a second for the turbo,
+  which has its own small gauge. On snow it swings its tail out if you floor it
+  in a bend.
+- **Forester.** A silver 2005 Subaru Forester XS with a five-speed. It drives all
+  four wheels all the time and climbs snow without fuss.
+- **Impreza.** A 1994 Subaru hatchback, blue with a touch of green. Like the
+  Forester but lower and lighter, with a four-speed automatic.
+- **Chevy Van.** A 1979 panel van, charcoal and empty, with a 5.7 liter V8. You
+  sit high over the front wheels. It’s long and light at the back, so go easy on
+  the gas in the wet.
+- **Tiguan.** A dark gray 2022 Volkswagen with eight speeds, screens for gauges
+  and the most grip of any car here.
+
+The automatics all work like the Beretta’s. There are
+[notes on these six](SIX_CARS.md) too.
 
 ![The Corolla on the shoulder](corolla.png)
 

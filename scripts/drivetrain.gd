@@ -51,6 +51,11 @@ var knock = 0.
 var pedal = 0.
 # The torque converter and its gearbox, on a car that has one.
 var box
+# A turbo, on a car that has one, and how hard it is blowing from 0 to 1.
+var turbo
+var boost = 0.
+# Drives all four wheels all the time, with fluid or plates between the axles.
+var always = false
 var luck = RandomNumberGenerator.new()
 # Bits in FL, FR, RL, RR order. A vehicle can pull one cable or two.
 var parking_mask = 0b1100
@@ -62,6 +67,9 @@ func setup(car_spec):
 	asked = false
 	joined = false
 	select(spec.four_wheel)
+	turbo = spec.get("turbo")
+	boost = 0.
+	always = spec.driven.size()==4 and spec.get("coupling")!=null
 	box = null
 	if spec.converter:
 		box = preload("res://scripts/automatic.gd").new()
@@ -84,6 +92,7 @@ func reset():
 	knock = 0.
 	clutch_nm = 0.
 	lash = 0.
+	boost = 0.
 	if box: box.reset()
 	for a in [omega,dug,slip,rolling,cross_speed,longitudinal,lateral]: a.fill(0.)
 
@@ -125,11 +134,19 @@ func breathing(gas,rpm):
 	var supply = 2.4*pow(gas,1.5)*spec.breath/maxf(rpm,700.)
 	return supply/pow(1.+supply*supply*supply,1./3.)*lerpf(1.,1.024,gas)
 
+# The exhaust has to spin the turbo up before it can push any air. That takes
+# revs, an open throttle and a moment. Lift and it is gone.
+func spool(dt):
+	var rpm = engine/RAD_PER_RPM
+	var push = smoothstep(turbo.wake,turbo.full,rpm)*minf(1.,breathing(pedal,rpm)) if running else 0.
+	boost += (push-boost)*(1.-exp(-dt/(turbo.lag if push>boost else turbo.drop)))
+
 func motor(h,ratio,gas,engagement):
 	var rpm = engine/RAD_PER_RPM
 	if not running: return coast(h,ratio,engagement)
 	var idle = clampf((spec.idle_target+flare-rpm)*spec.idle_gain,0.,spec.idle_torque)
 	var output = spec.eager*maxf(0.,spec.torque-spec.torque_fall*pow(rpm-spec.torque_rpm,2))
+	if turbo: output *= lerpf(turbo.off,1.,boost)
 	var friction = spec.friction+spec.friction_per_rpm*rpm
 	# A closed throttle makes the engine pull against its own vacuum. Lifting
 	# drags the revs down and tips the car onto its nose.
@@ -219,13 +236,14 @@ func step(car,dt,brake):
 	pedal = gas if running else 0.
 	for i in 4: dug[i] = Tire.wear(dug[i],rolling[i],omega[i]*radius,dt)
 	if box: box.select(car,ratio,dt)
+	if turbo: spool(dt)
 	var h = dt/STEPS
 	longitudinal.fill(0.)
 	lateral.fill(0.)
 	for j in STEPS:
 		var axle = motor(h,ratio,gas,engagement)
-		var tied = four or joined
-		var shared = fluid(h) if four else (solid(h) if joined else 0.)
+		var tied = four or joined or always
+		var shared = fluid(h) if four or always else (solid(h) if joined else 0.)
 		for i in 4:
 			var hold = locked(i,car.rear_locked)
 			var speed = rolling[i]

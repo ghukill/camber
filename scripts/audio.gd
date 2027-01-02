@@ -246,6 +246,7 @@ func update(game,dt):
 		if kind not in voice.VENTS: place(tracks[kind],pipe if kind=="exhaust" else engine,cabin)
 	var nose = presence(listener.distance_to(engine),2.8)
 	var tail = presence(listener.distance_to(pipe),2.5)
+	if car.unit.turbo: voice.blow = car.unit.boost
 	var levels = voice.mix(car.rpm,gas,fan,cabin,nose,tail)
 	drive_engine(game,cabin,nose,tail,dt)
 	hush.update(game,dt)

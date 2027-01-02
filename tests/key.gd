@@ -150,8 +150,9 @@ func quiet():
 
 # Render the engine by itself and look at the numbers.
 func listen():
-	for title in ["corolla","eagle","camry","beretta"]:
-		var voice = load("res://scripts/cars/%s_voice.gd" % title).LIVE
+	for spec in game.garage:
+		var title = spec.name
+		var voice = load(spec.voice).new().LIVE
 		var live = Live.new()
 		live.tune(voice)
 		var top = voice.redline
@@ -177,6 +178,6 @@ func listen():
 					last = live.pipe_out[j].x
 			levels[part[0]] = linear_to_db(sqrt(energy/80./live.BLOCK)+1e-7)
 		print("  %s: %s dB, %.0f%% of a core" % [title,levels,spent/1e4/((4.*160.+480.)*live.BLOCK/live.rate)])
-		check(sane and worst<.25,"%s renders without a click, biggest step %.2f" % [title.capitalize(),worst])
+		check(sane and worst<.25,"%s renders without a click, biggest step %.2f" % [title,worst])
 		check(levels.pull>levels.idle+2. and levels.coast<levels.pull-3.5 and levels.crank>-45. and levels.off<-90.,"Louder pulling than idling, hollow off the gas, silent when stopped")
 		live.free()

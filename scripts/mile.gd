@@ -13,7 +13,10 @@ var coast
 var inspect_ground = false
 var car = preload("res://scripts/drive.gd").new()
 # The cars you can drive, each with a body and a dash of its own.
-var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new(),preload("res://scripts/cars/camry.gd").new(),preload("res://scripts/cars/beretta.gd").new()]
+var garage = [preload("res://scripts/cars/corolla.gd").new(),preload("res://scripts/cars/eagle.gd").new(),preload("res://scripts/cars/camry.gd").new(),preload("res://scripts/cars/beretta.gd").new(),
+	preload("res://scripts/cars/volvo240.gd").new(),preload("res://scripts/cars/volvo940.gd").new(),
+	preload("res://scripts/cars/forester.gd").new(),preload("res://scripts/cars/impreza.gd").new(),
+	preload("res://scripts/cars/van.gd").new(),preload("res://scripts/cars/tiguan.gd").new()]
 var bodies = []
 var dashes = []
 var chosen = 0
@@ -95,7 +98,7 @@ func _ready():
 	# Name a car to go straight to it, as in bin/run -- --eagle
 	var named = false
 	for i in garage.size():
-		if "--"+garage[i].name.to_lower() in OS.get_cmdline_user_args():
+		if "--"+garage[i].name.to_lower().replace(" ","-") in OS.get_cmdline_user_args():
 			chosen = i
 			named = true
 	for name in STRETCHES:
@@ -273,7 +276,8 @@ func take(which):
 	sound.tune(load(spec.voice).new())
 	board.tune(spec.name,sound.live)
 	for i in 2: coast.lamps[i].position = spec.lamp*Vector3(2*i-1,1.,1.)
-	backup.position = Vector3(0.,.2,body.backups[0].position.z+.2)
+	var lens = body.backups[0]
+	backup.position = Vector3(0.,.2,lens.position.z+lens.get_aabb().get_center().z+.2)
 	head.reset()
 
 # Trade cars on the spot, parked and facing the same way.

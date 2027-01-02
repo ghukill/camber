@@ -1,7 +1,7 @@
 extends SceneTree
 
 # A flat, endless pad with one Corolla on each surface, driven together.
-# Targets come from published tests. See docs/milestones/04_CONTACT_PATCH.md.
+# Targets come from published tests. See docs/HOW_IT_WORKS.md.
 const Drive = preload("res://scripts/drive.gd")
 const Ground = preload("res://scripts/ground.gd")
 const Scrub = preload("res://scripts/scrub.gd")

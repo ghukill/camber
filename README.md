@@ -47,7 +47,7 @@ and press **F5**. It has mostly been played on a Mac.
 Sixty-six miles of real road, from Port Townsend to Lake Crescent by way of
 Discovery Bay, Sequim and Port Angeles, with two lanes each way where the
 highway has them. Or the sandbox, which is made up. Take it clear, in the rain
-or in fog. The pencil line is the rest of the loop, still to come.
+or in fog.
 
 ## Controls
 
@@ -73,8 +73,9 @@ Arrow keys and gamepads work too.
 ## More
 
 The [driver’s guide](docs/GUIDE.md) has places to go, every key and the
-picture settings. To work on the game, start with the
-[development handoff](docs/HANDOFF.md) and the [roadmap](docs/ROADMAP.md).
+picture settings. [How it works](docs/HOW_IT_WORKS.md) is for anyone who wants
+to look under the hood, and [what comes back](docs/MEMORIES.md) is where the
+game comes from.
 
 Road and shoreline data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 Trees from Meta and World Resources Institute, far woods © ESA WorldCover

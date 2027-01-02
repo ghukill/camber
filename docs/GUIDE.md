@@ -27,7 +27,7 @@ The places on the red line are all on one road. It’s 66 miles from Port
 Townsend to Lake Crescent and you can drive it without a stop, a little under
 an hour and a half at the limits. It closes at both ends. Between Sequim and
 Port Angeles the highway has two lanes each way, with grass between them for
-much of it. The towns are only their streets and signs for now.
+much of it. The towns are only their streets and signs.
 
 ## Every key
 
@@ -69,7 +69,7 @@ much of it. The towns are only their streets and signs for now.
 | U / O / 0 in a panel | Save / recall / restore the factory settings |
 | V | Cycle Soft CRT (default), Heavy CRT and Clean |
 | H | Toggle controls |
-| G | Pause and enter the [free camera](milestones/02_BLUE_HOUR.md#free-camera). Press G or Esc to return |
+| G | Pause and enter the [free camera](#take-a-picture). Press G or Esc to return |
 
 To try a quick reversal, tap R and hold W for a moment to back up.
 Keep W down, press N and let the revs climb while rolling backward.
@@ -91,7 +91,7 @@ the left and follow the clearing sky up to the snow line.
 
 ![The wagon leaving two tracks on the upper road](climb-tracks.png)
 
-[The Climb](milestones/03_BACKROADS.md#the-climb) gains 94 m over
+The Climb gains 94 m over
 1.41 km. Look for the first snow among the trees. Take it slowly where
 the slush reaches the lane. Stop by the water, turn around and follow
 your tracks downhill. At the bottom, turn right to retrace the gravel
@@ -105,14 +105,14 @@ Take The Fork and look for a dirt turn on your right after
 about 320 m of gravel. In first gear
 or reverse, hold **Shift + W** for a light foot on the throttle.
 Follow the two ruts through mud, then cross the grass toward the firs.
-**I** shows what each tire is touching. [Drive notes](milestones/03_BACKROADS.md#off-the-pavement)
+**I** shows what each tire is touching.
 
 ![The meadow at the end of the dirt road](hollow.png)
 
 ## Try The Fork
 
 About 70 metres from the start, look for a break in the white line on
-the left. Check for traffic, slow down and turn uphill. [The Fork](milestones/03_BACKROADS.md#the-fork)
+the left. Check for traffic, slow down and turn uphill. The Fork
 winds through the firs for 1.38 km. Halfway along the gravel, look for a
 wide spot on the right where you can park above the inlet.
 
@@ -200,19 +200,52 @@ Toyotas start right up. The Eagle takes a little longer.
 
 The engine sound is made live, one cylinder at a time. Press **9** to
 compare it with the old loops. **,** opens sliders for the engine sound,
-with a save slot for each car. [What to listen for](milestones/05_WARM_IDLE.md#the-key-and-the-quiet)
+with a save slot for each car.
 
 ## Tires, gamepads and wheels
 
-Try [Contact Patch](milestones/04_CONTACT_PATCH.md) on the gravel.
-Press **I** to see the tires take a load, spin or lock. On the same bend,
+On the gravel, press **I** to see the tires take a load, spin or lock. On the same bend,
 compare lifting off in gear with shifting to neutral. Use **.** to change
 pavement grip. The wet sheen in the lighting panel stays independent.
 
-A gamepad uses the left stick for steering, right trigger for throttle,
-left trigger for braking and the shoulder buttons to shift. See
-[wheel and pedal setup](milestones/04_CONTACT_PATCH.md#analog-controls)
-for alternate axes, clutch and shifter gates.
+| Gamepad | Action |
+| --- | --- |
+| Left stick | Steer |
+| Right / left trigger | Gas / brake |
+| Right / left shoulder | Shift up / down |
+| A / B | Hold the handbrake / neutral |
+| X / Y | Reverse or first / automatic shifting on or off |
+
+For a wheel, pedals or a shifter, copy the
+[example settings](controls.example.cfg) to `user://controls.cfg`, edit it and
+restart. On a Mac that folder is
+`~/Library/Application Support/Godot/app_userdata/Camber/`.
+`bin/run --script tests/analog.gd` lists the devices Godot can see.
+
+Each axis can name a device. `rest` and `full` are the readings with the pedal
+up and all the way down, so swap them for a pedal that reads backward.
+`curve=false` makes the steering linear. Leaving a gear’s gate on an H-pattern
+shifter selects neutral. Set anything you don’t have to `-1`. This has only been
+tried with simulated devices. There is no force feedback.
+
+## Take a picture
+
+Press **G** anywhere. The car and traffic stop where they are, and the wind and
+water keep moving. Press **G** or **Esc** to go back to driving.
+
+| Control | Action |
+| --- | --- |
+| W A S D | Fly forward, left, backward or right |
+| Q / E | Down / up |
+| Shift / Alt (Option) | Move quickly / make a small adjustment |
+| Right drag | Look around |
+| Scroll or − / = | Zoom |
+| H | Hide or show the guide |
+| Tab | Change the light and keep the framing |
+| K | Save a picture without the guide |
+
+The message after a save shows where the picture went. On a Mac that’s
+`~/Library/Application Support/Godot/app_userdata/Camber/photos`.
 
 ## Picture settings
 
@@ -223,8 +256,6 @@ power, wet sheen and forest density. The simulation keeps running.
 **U** saves the current look locally. **O** recalls its last save. **0**
 restores factory levels for this session. Press **U** after **0** to keep
 the factory levels. New drives start in Blue Hour with any saved adjustments.
-The [review notes](milestones/02_BLUE_HOUR.md) show the same bend and
-turnout under each sky.
 
 Press V while parked to compare [Soft CRT](cockpit.png),
 [Heavy CRT](heavy.png) and [Clean](clean.png). The guide shows

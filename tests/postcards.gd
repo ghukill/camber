@@ -38,7 +38,9 @@ func review():
 	var rack = game.postcards
 	var car = game.car
 	check(not rack.visible and not paused,"Scripts drive right away")
-	await frames(20)
+	# The cards load in the background, and frames fly by with no window.
+	var since = Time.get_ticks_msec()
+	while rack.loading>=0 and Time.get_ticks_msec()-since<10000: await frames(1)
 	for i in game.garage.size():
 		var spec = game.garage[i]
 		if spec.postcard.is_empty(): continue
